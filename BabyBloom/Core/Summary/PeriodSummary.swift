@@ -15,6 +15,9 @@ struct PeriodSummary: Equatable, Sendable {
         var feeds: [Date] = []
         /// Each sleep is filed whole on the day it starts, as the Sleep tab does.
         var sleeps: [(start: Date, end: Date)] = []
+        /// Sleeps filed on a given date instead of their start's: a night's
+        /// pieces on the date of its morning (`SleepDays.periodSleeps`).
+        var sleepsOnDays: [(day: Date, start: Date, end: Date)] = []
         /// Entries that only mark a day as logged.
         var otherEntries: [Date] = []
     }
@@ -47,8 +50,13 @@ struct PeriodSummary: Equatable, Sendable {
             feeds[day] += 1
             hasEntries[day] = true
         }
-        for entry in input.sleeps {
-            guard let day = index(entry.start) else { continue }
+        let filed = input.sleeps.map { (day: index($0.start), start: $0.start, end: $0.end) }
+            + input.sleepsOnDays.map {
+                (day: calendarDayIndex(of: $0.day, start: start, dayCount: count, calendar: calendar),
+                 start: $0.start, end: $0.end)
+            }
+        for entry in filed {
+            guard let day = entry.day else { continue }
             let length = max(0, entry.end.timeIntervalSince(entry.start))
             sleep[day] += length
             hasEntries[day] = true
@@ -86,6 +94,15 @@ struct PeriodSummary: Equatable, Sendable {
         let day = calendar.dateComponents([.day], from: calendar.startOfDay(for: start),
                                           to: calendar.startOfDay(for: date)).day ?? 0
         return min(max(day, 0), dayCount - 1)
+    }
+
+    /// The day a date falls on by calendar date alone, or nil outside the
+    /// period's days: a night filed on its morning is that day's even when
+    /// its pieces began the evening before the period.
+    static func calendarDayIndex(of date: Date, start: Date, dayCount: Int, calendar: Calendar) -> Int? {
+        let day = calendar.dateComponents([.day], from: calendar.startOfDay(for: start),
+                                          to: calendar.startOfDay(for: date)).day ?? -1
+        return (0..<dayCount).contains(day) ? day : nil
     }
 
     static func == (lhs: PeriodSummary, rhs: PeriodSummary) -> Bool {

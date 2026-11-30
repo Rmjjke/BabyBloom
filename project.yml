@@ -184,6 +184,13 @@ targets:
       - path: BabyBloom/Core/SleepSchedule
         excludes:
           - "**/.DS_Store"
+      # Records read as sleep days (a night joined and filed on its morning),
+      # so the widget can count sleep the way the app does. The PeriodSummary
+      # adapter stays in the app: the widget builds no period summaries.
+      - path: BabyBloom/Core/SleepDay
+        excludes:
+          - "**/.DS_Store"
+          - "*+PeriodSummary.swift"
       # The one place WidgetCenter is called from. SeedScenario (in Core/Models
       # above) reloads the widget after replacing the store, and the app tree is
       # not otherwise compiled into this target, so the file is named explicitly.

@@ -14,6 +14,44 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — A night is joined when sleep is read, and belongs to its morning
+
+**Read, not stored.** A night with two wakings is logged as three records, and
+each used to be filed on the day it started. The join is computed every time
+sleep is read; the records stay as the parent logged them. A stored night id
+or a merged record would need a migration of every existing store and a
+second write path that can drift from the records; a rule change would mean
+rewriting history. Reading costs nothing at this size (a week is a few dozen
+records), and a change to the rule re-reads all history at once.
+
+**Noon decides a night's date.** A night begun after midnight (a late
+bedtime, 00:30) belongs to that morning, an evening night to the next date.
+No night starts in the late morning, so noon splits the two cases cleanly.
+
+**A morning piece that joins nothing reads as a nap.** After the morning
+edge a night-typed piece that fails the gap or the latest-start test does not
+belong to the night; leaving it as a night of its own would give the morning
+two nights, and a 40-minute "night" would be the one the day's plan reads.
+It is a top-up after waking, so it counts as one.
+
+**The parent's nap type wins, inside the night too.** A piece typed nap never
+joins and ends the night it falls in; the night is not rejoined across it.
+A night piece after it, still before the morning edge, opens a second night
+of the same morning, and the longer of the two is the day's night. Rejoining across a nap would overrule
+the type the parent chose.
+
+**Summaries keep the pieces.** The adapter for the weekly card and the report
+passes each piece whole, filed on its sleep day's date, rather than the
+joined night: their totals stay time asleep (the wakings are not sleep) and their longest sleep
+stays the longest single stretch, the figure a pediatrician asks about. Only
+the date a piece is counted on changes.
+
+**The thresholds are parameters.** The join gap and the morning times come
+from the age's shortest wake window and the schedule's wake time through one
+provider (`SleepWakeWindowsSource`), so the age table replaces the
+provisional values in one place and the widget reads the same values as the
+app.
+
 ## 2026-12-01 — The day plan ships behind one switch; its levers drive the clock, not the Mac
 
 **One compiled switch, with a simulator override and an App Group copy.**
