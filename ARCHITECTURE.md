@@ -74,6 +74,39 @@ in the store: `SleepPlanDeviceSettings` keeps it in the App Group defaults
 under the `bb.sleepPlan.` prefix, so a store shared between two parents
 never carries one phone's reminders to the other.
 
+**A night is read, not stored.** `Core/SleepDay/` (compiled into the app and
+the widget) turns sleep records into sleep days, with the time from
+`AppClock`. No screen reads it yet: the Sleep tab, the weekly card, the
+report and the widget still file each record on the day it starts. `SleepDays.split` walks the pieces in start order
+and joins night-typed pieces into one `SleepNight`, filed on the date of its
+morning: a night begun before noon is its own date's, one begun from noon on
+the next date's. A waking before the morning edge (the earlier of 06:00 and
+the schedule's wake time) stays inside the night whatever its length; after
+the edge a piece joins only when the gap before it is under
+`SleepJoinRule.joinGap` (half the age's shortest wake window, never under 25
+nor over 90 minutes) and it starts no later than the later of 07:00 and the
+wake time, and never after 09:30. A nap-typed piece never joins and ends the
+night it falls in; a night piece after it, still before the edge, opens a
+second night of the same morning, and `SleepDay.night` is the one with the
+most sleep. A night-typed piece at or after the edge that joins nothing,
+before noon, reads as a nap. Time asleep is the union of the pieces; wakings
+are the gaps between them, and a record with no length counts for neither.
+`SleepDays.make` gives one `SleepDay` per date: its nights, its naps (filed
+on their start's date) and `isFull` (a finished night filed on the date, a
+night filed on the next date, at least half the expected naps logged).
+The records stay as logged; nothing is written or migrated. The age's
+shortest window comes from `SleepWakeWindowsSource.current` (for now the age
+table's shortest column, straight lines between its rows, the last row held
+past 36 months) and the wake time from `Baby.sleepSchedule`, together as
+`Baby.sleepJoinRule`. A reader by sleep day fetches from `SleepDays.lookBack`
+(36 h) before its first midnight, so the first day has its night.
+`SleepDay+PeriodSummary.swift` (app only) fills
+`PeriodSummary.Input.sleepsOnDays`: each piece whole, filed on its sleep
+day's date, so totals stay time asleep and the longest sleep stays the
+longest stretch. A period that starts after its first midnight cuts the
+sleep before its start, and a caller may leave running sleep out; the night
+is still joined from every piece. `SleepDayTests` pins the rules.
+
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
 its history.
@@ -2239,7 +2272,10 @@ It feeds `PeriodSummary` (`Core/Summary/`), the calendar-day core the weekly
 card also runs on, with the REPORT's input: running timers out and a sleep
 that began before the period clipped to it — the weekly card counts a running
 feed and files a sleep whole on its start day, so those rules live in what
-each caller passes in, never in the core. Feeding, sleep and diapers each
+each caller passes in, never in the core. A caller that reads sleep by sleep
+day passes `sleepsOnDays` instead: pieces filed on a given date, which
+`PeriodSummary` indexes by calendar date alone, so a night whose first piece
+began the evening before the period still counts on its morning. Feeding, sleep and diapers each
 average over their FINISHED days with entries (today stays in the counts, but
 the report is opened mid-morning); with none — a period under 3 days, or a
 longer one whose finished days hold nothing of that kind — the section prints
@@ -2364,7 +2400,7 @@ the effective value into the App Group at launch (`bb.dayPlan.enabled`) and
 the widget reads that copy, since an extension gets no launch arguments.
 
 **`AppClock` is the sleep path's clock.** It moved to `Core/Runtime/`, which
-the widget compiles with `Core/SleepSchedule/`. Timers (`TimerActions`), the
+the widget compiles with `Core/SleepSchedule/` and `Core/SleepDay/`. Timers (`TimerActions`), the
 Sleep tab, `SleepEntry.duration`, the elapsed timer, the history window and
 the wake-window notification read `AppClock.now`, so `-BBNow` moves all of
 them together; `DayPlanTestHooksTests` reads those files and fails on a bare
@@ -2466,8 +2502,9 @@ entitlement, spends a rating prompt or swaps the analytics backend:
 
 Widget views live in the **app's** source tree
 (`Features/Widget/WidgetViews.swift`) and the widget target compiles them from
-there, alongside `Core/Models`, `Core/Localization`, `Core/Runtime` and
-`Core/SleepSchedule`. That is what lets the
+there, alongside `Core/Models`, `Core/Localization`, `Core/Runtime`,
+`Core/SleepSchedule` and `Core/SleepDay` (without its `PeriodSummary`
+adapter). That is what lets the
 test bundle render them per locale through `@testable import BabyBloom`.
 Moving the file into the widget target breaks this: it has no
 `import BabyBloom`, so `.l` and `Color(hex:)` become invisible.

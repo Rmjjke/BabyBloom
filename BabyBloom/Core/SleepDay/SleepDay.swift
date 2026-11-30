@@ -1,0 +1,227 @@
+import Foundation
+
+/// One sleep record as the day reads it. The record itself is never changed:
+/// a night is joined from these pieces every time sleep is read, so nothing
+/// is stored or migrated for it.
+struct SleepPiece: Equatable, Sendable, Identifiable {
+    var id: UUID
+    var start: Date
+    /// `nil` while the sleep is running.
+    var end: Date?
+    var type: SleepEntry.SleepType
+
+    init(id: UUID = UUID(), start: Date, end: Date?, type: SleepEntry.SleepType) {
+        self.id = id
+        self.start = start
+        self.end = end
+        self.type = type
+    }
+
+    init(_ entry: SleepEntry) {
+        self.init(id: entry.id, start: entry.startTime, end: entry.endTime, type: entry.type)
+    }
+
+    var isRunning: Bool { end == nil }
+
+    /// A running piece counts up to `now`; an end stored before the start
+    /// (older Add Sleep forms could save one) reads as no sleep.
+    func resolvedEnd(now: Date) -> Date { max(start, end ?? max(start, now)) }
+
+    func asleep(now: Date) -> TimeInterval { resolvedEnd(now: now).timeIntervalSince(start) }
+}
+
+/// The thresholds that decide whether a morning piece still belongs to the
+/// night. Parameters, not constants: the age's shortest wake window and the
+/// schedule's wake time come from their providers.
+struct SleepJoinRule: Equatable, Sendable {
+    /// The shortest usual wake window for the baby's age.
+    var minWakeWindow: TimeInterval
+    /// The schedule's wake time, minutes from local midnight.
+    var scheduleWakeMinutes: Int
+
+    /// Half the shortest window, never under 25 nor over 90 minutes.
+    var joinGap: TimeInterval { min(max(minWakeWindow / 2, 25 * 60), 90 * 60) }
+    /// Before this a waking of any length stays inside the night.
+    var morningEdgeMinutes: Int { min(6 * 60, scheduleWakeMinutes) }
+    /// After the edge a piece may still join if it starts by this time.
+    var latestJoinMinutes: Int { min(max(7 * 60, scheduleWakeMinutes), 9 * 60 + 30) }
+}
+
+/// One night: the night-typed pieces joined from its first start to its
+/// morning, filed on the date of that morning.
+struct SleepNight: Equatable, Sendable {
+    var pieces: [SleepPiece]
+    /// Midnight of the date the night belongs to.
+    var date: Date
+    var start: Date
+    /// Up to `now` while the last piece runs.
+    var end: Date
+    var isRunning: Bool
+    /// Time asleep: overlapping pieces count once, the wakings not at all.
+    var asleep: TimeInterval
+    /// Gaps between the pieces; two pieces that touch or overlap are one sleep.
+    var wakings: Int
+
+    var awake: TimeInterval { max(0, end.timeIntervalSince(start) - asleep) }
+}
+
+/// A calendar date of sleep: the nights whose morning it is and the naps that
+/// start on it.
+struct SleepDay: Equatable, Sendable {
+    /// Midnight of the date.
+    var date: Date
+    var nights: [SleepNight]
+    /// Nap-typed pieces, and night-typed morning pieces that did not join.
+    var naps: [SleepPiece]
+    /// A finished night filed on the date, a night filed on the next one and
+    /// at least half the expected naps: only such a day may carry a shortfall
+    /// over to the next one.
+    var isFull: Bool
+
+    /// The night the day's plan reads. A nap typed before the morning edge
+    /// splits the night in two; the longer part is the night.
+    var night: SleepNight? {
+        nights.max { $0.asleep < $1.asleep || ($0.asleep == $1.asleep && $0.start < $1.start) }
+    }
+
+    func napAsleep(now: Date) -> TimeInterval { naps.reduce(0) { $0 + $1.asleep(now: now) } }
+}
+
+enum SleepDays {
+    /// How far before a period's first midnight its sleep has to be read: the
+    /// night that started the evening before belongs to the first day.
+    static let lookBack: TimeInterval = 36 * 3600
+
+    /// A night that starts before noon belongs to its own date (a night begun
+    /// after midnight); from noon on, to the next date.
+    private static let nightDateCutHour = 12
+
+    /// The nights and the naps of `pieces`, in start order.
+    static func split(_ pieces: [SleepPiece], rule: SleepJoinRule, now: Date = AppClock.now,
+                      calendar: Calendar) -> (nights: [SleepNight], naps: [SleepPiece]) {
+        let sorted = pieces.sorted { ($0.start, $0.resolvedEnd(now: now)) < ($1.start, $1.resolvedEnd(now: now)) }
+        var nights: [SleepNight] = []
+        var naps: [SleepPiece] = []
+        var open: OpenNight?
+
+        func close() {
+            if let night = open { nights.append(night.night(now: now)) }
+            open = nil
+        }
+
+        for piece in sorted {
+            // A nap-typed piece never joins, whoever set the type, and it
+            // ends the night it falls in.
+            if piece.type == .nap {
+                close()
+                naps.append(piece)
+                continue
+            }
+            if let night = open, night.takes(piece, rule: rule, now: now) {
+                open?.add(piece, now: now)
+                continue
+            }
+            close()
+            let opened = OpenNight(first: piece, rule: rule, now: now, calendar: calendar)
+            // A night-typed piece that starts in the morning, after the edge,
+            // and joins nothing is a late top-up: it reads as a nap.
+            if piece.start >= opened.edge, calendar.component(.hour, from: piece.start) < nightDateCutHour {
+                naps.append(piece)
+            } else {
+                open = opened
+            }
+        }
+        close()
+        return (nights, naps)
+    }
+
+    /// One `SleepDay` per calendar date from `first` through `last` (both
+    /// read as their dates). `pieces` should reach `lookBack` before `first`
+    /// and on to `now`, so that the first day has its night and the last its
+    /// evening.
+    static func make(_ pieces: [SleepPiece], from first: Date, through last: Date,
+                     rule: SleepJoinRule, expectedNaps: Int, now: Date = AppClock.now,
+                     calendar: Calendar) -> [SleepDay] {
+        let (nights, naps) = split(pieces, rule: rule, now: now, calendar: calendar)
+        let nightsByDate = Dictionary(grouping: nights, by: \.date)
+        let napsByDate = Dictionary(grouping: naps) { calendar.startOfDay(for: $0.start) }
+
+        var days: [SleepDay] = []
+        var date = calendar.startOfDay(for: first)
+        let lastDate = calendar.startOfDay(for: last)
+        while date <= lastDate {
+            guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { break }
+            let dayNights = nightsByDate[date] ?? []
+            let dayNaps = napsByDate[date] ?? []
+            let morningWake = dayNights.contains { !$0.isRunning }
+            let nightStart = !(nightsByDate[next] ?? []).isEmpty
+            let loggedNaps = dayNaps.filter { $0.asleep(now: now) > 0 }.count
+            let full = morningWake && nightStart && loggedNaps * 2 >= expectedNaps
+            days.append(SleepDay(date: date, nights: dayNights, naps: dayNaps, isFull: full))
+            date = next
+        }
+        return days
+    }
+
+    /// Midnight of the date a night starting at `start` belongs to.
+    static func nightDate(start: Date, calendar: Calendar) -> Date {
+        let day = calendar.startOfDay(for: start)
+        guard calendar.component(.hour, from: start) >= nightDateCutHour else { return day }
+        return calendar.date(byAdding: .day, value: 1, to: day) ?? day
+    }
+
+    /// A clock time on a date. Set by hour and minute rather than added to
+    /// midnight, so 06:00 is 06:00 on the day the clocks change.
+    static func clockTime(_ minutes: Int, on date: Date, calendar: Calendar) -> Date {
+        calendar.date(bySettingHour: minutes / 60, minute: minutes % 60, second: 0, of: date) ?? date
+    }
+
+    /// The night being joined while the pieces are walked.
+    private struct OpenNight {
+        var pieces: [SleepPiece]
+        var date: Date
+        var edge: Date
+        var latestJoin: Date
+        var lastEnd: Date
+
+        init(first: SleepPiece, rule: SleepJoinRule, now: Date, calendar: Calendar) {
+            pieces = [first]
+            date = SleepDays.nightDate(start: first.start, calendar: calendar)
+            edge = SleepDays.clockTime(rule.morningEdgeMinutes, on: date, calendar: calendar)
+            latestJoin = SleepDays.clockTime(rule.latestJoinMinutes, on: date, calendar: calendar)
+            lastEnd = first.resolvedEnd(now: now)
+        }
+
+        func takes(_ piece: SleepPiece, rule: SleepJoinRule, now: Date) -> Bool {
+            if piece.start < edge { return true }
+            return piece.start.timeIntervalSince(lastEnd) < rule.joinGap && piece.start <= latestJoin
+        }
+
+        mutating func add(_ piece: SleepPiece, now: Date) {
+            pieces.append(piece)
+            lastEnd = max(lastEnd, piece.resolvedEnd(now: now))
+        }
+
+        func night(now: Date) -> SleepNight {
+            var asleep: TimeInterval = 0
+            var wakings = 0
+            var reach: Date?
+            for piece in pieces {
+                let end = piece.resolvedEnd(now: now)
+                // A record with no length (a double tap, an end before the
+                // start) is no sleep, so it cannot make a waking either.
+                guard end > piece.start else { continue }
+                if let covered = reach {
+                    if piece.start > covered { wakings += 1 }
+                    asleep += max(0, end.timeIntervalSince(max(piece.start, covered)))
+                    reach = max(covered, end)
+                } else {
+                    asleep = end.timeIntervalSince(piece.start)
+                    reach = end
+                }
+            }
+            return SleepNight(pieces: pieces, date: date, start: pieces[0].start, end: lastEnd,
+                              isRunning: pieces.contains { $0.isRunning }, asleep: asleep, wakings: wakings)
+        }
+    }
+}
