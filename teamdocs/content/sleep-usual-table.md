@@ -57,30 +57,33 @@ The `table:` comments mark the blocks a script reads. Keep them.
 | 36 | 1:15–2:00 | 1:30 | 10:45–12:00 | 11:15 | 7:15 | 20:00 | mixed |
 <!-- end -->
 
-### Lengths that ask a question
+### Lengths that ask a question or send a reminder
+
+The two reminder columns are for the "still sleeping?" reminder, by day and
+at night.
 
 <!-- table:lengths -->
-| Month | Longest nap | Short nap | Late start | Sane nap | Sane night | Evidence |
-|---|---|---|---|---|---|---|
-| 0 | 3:00 | 0:30 | 0:20 | 5:00 | 14:00 | weak |
-| 1 | 3:00 | 0:30 | 0:20 | 5:00 | 14:00 | weak |
-| 2 | 3:00 | 0:30 | 0:20 | 5:00 | 14:00 | weak |
-| 3 | 2:30 | 0:30 | 0:20 | 5:00 | 14:00 | weak |
-| 4 | 2:30 | 0:40 | 0:25 | 4:00 | 14:00 | mixed |
-| 6 | 2:30 | 0:40 | 0:25 | 4:00 | 14:00 | mixed |
-| 9 | 2:30 | 0:40 | 0:30 | 4:00 | 14:00 | mixed |
-| 12 | 3:00 | 0:45 | 0:30 | 4:00 | 14:00 | mixed |
-| 18 | 3:00 | 0:45 | 0:30 | 4:00 | 14:00 | mixed |
-| 24 | 3:00 | 0:45 | 0:30 | 4:00 | 14:00 | mixed |
-| 36 | 2:30 | 0:45 | 0:30 | 4:00 | 14:00 | mixed |
+| Month | Longest nap | Short nap | Late start | Sane nap | Sane night | Day reminder | Night reminder | Evidence |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 3:00 | 0:30 | 0:20 | 5:00 | 14:00 | 3:30 | 10:30 | weak |
+| 1 | 3:00 | 0:30 | 0:20 | 5:00 | 14:00 | 3:30 | 10:30 | weak |
+| 2 | 3:00 | 0:30 | 0:20 | 5:00 | 14:00 | 3:30 | 11:00 | weak |
+| 3 | 2:30 | 0:30 | 0:20 | 5:00 | 14:00 | 3:00 | 11:30 | weak |
+| 4 | 2:30 | 0:40 | 0:25 | 4:00 | 14:00 | 3:00 | 11:45 | mixed |
+| 6 | 2:30 | 0:40 | 0:25 | 4:00 | 14:00 | 3:00 | 12:15 | mixed |
+| 9 | 2:30 | 0:40 | 0:30 | 4:00 | 14:00 | 3:00 | 12:30 | mixed |
+| 12 | 3:00 | 0:45 | 0:30 | 4:00 | 14:00 | 3:30 | 13:00 | mixed |
+| 18 | 3:00 | 0:45 | 0:30 | 4:00 | 14:00 | 3:30 | 12:45 | mixed |
+| 24 | 3:00 | 0:45 | 0:30 | 4:00 | 14:00 | 3:30 | 12:45 | mixed |
+| 36 | 2:30 | 0:45 | 0:30 | 4:00 | 14:00 | 3:00 | 12:30 | mixed |
 <!-- end -->
 
 ### Naps and total sleep, by whole months
 
 Every month from 0 to 36 is in exactly one row. Naps are whole numbers and
-total sleep is in whole hours, so neither is interpolated. Inside a band the
-plan picks the count whose windows are closest to the usual one. "Usual
-naps" is the count that gives for the month's default schedule and usual
+total sleep is in whole hours, so neither is interpolated. Inside a band
+"Auto" picks the count whose windows are closest to the usual one. "Usual
+naps" is the count "Auto" picks for the month's default schedule and usual
 day sleep.
 
 <!-- table:steps -->
@@ -112,6 +115,9 @@ day sleep.
 - **Not interpolated:** the short nap and both sane lengths keep the value
   of the anchor row before. Naps and total sleep come from the table by
   whole months.
+- **The two reminder lengths** of a month between come from that month's
+  own values: its longest nap plus 0:30 by day, and the top of its night
+  range plus 0:30 at night.
 - The usual night of a month between is its default bedtime to its default
   wake. It has no line of its own, so the two can't disagree.
 - The anchor rows 0, 2 and 4 have no cohort visit of their own (see
@@ -126,12 +132,14 @@ day sleep.
 |---|---|---|
 | Hard limits of a planned window | Shortest, Cap | No planned window is outside them unless the app tells the parent that the schedule doesn't fit. The cap is the ceiling for every window; the last is the longest, so it meets the cap first. |
 | Usual middle | Usual and Longest usual window, the day sleep range and usual day, the usual night, the nap band | What the plan aims at. It fits day sleep inside its range and, when it picks the nap count, stays in the nap band. The longest usual window isn't a limit and triggers nothing. |
-| The parent's choice | Wake, bedtime; the nap count, when the parent sets it | The table only offers the first values. The night range is for information. It doesn't limit the parent's schedule, which has its own limits. |
-| Points where the app asks | Longest nap, Short nap, Late start, Sane nap, Sane night | Each one opens a question or a reminder. None of them says that a sleep was too long or too short for the baby. |
+| The parent's choice | Wake, bedtime; the nap count, when the parent sets it (from 12 months it can be "No naps") | The table only offers the first values. The night range is for information. It doesn't limit the parent's schedule, which has its own limits. |
+| Points where the app asks | Longest nap, Short nap, Late start, Sane nap, Sane night, Day reminder, Night reminder | The two reminder columns send the "still sleeping?" reminder; the others open a question. The sane lengths are only for the confirmation when a sleep is saved, never for the reminder. No column here says that a sleep was too long or too short for the baby. |
 
 - **Total sleep** is a range for information. Where one number is needed
   (the progress card on Home), use usual day + usual night, not the middle
-  of the total range.
+  of the total range. With "No naps" it is the usual night alone.
+- **The night reminder has one more condition,** which isn't a column: it
+  never comes before the schedule's wake time + 0:30.
 - **Night means bedtime to wake**, so it includes time awake. Consensus
   totals count sleep. Night + day here therefore includes some time awake
   that those totals don't. That the sum is inside the total range is a
@@ -144,7 +152,12 @@ day sleep.
   children no longer napped at 24 months and half no longer napped at 36.
   That day is one long stretch awake, which a cap for windows around naps
   can't describe. "1 nap" here describes children who still nap. It
-  doesn't mean every child of that age naps.
+  doesn't mean every child of that age naps. From 12 months the parent can
+  set "No naps"; "Auto" never picks it. The plan then shows the night only,
+  as it does after month 36. It has no nap and no nap reminder. It gives no
+  hint about a long time awake, the nap count, a short nap, or a nap added
+  or removed. The schedule's own limits still apply. A nap logged on such a
+  day is kept as a record and doesn't change the plan.
 
 **From rows to data.**
 
@@ -154,9 +167,11 @@ day sleep.
    with each month. A month between anchors takes its evidence mark from
    the table by whole months.
 3. Test the data against this file: the sum of each anchor row, the order
-   shortest < usual < longest usual ≤ cap, and a default schedule for each
-   month 0–36 that has no warning.
-4. A changed number is changed here first, together with its reason.
+   shortest < usual < longest usual ≤ cap, each reminder length above its
+   base and under its sane length, and a default schedule for each month
+   0–36 that has no warning.
+4. A changed number is changed here first, together with its reason. When
+   a longest nap or the top of a night range changes, so does its reminder.
 
 **The sum of a row.** In each anchor row, usual night + usual day + usual
 window × (usual naps + 1) is 24 h, give or take 20 minutes. The difference
@@ -190,6 +205,7 @@ bedtime an hour earlier than the default doesn't fit at all.
 | Late start | Product choice | Compared with Galland |
 | Sane nap | Product choice | None |
 | Sane night | Product choice | Compared with Iglowstein |
+| Day reminder, night reminder | Product choice: the longest nap + 0:30, and the top of the night range + 0:30 | None for the 30 minutes; the lengths they are added to have their own rows above |
 | Default wake and bedtime | Product choice, compared with cohort data from 6 months | Iglowstein |
 
 ### Total sleep
@@ -400,6 +416,11 @@ later one.
   From 6 to 36 months the cohort's printed 98th percentile is at most 13.6 h
   (at 12 months). At 1 month the curve reads about 13.3 h, and at 3 months
   about 13.1 h.
+- **Day and night reminders:** the longest nap + 0:30, and the top of the
+  night range + 0:30. The reminder is there for a timer left running. The
+  30 minutes keep it from coming during a sleep inside those lengths. The
+  sane lengths would be too late for it: 4–5 hours by day and 14 hours at
+  night. The 30 minutes are our choice, not a figure from a source.
 - **Default wake and bedtime:** in the 1986–1993 group, mean bedtime and wake
   were 20:16 and 7:13 at 6 months, 19:46 and 7:19 at 1 year, and 20:07
   and 7:35 at 3 years. The default bedtimes are within 10 minutes of these.
