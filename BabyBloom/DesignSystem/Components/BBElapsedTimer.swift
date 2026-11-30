@@ -52,7 +52,7 @@ struct BBTimerFit<Content: View>: View {
     var body: some View {
         // One clock for both shapes: each fit check reads the digits on screen.
         TimelineView(.periodic(from: startTime, by: 1)) { context in
-            let digits = BBElapsedTimer.formatted(context.date.timeIntervalSince(startTime),
+            let digits = BBElapsedTimer.formatted(AppClock.ticking(context.date).timeIntervalSince(startTime),
                                                   showsHours: showsHours)
             Group {
                 if dynamicTypeSize.isAccessibilitySize {

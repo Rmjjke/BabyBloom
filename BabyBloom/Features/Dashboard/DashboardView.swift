@@ -738,7 +738,7 @@ struct DashboardView: View {
     /// lags with it. Before there are two weighings there is no such window,
     /// and a fortnight stands in — long enough to survive a quiet morning.
     private var feedingStyle: FeedingAdequacy.FeedingStyle {
-        let fallback = DateInterval(start: Date().addingTimeInterval(-14 * 86_400), end: Date())
+        let fallback = DateInterval(start: AppClock.now.addingTimeInterval(-14 * 86_400), end: AppClock.now)
         let window = FeedingAdequacy.window(for: growthEntries.weightMeasurements) ?? fallback
         return FeedingAdequacy.style(of: feedings
             .filter { window.contains($0.startTime) }
@@ -762,7 +762,7 @@ struct DashboardView: View {
     /// which is the rule `FeedingAdequacy` states for this table.
     private var wetNappyTarget: Double {
         guard let baby else { return FeedingAdequacy.wetNappyMinimum(postnatalDays: 0) }
-        let postnatalDays = Calendar.current.dateComponents([.day], from: baby.birthDate, to: Date()).day ?? 0
+        let postnatalDays = Calendar.current.dateComponents([.day], from: baby.birthDate, to: AppClock.now).day ?? 0
         return FeedingAdequacy.wetNappyMinimum(postnatalDays: postnatalDays)
     }
 

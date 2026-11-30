@@ -43,7 +43,7 @@ enum HistoryWindow {
     /// fail for a Gregorian calendar, but if it ever did, falling back to
     /// `today` would narrow a paying-or-not parent's history to the current
     /// day — the harmful direction. Every failure in this file fails OPEN.
-    static func cutoff(now: Date = Date(), calendar: Calendar = .current) -> Date? {
+    static func cutoff(now: Date = AppClock.now, calendar: Calendar = .current) -> Date? {
         let today = calendar.startOfDay(for: now)
         return calendar.date(byAdding: .day, value: -(freeDays - 1), to: today)
     }
@@ -53,7 +53,7 @@ enum HistoryWindow {
     /// Call sites do not compute this themselves; they read
     /// `SubscriptionManager.historyCutoff`, which is the one place the
     /// entitlement, the unresolved-entitlement grace and this date meet.
-    static func cutoff(isPremium: Bool, now: Date = Date(), calendar: Calendar = .current) -> Date? {
+    static func cutoff(isPremium: Bool, now: Date = AppClock.now, calendar: Calendar = .current) -> Date? {
         isPremium ? nil : cutoff(now: now, calendar: calendar)
     }
 

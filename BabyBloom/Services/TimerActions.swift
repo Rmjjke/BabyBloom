@@ -26,7 +26,7 @@ enum TimerActions {
         // from past feeds, as the screen's pre-insert query always passed it.
         let recent = recentFeedingTimes(in: context)
         let baby = firstBaby(in: context)
-        let entry = FeedingEntry(startTime: Date(), type: .breast, side: side, volumeML: nil)
+        let entry = FeedingEntry(startTime: AppClock.now, type: .breast, side: side, volumeML: nil)
         entry.baby = baby
         context.insert(entry)
         try? context.save()
@@ -61,7 +61,7 @@ enum TimerActions {
     @discardableResult
     static func startSleep(_ type: SleepEntry.SleepType, in context: ModelContext) -> SleepEntry {
         let baby = firstBaby(in: context)
-        let entry = SleepEntry(startTime: Date(), type: type)
+        let entry = SleepEntry(startTime: AppClock.now, type: type)
         entry.baby = baby
         context.insert(entry)
         try? context.save()
@@ -81,7 +81,7 @@ enum TimerActions {
     /// when it is gone or already stopped — a second tap on the Lock Screen, or
     /// a stop that raced an in-app one, must not move the end time.
     @discardableResult
-    static func stop(entryID: UUID, kind: TimerKind, at date: Date = Date(),
+    static func stop(entryID: UUID, kind: TimerKind, at date: Date = AppClock.now,
                      in context: ModelContext) -> Bool {
         let ageMonths = firstBaby(in: context)?.ageInMonths ?? 0
         switch kind {

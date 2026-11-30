@@ -22,6 +22,19 @@ final class Baby {
     /// treated as term. Only used to derive `correctedAgeDays`.
     var gestationalWeeks: Int?
 
+    // The sleep schedule. Each `nil` reads the age's default through
+    // `sleepSchedule`, so a profile saved before these fields existed gets a
+    // schedule with no step by the parent; no unique constraint, the store is
+    // meant to sync.
+    /// Wake time, minutes from local midnight.
+    var sleepWakeMinutes: Int?
+    /// Bedtime, minutes from local midnight.
+    var sleepBedtimeMinutes: Int?
+    /// The nap count the parent chose; `nil` is "Auto".
+    var sleepNapCountManual: Int?
+    /// The plan's hints switch; `nil` is on.
+    var sleepHintsOn: Bool?
+
     // Relationships
     @Relationship(deleteRule: .cascade, inverse: \FeedingEntry.baby) var feedingEntries: [FeedingEntry]? = []
     @Relationship(deleteRule: .cascade, inverse: \SleepEntry.baby) var sleepEntries: [SleepEntry]? = []
@@ -121,7 +134,7 @@ final class Baby {
     ///   so the rule is testable without waiting two years.
     static func correctedBirthDate(birthDate: Date,
                                    gestationalWeeks: Int?,
-                                   now: Date = Date()) -> Date {
+                                   now: Date = AppClock.now) -> Date {
         let ageInDays = ageCalendar.dateComponents([.day], from: birthDate, to: now).day ?? 0
         guard isPreterm(gestationalWeeks: gestationalWeeks),
               let weeks = gestationalWeeks,
@@ -134,11 +147,11 @@ final class Baby {
         return ageCalendar.date(byAdding: .day, value: offsetDays, to: birthDate) ?? birthDate
     }
 
-    private static func days(from date: Date, to end: Date = Date()) -> Int {
+    private static func days(from date: Date, to end: Date = AppClock.now) -> Int {
         ageCalendar.dateComponents([.day], from: date, to: end).day ?? 0
     }
 
-    static func months(from date: Date, to end: Date = Date()) -> Int {
+    static func months(from date: Date, to end: Date = AppClock.now) -> Int {
         ageCalendar.dateComponents([.month], from: date, to: end).month ?? 0
     }
 
@@ -147,7 +160,7 @@ final class Baby {
     /// is inside the `age.*` templates, so every caller gets it from here.
     /// - Parameter end: the moment the age is read at — today by default; the
     ///   weight chart passes a weighing's date to say how old the baby was then.
-    static func describeAge(from date: Date, to end: Date = Date()) -> String {
+    static func describeAge(from date: Date, to end: Date = AppClock.now) -> String {
         let days = max(0, self.days(from: date, to: end))
         let months = max(0, self.months(from: date, to: end))
         if days < 7 {

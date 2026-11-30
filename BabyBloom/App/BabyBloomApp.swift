@@ -27,6 +27,11 @@ struct BabyBloomApp: App {
         // since the last launch (which relaunched the app) becomes the stored
         // one, so `appLanguage` below already reads it.
         _ = LocalizationManager.adoptPerAppLanguageChange()
+        // The widget gets no launch arguments: it reads this launch's flag
+        // and pinned clock from the App Group, written before any timeline
+        // reload this launch can trigger.
+        DayPlanFlag.mirror()
+        AppClock.mirrorPin()
         // The manager starts from the App Group, which the widget needs; the
         // app's truth is the picker's value. Handed over before the first view:
         // a launch that skips the splash would otherwise draw its first screen

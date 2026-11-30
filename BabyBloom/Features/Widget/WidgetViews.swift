@@ -29,6 +29,13 @@ struct BabyBloomEntry: TimelineEntry {
     /// the app: a feed started before onboarding would be found hours later
     /// as a timer nobody started.
     var hasBaby = true
+    /// The moment `-BBNow` pinned, when it did. The timeline's dates stay
+    /// real (an entry dated in the past or future is never shown); the views
+    /// read `now`, which stands on the pin like the app does.
+    var pinnedNow: Date? = nil
+
+    /// The moment every duration and "today" is counted from.
+    var now: Date { pinnedNow ?? date }
 
     var hasLoggedAFeeding: Bool { lastFeedingTime != nil }
 
@@ -47,7 +54,8 @@ struct BabyBloomEntry: TimelineEntry {
                        nextFeedingTime: nextFeedingTime,
                        runningFeedStart: runningFeedStart,
                        runningFeedTitle: runningFeedTitle,
-                       hasBaby: hasBaby)
+                       hasBaby: hasBaby,
+                       pinnedNow: pinnedNow)
     }
 }
 
@@ -109,34 +117,35 @@ enum WidgetCopy {
     /// broken one.
     static func headline(for entry: BabyBloomEntry) -> String? {
         guard let next = entry.nextFeedingTime else { return "widget.last_feed".l }
-        return next > entry.date ? "widget.feeding_in".l : nil
+        return next > entry.now ? "widget.feeding_in".l : nil
     }
 
     /// True once the due moment has passed. The timeline places an entry
     /// exactly at that moment, so this flips without polling.
     static func isDue(_ entry: BabyBloomEntry) -> Bool {
         guard let next = entry.nextFeedingTime else { return false }
-        return next <= entry.date
+        return next <= entry.now
     }
 
-    /// Every duration is computed from the ENTRY's date — the honest clock:
+    /// Every duration is computed from the ENTRY's moment — the honest clock:
     /// WidgetKit shows each timeline entry at its own minute, so a string
-    /// derived from `entry.date` is minute-accurate by construction, where
-    /// `Date()` would freeze at whatever moment the system chose to render.
+    /// derived from `entry.now` (its date, or the pinned moment on a seeded
+    /// run) is minute-accurate by construction, where `Date()` would freeze
+    /// at whatever moment the system chose to render.
     ///
     /// No fallback branch for "nothing logged": both call sites gate on
     /// `hasLoggedAFeeding` and render the invitation instead.
     @ViewBuilder
     static func hero(for entry: BabyBloomEntry) -> some View {
         if let next = entry.nextFeedingTime {
-            if next > entry.date {
-                Text(minutesText(next.timeIntervalSince(entry.date), countdown: true))
+            if next > entry.now {
+                Text(minutesText(next.timeIntervalSince(entry.now), countdown: true))
             } else {
                 Text("widget.time_to_feed".l)
             }
         } else if let last = entry.lastFeedingTime {
             // 12+ months: the app does not predict here, so neither do we.
-            Text(elapsedText(entry.date.timeIntervalSince(last)))
+            Text(elapsedText(entry.now.timeIntervalSince(last)))
         }
     }
 }
@@ -224,7 +233,7 @@ struct WidgetFeedControl: View {
     /// as on the Live Activity.
     private func running(_ since: Date) -> some View {
         let title = entry.runningFeedTitle ?? .breast
-        let minutes = WidgetCopy.minutesText(entry.date.timeIntervalSince(since))
+        let minutes = WidgetCopy.minutesText(entry.now.timeIntervalSince(since))
         return capsule {
             Image(systemName: title.glyph)
             Text(minutes)
@@ -373,7 +382,7 @@ struct BabyBloomMediumWidgetView: View {
                            let last = entry.lastFeedingTime {
                             link(.feeding) {
                                 statRow(icon: "heart.fill", title: "widget.last_feed".l) {
-                                    Text(WidgetCopy.elapsedText(entry.date.timeIntervalSince(last)))
+                                    Text(WidgetCopy.elapsedText(entry.now.timeIntervalSince(last)))
                                 }
                             }
                             .layoutPriority(1)
@@ -435,7 +444,7 @@ struct BabyBloomMediumWidgetView: View {
     /// hero that just said it is time.
     @ViewBuilder
     private func overdueLine(_ due: Date) -> some View {
-        let overdue = entry.date.timeIntervalSince(due)
+        let overdue = entry.now.timeIntervalSince(due)
         if overdue >= 60 {
             HStack(spacing: 4) {
                 Text("widget.overdue_by".l)
@@ -453,7 +462,7 @@ struct BabyBloomMediumWidgetView: View {
     @ViewBuilder
     private var sleepValue: some View {
         if entry.isAsleep, let started = entry.sleepStartTime {
-            Text(WidgetCopy.minutesText(entry.date.timeIntervalSince(started)))
+            Text(WidgetCopy.minutesText(entry.now.timeIntervalSince(started)))
         } else {
             Text(entry.lastSleepDuration ?? "—")
         }

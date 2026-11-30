@@ -14,6 +14,39 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — The day plan ships behind one switch; its levers drive the clock, not the Mac
+
+**One compiled switch, with a simulator override and an App Group copy.**
+The day plan touches Home, the Sleep tab, the widget and the notifications,
+and it lands over many changes. A compiled default (off until the release)
+keeps every intermediate build shippable as 1.4.0; the `-BBDayPlan` launch
+argument lets a check see either side on the same build; the widget reads
+the app's copy because an extension never sees launch arguments. A remote
+flag was rejected: there is no server, and a switch that can change under a
+running app would need every screen to handle the flip.
+
+**The sleep path reads `AppClock`, and the seeds sit on clock times.** The
+plan is a function of the time of day, so a check must stand at 05:59, at
+03:00 during a night or on a daylight-saving Sunday without touching the
+Mac's clock (which would move every other session on the machine). Seeds
+place records with clock times of the pinned day rather than offsets from
+now, so a seed reads the same at any pin and a DST day keeps 19:30 at 19:30.
+A record that would start after now is left out: a future record would show
+the plan a day that has not happened. `-BBKeepSeed` relaunches a seeded
+store unchanged, so a later pin steps the same day on instead of re-seeding
+it; it refuses a store another scenario left, so a check never reads stale
+data as its own. Notifications cannot follow a pinned clock (iOS fires on
+the real one), so `-BBSleepReminderFireIn` moves the sleep requests instead.
+
+**The schedule's settings live where they belong.** Wake time, bedtime, the
+nap count and the hints switch describe the baby, so they are optional
+fields on `Baby` and travel with the store; nil means the age's default, so
+an older store needs no step and a changed default reaches every baby that
+never set one. Reminder switches, lead times, own reminders and dismissed
+hints describe one parent's phone, so they live in the App Group defaults:
+with a shared store, a second parent must not inherit the first one's
+reminders.
+
 ## 2026-11-25 — A save from Home is shown where it went; events are on Home and in Recent activity
 
 **An entry is found from where it was created.** Events were listed only
