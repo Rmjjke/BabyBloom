@@ -126,6 +126,21 @@ enum SeedScenario: String, CaseIterable {
     case offerWeighingClean, offerWeighingFlagged
     case offerOldest14, offerOldest16
     case offerOnboarded27, offerOnboarded28
+    /// The day plan's fixtures (`SeedScenario+DayPlan.swift`): sleep records
+    /// on clock times around the day of `AppClock.now`, so `-BBNow` picks the
+    /// moment of the day. A usual 6-month day, its naps short, long or
+    /// missed, early and late mornings, broken nights and their top-ups,
+    /// yesterday's naps carried over, thin data, the day before each new
+    /// age, the logging questions, an overlap and the reminder budget.
+    case dayOnPlan, napShort, napLong, napMissed
+    case morningEarly0500, morningEarly0530, morningLate0930, morningLate1000
+    case nightBroken3, nightBroken3TopUp0700, nightBroken3TopUp0930, nightBroken3DayPiece
+    case nightBroken3At0559, nightBroken3At0601, nightWaking0300, sleepRunning0300
+    case carryOverShort, carryOverFull, bedtimeEarly, nightShort
+    case dataThin, firstDay, dayAbandoned, dayNotStarted, nightNotLogged
+    case age3m, age4m, age6m, age12m, age18m, age24m, age37m
+    case napOrNightAsk, napLateStart, napOverlong, napWokeEarly, napCrossedMidnight, overlap
+    case updatedFromPrevious, scheduleUnfittable, remindersFull
 
     #if targetEnvironment(simulator)
     /// The launch argument's UserDefaults key. Deliberately declared INSIDE the
@@ -185,10 +200,13 @@ enum SeedScenario: String, CaseIterable {
             fatalError("-\(launchArgumentKey) was \"\(raw)\", which is not a scenario. Valid: \(valid)")
         }
         hasSeeded = true
+        if keepsSeed(scenario, in: context) { return }
         wipe(context)
         scenario.seed(into: context)
         do {
             try context.save()
+            UserDefaults.standard.set(scenario.rawValue, forKey: lastSeededKey)
+            UserDefaults.standard.set(AppClock.now.timeIntervalSince1970, forKey: seededAtKey)
             // The widget is a separate process reading the App Group store. It
             // has no idea the fixture just replaced everything under it, and its
             // cached timeline would keep showing the PREVIOUS run's baby — and
@@ -208,6 +226,45 @@ enum SeedScenario: String, CaseIterable {
         }
     }
 
+    /// `-BBKeepSeed true` relaunches the store the same scenario left, without
+    /// the wipe: the next launch with a later `-BBNow` moves the same seeded
+    /// day on instead of seeding it again around the new time. The store
+    /// must hold the scenario named, with its baby, and the clock must not
+    /// stand before the moment it was seeded at (its records would lie in
+    /// the future): anything else is a flow that lost track of its fixture,
+    /// and runs on nothing it asserts.
+    @MainActor
+    private static func keepsSeed(_ scenario: SeedScenario, in context: ModelContext) -> Bool {
+        guard UserDefaults.standard.bool(forKey: keepSeedKey) else { return false }
+        let last = UserDefaults.standard.string(forKey: lastSeededKey) ?? "no scenario"
+        guard last == scenario.rawValue else {
+            log.fault("-\(keepSeedKey, privacy: .public) asked to keep \(scenario.rawValue, privacy: .public), but the store holds \(last, privacy: .public).")
+            fatalError("-\(keepSeedKey) asked to keep \(scenario.rawValue), but the store holds \(last)")
+        }
+        let seededAt = UserDefaults.standard.object(forKey: seededAtKey) as? Double
+        guard let seededAt, AppClock.now.timeIntervalSince1970 >= seededAt else {
+            log.fault("-\(keepSeedKey, privacy: .public) asked to keep \(scenario.rawValue, privacy: .public) at a clock before its seeding.")
+            fatalError("-\(keepSeedKey) asked to keep \(scenario.rawValue) at a clock before the moment it was seeded at")
+        }
+        guard ((try? context.fetchCount(FetchDescriptor<Baby>())) ?? 0) > 0 else {
+            log.fault("-\(keepSeedKey, privacy: .public) asked to keep \(scenario.rawValue, privacy: .public), but the store has no baby.")
+            fatalError("-\(keepSeedKey) asked to keep \(scenario.rawValue), but the store has no baby")
+        }
+        let sleeps = (try? context.fetchCount(FetchDescriptor<SleepEntry>())) ?? 0
+        // The widget may still show the time of the launch before.
+        WidgetRefresh.entriesChanged()
+        log.notice("Kept seeded scenario \(scenario.rawValue, privacy: .public) (\(sleeps, privacy: .public) sleeps).")
+        return true
+    }
+
+    private static let keepSeedKey = "BBKeepSeed"
+    /// Which scenario the store holds. Cleared with the app's data, as the
+    /// store is.
+    private static let lastSeededKey = "bb.seed.lastScenario"
+    /// The clock the store was seeded at, so a kept store is never read
+    /// from before it.
+    private static let seededAtKey = "bb.seed.seededAt"
+
     /// Entries first, then the babies that own them: deleting a `Baby` marks its
     /// entries for cascade deletion too, and re-deleting those in the same pass
     /// would be asking SwiftData to delete an object it has already buried.
@@ -224,6 +281,13 @@ enum SeedScenario: String, CaseIterable {
         // A previous offer fixture's onboarding end would otherwise outlive
         // its baby and move the offer rule's line for the next fixture.
         UserDefaults.standard.removeObject(forKey: OnboardingEnd.key)
+        UserDefaults.standard.removeObject(forKey: lastSeededKey)
+        // The sleep plan's settings live on the device, not in the store; a
+        // previous fixture's reminders and dismissed hints would carry over.
+        let group = AppGroupDefaults.shared
+        for key in group.dictionaryRepresentation().keys where key.hasPrefix(SleepPlanDeviceSettings.keyPrefix) {
+            group.removeObject(forKey: key)
+        }
     }
 
     /// Days between the two weighings — also the stretch feeds and nappies are
@@ -253,6 +317,9 @@ enum SeedScenario: String, CaseIterable {
         }
         if Self.offerScenarios.contains(self) {
             return seedOffer(into: context)
+        }
+        if Self.dayPlanScenarios.contains(self) {
+            return seedDayPlan(into: context)
         }
         guard self != .newbornWindow, self != .newbornStalePair else {
             return Self.seedNewborn(into: context, observedOnDay: self == .newbornWindow ? 12 : 25)

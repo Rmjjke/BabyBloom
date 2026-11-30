@@ -17,7 +17,7 @@ struct SleepView: View {
     private var baby: Baby? { babies.first }
 
     private var todayEntries: [SleepEntry] {
-        entries.filter { Calendar.current.isDateInToday($0.startTime) }
+        entries.filter { Calendar.current.isDate($0.startTime, inSameDayAs: AppClock.now) }
     }
 
     private var activeEntry: SleepEntry? {
@@ -277,8 +277,8 @@ struct AddSleepSheet: View {
     @Query(sort: \Baby.createdAt) private var babies: [Baby]
     @State private var selectedType: SleepEntry.SleepType = .nap
     @State private var selectedLocation: SleepEntry.SleepLocation = .crib
-    @State private var startTime = Date()
-    @State private var endTime = Date()
+    @State private var startTime = AppClock.now
+    @State private var endTime = AppClock.now
 
     /// Two-word names («Sueño nocturno», «En brazos») can wrap at
     /// accessibility sizes and are centred there. Below them a centred line

@@ -50,6 +50,9 @@ struct BabyBloomProvider: TimelineProvider {
         let refresh = entry.date.addingTimeInterval(15 * 60)
         var dates = stride(from: TimeInterval(0), to: 15 * 60, by: 60)
             .map { entry.date.addingTimeInterval($0) }
+        // Real dates on purpose: WidgetKit swaps entries on the device clock.
+        // Under a pinned `-BBNow` a due moment rarely falls in this window,
+        // and the views read the due state from the entry's pinned `now`.
         if let due = entry.nextFeedingTime, due > entry.date, due < refresh {
             dates.append(due)
         }
@@ -129,7 +132,8 @@ struct BabyBloomProvider: TimelineProvider {
         )
         feedingDescriptor.fetchLimit = 50
         let feedings = (try? ctx.fetch(feedingDescriptor)) ?? []
-        let todayCount = feedings.filter { Calendar.current.isDateInToday($0.startTime) }.count
+        let now = AppClock.now
+        let todayCount = feedings.filter { Calendar.current.isDate($0.startTime, inSameDayAs: now) }.count
 
         // The same arithmetic the feeding reminder is scheduled on, so the
         // widget and the push cannot contradict each other.
@@ -158,7 +162,8 @@ struct BabyBloomProvider: TimelineProvider {
             isAsleep: lastSleep?.isActive ?? false,
             nextFeedingTime: nextFeed,
             runningFeedStart: runningFeed?.startTime,
-            runningFeedTitle: runningFeed.map(TimerTitle.of)
+            runningFeedTitle: runningFeed.map(TimerTitle.of),
+            pinnedNow: AppClock.isPinned ? now : nil
         )
     }
 }

@@ -12,7 +12,7 @@ enum HistoryFilter: String, CaseIterable {
     /// The earliest date that falls within this filter period (start of that day).
     func startDate() -> Date {
         let cal = LocalizationManager.shared.language.calendar
-        let today = cal.startOfDay(for: Date())
+        let today = cal.startOfDay(for: AppClock.now)
         switch self {
         case .day:   return today
         case .week:  return cal.date(byAdding: .day,   value: -6,  to: today)!
@@ -107,7 +107,7 @@ struct BBWeeklyBarChart: View {
     /// The app's calendar starts every week on Monday, in every language.
     private var weekDays: [Date] {
         let cal = LocalizationManager.shared.language.calendar
-        let monday = cal.dateInterval(of: .weekOfYear, for: Date())!.start
+        let monday = cal.dateInterval(of: .weekOfYear, for: AppClock.now)!.start
         let weekStart = cal.date(byAdding: .weekOfYear, value: weekOffset, to: monday)!
         return (0..<7).map { cal.date(byAdding: .day, value: $0, to: weekStart)! }
     }
@@ -116,13 +116,13 @@ struct BBWeeklyBarChart: View {
     private func makeDays() -> [Day] {
         let language = LocalizationManager.shared.language
         let cal = language.calendar
-        let todayStart = cal.startOfDay(for: Date())
+        let todayStart = cal.startOfDay(for: AppClock.now)
         return weekDays.map { date in
             Day(date: date,
                 value: valueFor(date),
                 shortLabel: LocaleDates.shortWeekday(date, locale: language.locale),
                 dayNumber: "\(cal.component(.day, from: date))",
-                isToday: cal.isDateInToday(date),
+                isToday: cal.isDate(date, inSameDayAs: AppClock.now),
                 isFuture: date > todayStart)
         }
     }

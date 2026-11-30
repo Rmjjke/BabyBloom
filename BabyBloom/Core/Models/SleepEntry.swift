@@ -13,7 +13,7 @@ final class SleepEntry {
     var createdAt: Date = Date()
     var baby: Baby?
 
-    init(startTime: Date = Date(), type: SleepType, location: SleepLocation? = nil) {
+    init(startTime: Date = AppClock.now, type: SleepType, location: SleepLocation? = nil) {
         self.id = UUID()
         self.startTime = startTime
         self.type = type
@@ -35,7 +35,7 @@ final class SleepEntry {
     /// end before the start, and a timer stopped on a phone whose clock runs
     /// behind still can; such a row reads as no sleep and is left as stored.
     var duration: TimeInterval {
-        max(0, (endTime ?? Date()).timeIntervalSince(startTime))
+        max(0, (endTime ?? AppClock.now).timeIntervalSince(startTime))
     }
 
     var durationFormatted: String { DurationText.minutes(Int(duration) / 60) }

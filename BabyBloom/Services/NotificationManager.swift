@@ -226,7 +226,7 @@ final class NotificationManager: @unchecked Sendable {
         cancel(.sleepActive)
         cancel(.sleepWakeWindow)
         guard let ww = wakeWindow(ageMonths: ageMonths) else { return }
-        let remaining = ww - Date().timeIntervalSince(endedAt)
+        let remaining = ww - AppClock.now.timeIntervalSince(endedAt)
         guard remaining > 0 else { return }
         post(id: .sleepWakeWindow,
              title: .init("notification.sleep_title"),
@@ -238,7 +238,7 @@ final class NotificationManager: @unchecked Sendable {
     /// wires in the real end time. Assumes the sleep ended just now.
     @available(*, deprecated, message: "Use onSleepEnded(ageMonths:endedAt:) with the real end time.")
     func onSleepEnded(ageMonths: Int) {
-        onSleepEnded(ageMonths: ageMonths, endedAt: Date())
+        onSleepEnded(ageMonths: ageMonths, endedAt: AppClock.now)
     }
 
     // MARK: - Diaper events
@@ -616,14 +616,19 @@ final class NotificationManager: @unchecked Sendable {
         #if targetEnvironment(simulator)
         guard UserDefaults.standard.bool(forKey: "BBLogPendingNotifications") else { return }
         Task {
-            for request in await center.pending() {
+            let pending = await center.pending()
+            for request in pending {
                 let next: Date? = switch request.trigger {
                 case let calendar as UNCalendarNotificationTrigger: calendar.nextTriggerDate()
                 case let interval as UNTimeIntervalNotificationTrigger: interval.nextTriggerDate()
                 default: nil
                 }
-                Self.log.info("pending \(request.identifier, privacy: .public) at \(next?.ISO8601Format() ?? "-", privacy: .public)")
+                let kind = PendingNotificationKind.of(request.identifier).rawValue
+                Self.log.info("pending \(request.identifier, privacy: .public) [\(kind, privacy: .public)] at \(next?.ISO8601Format() ?? "-", privacy: .public)")
             }
+            // One line for the 64-request ceiling, across every family.
+            let summary = PendingNotificationKind.summary(of: pending.map(\.identifier))
+            Self.log.info("pending \(summary, privacy: .public)")
         }
         #endif
     }
@@ -694,7 +699,8 @@ final class NotificationManager: @unchecked Sendable {
 
     private func post(id: NID, title: NotificationWords.Line, body: NotificationWords.Line,
                       in seconds: TimeInterval, timeSensitive: Bool = false) {
-        let delay        = max(1, seconds)
+        let delay        = max(1, SleepReminderFireLever.delay(for: id.rawValue, requested: seconds,
+                                                           lever: SleepReminderFireLever.lever))
         let content      = UNMutableNotificationContent()
         content.title    = title.resolved
         content.body     = body.resolved
@@ -706,7 +712,10 @@ final class NotificationManager: @unchecked Sendable {
         }
         let trigger  = UNTimeIntervalNotificationTrigger(timeInterval: delay, repeats: false)
         touch(id.rawValue)
-        center.add(UNNotificationRequest(identifier: id.rawValue, content: content, trigger: trigger))
+        // Logged once the add has landed, as the weekly add does.
+        center.add(UNNotificationRequest(identifier: id.rawValue, content: content, trigger: trigger)) {
+            Task { @MainActor in self.logPendingIfAsked() }
+        }
     }
 
     private func cancel(_ id: NID) {

@@ -1,0 +1,122 @@
+import Foundation
+
+/// The sleep plan's settings that belong to this phone, not to the baby's
+/// record: the reminders' switches and lead times, the parent's own
+/// reminders and the hints they dismissed. Kept in the App Group defaults,
+/// out of the store, so a second parent's phone keeps its own once the store
+/// is shared.
+struct SleepPlanDeviceSettings {
+    /// The parent's own reminders stop at five: they share the 64 pending
+    /// notifications iOS allows with the plan's and the medication reminders.
+    static let ownReminderLimit = 5
+
+    struct Reminder: Equatable, Sendable {
+        var isOn: Bool
+        var leadMinutes: Int
+    }
+
+    struct OwnReminder: Codable, Equatable, Sendable, Identifiable {
+        var id: UUID = UUID()
+        var text: String
+        /// Minutes from local midnight.
+        var minutes: Int
+        var isOn: Bool = true
+    }
+
+    enum ReminderKind: String, CaseIterable, Sendable {
+        case beforeNap, beforeBedtime, beforeWake
+
+        /// Before a nap and before bedtime: on, 20 minutes; before a planned
+        /// wake from a day sleep: off, 5 minutes.
+        var defaultValue: Reminder {
+            switch self {
+            case .beforeNap, .beforeBedtime: return Reminder(isOn: true, leadMinutes: 20)
+            case .beforeWake: return Reminder(isOn: false, leadMinutes: 5)
+            }
+        }
+    }
+
+    let defaults: UserDefaults
+
+    init(defaults: UserDefaults = AppGroupDefaults.shared) {
+        self.defaults = defaults
+    }
+
+    // MARK: Plan reminders
+
+    func reminder(_ kind: ReminderKind) -> Reminder {
+        let fallback = kind.defaultValue
+        return Reminder(isOn: defaults.object(forKey: Self.key(kind, "on")) as? Bool ?? fallback.isOn,
+                        leadMinutes: defaults.object(forKey: Self.key(kind, "lead")) as? Int ?? fallback.leadMinutes)
+    }
+
+    func setReminder(_ kind: ReminderKind, _ value: Reminder) {
+        defaults.set(value.isOn, forKey: Self.key(kind, "on"))
+        defaults.set(value.leadMinutes, forKey: Self.key(kind, "lead"))
+    }
+
+    // MARK: Own reminders
+
+    var ownReminders: [OwnReminder] {
+        guard let data = defaults.data(forKey: Self.ownRemindersKey),
+              let list = try? JSONDecoder().decode([OwnReminder].self, from: data) else { return [] }
+        return Array(list.prefix(Self.ownReminderLimit))
+    }
+
+    /// Saves the list; returns `false` and keeps the old one when it is over
+    /// the limit.
+    @discardableResult
+    func setOwnReminders(_ list: [OwnReminder]) -> Bool {
+        guard list.count <= Self.ownReminderLimit,
+              let data = try? JSONEncoder().encode(list) else { return false }
+        defaults.set(data, forKey: Self.ownRemindersKey)
+        return true
+    }
+
+    // MARK: Hint dismissals
+
+    /// "Until tomorrow": the hint stays away for the rest of `day` (the sleep
+    /// day it was dismissed on, as the plan names it).
+    func dismissUntilTomorrow(_ hint: String, day: Date, calendar: Calendar = .current) {
+        var map = dismissedUntil
+        map[hint] = calendar.startOfDay(for: day).timeIntervalSince1970
+        defaults.set(map, forKey: Self.dismissedUntilKey)
+    }
+
+    /// "Don't show such": hidden until the parent brings it back from the
+    /// schedule screen's hidden hints.
+    func hide(_ hint: String) {
+        defaults.set(Array(hiddenHints.union([hint])).sorted(), forKey: Self.hiddenKey)
+    }
+
+    func unhide(_ hint: String) {
+        defaults.set(Array(hiddenHints.subtracting([hint])).sorted(), forKey: Self.hiddenKey)
+    }
+
+    var hiddenHints: Set<String> {
+        Set(defaults.stringArray(forKey: Self.hiddenKey) ?? [])
+    }
+
+    func isDismissed(_ hint: String, on day: Date, calendar: Calendar = .current) -> Bool {
+        if hiddenHints.contains(hint) { return true }
+        guard let stamp = dismissedUntil[hint] else { return false }
+        return calendar.isDate(Date(timeIntervalSince1970: stamp), inSameDayAs: day)
+    }
+
+    private var dismissedUntil: [String: Double] {
+        defaults.dictionary(forKey: Self.dismissedUntilKey) as? [String: Double] ?? [:]
+    }
+
+    // MARK: Keys
+
+    /// Every key below starts with it, so a reset can find them all.
+    static let keyPrefix = "bb.sleepPlan."
+
+    private static func key(_ kind: ReminderKind, _ field: String) -> String {
+        keyPrefix + "reminder.\(kind.rawValue).\(field)"
+    }
+
+    private static let ownRemindersKey = keyPrefix + "ownReminders"
+    private static let dismissedUntilKey = keyPrefix + "hints.dismissedUntil"
+    private static let hiddenKey = keyPrefix + "hints.hidden"
+}
