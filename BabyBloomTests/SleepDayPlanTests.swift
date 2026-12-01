@@ -197,18 +197,27 @@ final class SleepDayPlanTests: XCTestCase {
         XCTAssertEqual(auto.bedtimeMinutes, 1215)
     }
 
-    // MARK: - The source file's high bugs
+    // MARK: - Edge cases that broke earlier plans
 
-    /// A missed nap changes the plan: the bridge not started by 18:00 is late
-    /// by +N, and "Put down now" moves it.
+    /// A missed nap changes the plan: the bridge not started is late by +N
+    /// while it still fits, "Put down now" moves it, and at 18:00, when it no
+    /// longer fits, it goes and bedtime comes earlier.
     func testMissedBridgeNapChangesThePlan() throws {
         let row = try row(6), schedule = schedule(420, 1215)
         let logged: [SleepDayFacts.Nap] = [.init(start: 540, end: 602), .init(start: 742, end: 835)]
 
-        let missed = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: logged), now: 1080)
+        let missed = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: logged), now: 1060)
         XCTAssertEqual(missed.naps[2].state, .overdue)
-        XCTAssertEqual(missed.overdueMinutes, 85)
+        XCTAssertEqual(missed.overdueMinutes, 65)
+        XCTAssertEqual(missed.earlyBedtime, .init(reason: .longWindow, bedtimeMinutes: 1155, applied: false))
         XCTAssertEqual(missed.lastRealSleepEndMinutes, 835, "the last real sleep, never a planned one")
+
+        let atSix = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: logged), now: 1080)
+        XCTAssertEqual(atSix.naps.count, 2)
+        XCTAssertNil(atSix.overdueMinutes)
+        XCTAssertEqual(atSix.bedtimeMinutes, 1155)
+        XCTAssertEqual(atSix.earlyBedtime?.applied, true)
+        XCTAssertEqual(layoutProblems(atSix), [])
 
         let putDown = SleepDayPlan.make(row: row, schedule: schedule,
                                         facts: .init(naps: logged, putDownMinutes: 1060), now: 1060)
