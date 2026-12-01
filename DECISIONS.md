@@ -14,6 +14,28 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — An afternoon piece typed night reads as a nap
+
+A finished sleep typed night that began from noon on and ended before 17:00
+is read as a nap when sleep days are built; the record keeps its type and
+nothing is rewritten. A running one stays a night piece.
+
+**Why.** A parent who logs the afternoon nap with the night button would
+otherwise open a night at 13:00 that every later piece of the evening joins:
+bedtime moves to the afternoon and the day loses its nap. No night begins
+and ends inside the afternoon, so the reading is safe; a running piece is
+left alone because its end is not known yet, and it may well be the night.
+Rewriting the type was rejected: the record is the parent's, and an export
+or a later reading rule should see what was logged.
+
+**Also decided here.** With the day plan on, every reader of a sleep total
+takes the same reading (pieces, rule, now), so Home, the weekly card, the
+report, the PDF and the offer cards cannot disagree on a day; with it off,
+each counts as 1.4.0 did. The report's longest sleep stays the longest
+piece (a doctor reads it as the longest stretch), and the CSV stays raw.
+
+---
+
 ## 2026-12-01 — Today's plan re-plans only the future, inside hard limits that come before the cap
 
 **A logged nap never moves.** The parent's record is the fact; the plan

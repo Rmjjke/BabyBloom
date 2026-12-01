@@ -24,6 +24,8 @@ struct DoctorReportSummary: Equatable {
             var start: Date
             /// nil = running: never counted.
             var end: Date?
+            /// Read only with `sleepRule`: a nap never joins a night.
+            var type: SleepEntry.SleepType = .night
         }
         struct Diaper: Equatable {
             var time: Date
@@ -56,6 +58,9 @@ struct DoctorReportSummary: Equatable {
         var correctedBirthDate: Date
         var birthWeightKg: Double?
         var isMale: Bool
+        /// With the day plan on: the sleep is read by sleep day, a night filed
+        /// on its morning. nil keeps each sleep on the day it starts.
+        var sleepRule: SleepJoinRule? = nil
     }
 
     // MARK: Output

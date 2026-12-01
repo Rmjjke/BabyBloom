@@ -96,6 +96,11 @@ enum SleepDays {
     /// after midnight); from noon on, to the next date.
     private static let nightDateCutHour = 12
 
+    /// A night-typed piece that starts from noon on and ends before this hour
+    /// on the same date is an afternoon sleep typed by mistake: it reads as a
+    /// nap, or it would open a night that swallows the evening's bedtime.
+    static let afternoonNapEndHour = 17
+
     /// The nights and the naps of `pieces`, in start order.
     static func split(_ pieces: [SleepPiece], rule: SleepJoinRule, now: Date = AppClock.now,
                       calendar: Calendar) -> (nights: [SleepNight], naps: [SleepPiece]) {
@@ -111,8 +116,8 @@ enum SleepDays {
 
         for piece in sorted {
             // A nap-typed piece never joins, whoever set the type, and it
-            // ends the night it falls in.
-            if piece.type == .nap {
+            // ends the night it falls in. So does an afternoon piece typed night.
+            if piece.type == .nap || readsAsAfternoonNap(piece, calendar: calendar) {
                 close()
                 naps.append(piece)
                 continue
@@ -161,6 +166,30 @@ enum SleepDays {
             date = next
         }
         return days
+    }
+
+    /// Whether a finished night-typed piece reads as a nap: begun from noon on
+    /// and ended before `afternoonNapEndHour` on its start's date. The record
+    /// keeps its type. A running piece is left out: until it ends nobody
+    /// knows whether it is the night.
+    static func readsAsAfternoonNap(_ piece: SleepPiece, calendar: Calendar) -> Bool {
+        guard piece.type == .night, let end = piece.end,
+              calendar.component(.hour, from: piece.start) >= nightDateCutHour else { return false }
+        let limit = clockTime(afternoonNapEndHour * 60, on: calendar.startOfDay(for: piece.start), calendar: calendar)
+        return end < limit
+    }
+
+    /// The widget's «last sleep»: the newest piece's whole night asleep when
+    /// it belongs to a night (the wakings left out), else its own length.
+    /// `pieces` should reach `lookBack` before the newest one.
+    static func lastSleep(_ pieces: [SleepPiece], rule: SleepJoinRule, now: Date = AppClock.now,
+                          calendar: Calendar) -> TimeInterval? {
+        guard let newest = pieces.max(by: { $0.start < $1.start }) else { return nil }
+        let nights = split(pieces, rule: rule, now: now, calendar: calendar).nights
+        if let night = nights.first(where: { $0.pieces.contains { $0.id == newest.id } }) {
+            return night.asleep
+        }
+        return newest.asleep(now: now)
     }
 
     /// Midnight of the date a night starting at `start` belongs to.

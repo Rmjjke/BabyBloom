@@ -212,11 +212,12 @@ struct ExportGenerator {
         growths: [GrowthEntry],
         events: [CustomEvent],
         categories: Set<ExportCategory>,
-        range: ExportDateRange
+        range: ExportDateRange,
+        sleepDay: SleepDayReading? = nil
     ) -> Data {
         PagedPDF.data(document(baby: baby, feedings: feedings, sleeps: sleeps,
                              diapers: diapers, growths: growths, events: events,
-                             categories: categories, range: range))
+                             categories: categories, range: range, sleepDay: sleepDay))
     }
 
     // MARK: - HTML Builder
@@ -231,11 +232,29 @@ struct ExportGenerator {
         events: [CustomEvent],
         categories: Set<ExportCategory>,
         range: ExportDateRange,
-        hourCycle: Locale.HourCycle? = nil
+        hourCycle: Locale.HourCycle? = nil,
+        sleepDay: SleepDayReading? = nil
     ) -> String {
         document(baby: baby, feedings: feedings, sleeps: sleeps,
                              diapers: diapers, growths: growths, events: events,
-                             categories: categories, range: range, hourCycle: hourCycle).html
+                             categories: categories, range: range, hourCycle: hourCycle,
+                             sleepDay: sleepDay).html
+    }
+
+    /// The Summary card's two sleep tiles. With no reading, as 1.4.0 printed
+    /// them: every record, and the finished ones' length. With one, by sleep
+    /// day over the range up to now: a night of several pieces is one sleep
+    /// and is counted whole on its morning.
+    static func sleepSummary(sleeps: [SleepEntry], range: ExportDateRange, reading: SleepDayReading?,
+                             calendar: Calendar = .current) -> (episodes: Int, totalMinutes: Int) {
+        guard let reading else {
+            let total = sleeps.compactMap { $0.endTime != nil ? $0.duration : nil }.reduce(0, +)
+            return (sleeps.count, Int(total / 60))
+        }
+        guard let start = range.startDate(now: reading.now)
+                ?? reading.pieces.map(\.start).min().map(calendar.startOfDay(for:)) else { return (0, 0) }
+        let total = reading.summary(start: start, end: reading.now, calendar: calendar).totalSleep
+        return (reading.sleepCount(start: start, end: reading.now, calendar: calendar), Int(total / 60))
     }
 
     private static func document(
@@ -247,7 +266,8 @@ struct ExportGenerator {
         events: [CustomEvent],
         categories: Set<ExportCategory>,
         range: ExportDateRange,
-        hourCycle: Locale.HourCycle? = nil
+        hourCycle: Locale.HourCycle? = nil,
+        sleepDay: SleepDayReading? = nil
     ) -> PagedPDF.Document {
         let dateFmt = documentFormatter { $0.dateStyle = .medium; $0.timeStyle = .none }
         // nil is the device's cycle; tests pass one to read both clocks.
@@ -269,7 +289,7 @@ struct ExportGenerator {
         let totalFeedMin = Int(finished.reduce(0) { $0 + $1.duration } / 60)
         // Every figure below is prose, so it speaks the app language; the CSV
         // keeps its own invariant dot decimal.
-        let totalSleepMin = Int(sleeps.compactMap { $0.endTime != nil ? $0.duration : nil }.reduce(0, +) / 60)
+        let sleepTiles = sleepSummary(sleeps: sleeps, range: range, reading: sleepDay)
         let avgFeedPerDay = averagePerDay(
             dates: finished.map(\.startTime),
             range: range
@@ -296,8 +316,8 @@ struct ExportGenerator {
         }
         if categories.contains(.sleep) {
             tiles += """
-            <div class="stat"><span class="val">\(sleeps.count)</span><span class="lbl">\("stat.sleep_episodes".l)</span></div>
-            <div class="stat"><span class="val">\(minutesText(totalSleepMin))</span><span class="lbl">\("export.summary.total_sleep".l)</span></div>
+            <div class="stat"><span class="val">\(sleepTiles.episodes)</span><span class="lbl">\("stat.sleep_episodes".l)</span></div>
+            <div class="stat"><span class="val">\(minutesText(sleepTiles.totalMinutes))</span><span class="lbl">\("export.summary.total_sleep".l)</span></div>
             """
         }
         if categories.contains(.diapers) {

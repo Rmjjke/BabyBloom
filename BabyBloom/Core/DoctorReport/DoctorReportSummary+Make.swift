@@ -13,12 +13,12 @@ extension DoctorReportSummary {
                                                               calendar: calendar))
         // A running timer has no end, so it is not a feed or a sleep yet.
         let feeds = input.feeds.filter { $0.end != nil && frame.contains($0.start) }
-        let sleeps = input.sleeps.compactMap { frame.clipped($0) }
+        let sleep = input.sleepRule.map { sleepDaySection(input.sleeps, rule: $0, frame: frame) }
+            ?? sleepSection(input.sleeps.compactMap { frame.clipped($0) }, frame: frame)
         let diapers = input.diapers.filter { frame.contains($0.time) }
 
         let growth = growthSection(input: input, frame: frame)
         let feeding = feedingSection(feeds, frame: frame)
-        let sleep = sleepSection(sleeps, frame: frame)
         let diaperSection = diapersSection(diapers, frame: frame)
         let medications = medicationsSection(input.doses.filter { frame.contains($0.time) },
                                              locale: LocalizationManager.shared.language.locale)
@@ -185,6 +185,25 @@ extension DoctorReportSummary {
         let summary = frame.bucket(.init(sleeps: sleeps))
         // A night that began yesterday is yesterday's, whole, as the Sleep tab files it.
         let finished = frame.bucketFinished(.init(sleeps: sleeps))
+        return Sleep(
+            total: summary.totalSleep,
+            perDay: frame.isShort || finished.daysWithEntries == 0
+                ? nil : finished.totalSleep / Double(finished.daysWithEntries),
+            longest: summary.longestSleep,
+            longestStart: summary.longestSleepStart,
+            days: frame.days(finished))
+    }
+
+    /// The same section read by sleep day: a night is the date of its morning,
+    /// whole, and the sleep before a mid-day period start is left out. Each
+    /// piece is passed alone, so the longest sleep is the longest piece.
+    private static func sleepDaySection(_ sleeps: [Input.Sleep], rule: SleepJoinRule, frame: Frame) -> Sleep? {
+        let reading = SleepDayReading(
+            pieces: sleeps.map { SleepPiece(start: $0.start, end: $0.end, type: $0.type) },
+            rule: rule, now: frame.now)
+        let summary = reading.summary(start: frame.start, end: frame.now, calendar: frame.calendar)
+        guard summary.daysWithEntries > 0 else { return nil }
+        let finished = reading.summary(start: frame.start, end: frame.todayStart, calendar: frame.calendar)
         return Sleep(
             total: summary.totalSleep,
             perDay: frame.isShort || finished.daysWithEntries == 0

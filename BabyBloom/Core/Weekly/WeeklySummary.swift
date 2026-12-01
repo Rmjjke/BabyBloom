@@ -19,6 +19,9 @@ struct WeeklySummary: Equatable, Sendable {
         var correctedBirthDate: Date
         var birthWeightKg: Double?
         var isMale: Bool
+        /// With the day plan on: sleep read by sleep day, a night on its
+        /// morning. nil keeps `sleeps` filed whole on their start day.
+        var sleepDay: SleepDayReading? = nil
     }
 
     /// A half-open week `[start, end)`.
@@ -162,12 +165,13 @@ struct WeeklySummary: Equatable, Sendable {
     /// A 7-day `PeriodSummary`. The weekly rules live in what goes IN: a running
     /// feed counts (it happened that day) and a sleep is filed whole on its
     /// start day, as the Sleep tab does — the report decides differently.
+    /// With a sleep-day reading a night is filed on its morning instead.
     static func totals(for week: Week, input: Input) -> Totals {
-        let period = PeriodSummary.make(
-            start: week.start, end: week.end,
-            input: PeriodSummary.Input(feeds: input.feeds, sleeps: input.sleeps,
-                                       otherEntries: input.otherEntries),
-            calendar: calendar)
+        let periodInput = input.sleepDay.map {
+            $0.summaryInput(feeds: input.feeds, otherEntries: input.otherEntries,
+                            start: week.start, end: week.end, calendar: calendar)
+        } ?? PeriodSummary.Input(feeds: input.feeds, sleeps: input.sleeps, otherEntries: input.otherEntries)
+        let period = PeriodSummary.make(start: week.start, end: week.end, input: periodInput, calendar: calendar)
         // Weeks are midnight to midnight, so this is always 7; the bars index on it.
         assert(period.dayCount == 7, "a week must bucket into 7 days")
         return Totals(daysWithEntries: period.daysWithEntries,
