@@ -6,7 +6,8 @@ struct BBScheduleFit: View {
     let misfit: SleepScheduleMisfit
     /// Says that the times on screen are not saved yet.
     var isHeld = false
-    let onMove: () -> Void
+    /// Takes the bedtime the button names.
+    let onMove: (_ bedtimeMinutes: Int) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
@@ -19,7 +20,7 @@ struct BBScheduleFit: View {
             value("dayplan.row_difference".l, minutes: misfit.differenceMinutes)
             if isHeld { line("schedule.fit_not_saved".l) }
             if let bedtime = misfit.fixBedtimeMinutes {
-                Button(action: onMove) {
+                Button { onMove(bedtime) } label: {
                     BBActionLabel(ReportFormat.sentence("schedule.move_bedtime_fmt".l,
                                                         value: SleepPlanText.clock(bedtime)))
                 }

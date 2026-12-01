@@ -77,11 +77,11 @@ struct SleepScheduleEdit: Equatable, Sendable {
         settle()
     }
 
-    /// The one-tap fix: the bedtime alone, at the time it names. The parent
-    /// chose that time by its name, so unlike a picker put back (`set`) it is
-    /// theirs even where it is the age's default.
-    mutating func applyFix() {
-        guard let bedtime = misfit?.fixBedtimeMinutes else { return }
+    /// The one-tap fix: the bedtime alone, at the time its button names. Not
+    /// worked out again here: the age can have changed since it was drawn.
+    /// The parent chose that time by its name, so unlike a picker put back
+    /// (`set`) it is theirs even where it is the age's default.
+    mutating func applyFix(bedtime: Int) {
         held[.bedtime] = bedtime
         settle()
     }

@@ -121,7 +121,7 @@ final class SleepScheduleEditTests: XCTestCase {
         XCTAssertEqual(misfit.differenceMinutes, 45)
         XCTAssertEqual(misfit.fixBedtimeMinutes, 1215)
 
-        edit.applyFix()
+        edit.applyFix(bedtime: 1215)
         XCTAssertNil(edit.misfit)
         XCTAssertFalse(edit.isHeld)
         XCTAssertEqual(edit.saved, .init(wakeMinutes: 570, bedtimeMinutes: 1215, napCount: nil))
@@ -134,7 +134,7 @@ final class SleepScheduleEditTests: XCTestCase {
         XCTAssertEqual([misfit.neededDayMinutes, misfit.scheduledDayMinutes, misfit.differenceMinutes],
                        [645, 540, 105])
         XCTAssertFalse(edit.isHeld, "these are the saved times")
-        edit.applyFix()
+        edit.applyFix(bedtime: try XCTUnwrap(misfit.fixBedtimeMinutes))
         XCTAssertNil(edit.misfit)
         XCTAssertEqual(edit.saved, .init(wakeMinutes: 570, bedtimeMinutes: 1215, napCount: nil))
     }
@@ -153,7 +153,7 @@ final class SleepScheduleEditTests: XCTestCase {
                     guard let fix = edit.misfit?.fixBedtimeMinutes else { continue }
                     checked += 1
                     if wake == nil, edit.shown.wakeMinutes != edit.row?.defaultWake { movedWake += 1 }
-                    edit.applyFix()
+                    edit.applyFix(bedtime: fix)
                     XCTAssertNil(edit.misfit, "\(month) months, \(String(describing: wake)), \(bedtime)")
                     XCTAssertFalse(edit.isHeld)
                     XCTAssertEqual(edit.saved.bedtimeMinutes, fix)
@@ -174,12 +174,47 @@ final class SleepScheduleEditTests: XCTestCase {
         fixed.set(.bedtime, to: 1170)
         XCTAssertEqual(fixed.misfit?.fixBedtimeMinutes, 1185)
         var putBack = fixed
-        fixed.applyFix()
+        fixed.applyFix(bedtime: 1185)
         XCTAssertFalse(fixed.isHeld)
         XCTAssertEqual(fixed.saved, .init(wakeMinutes: 570, bedtimeMinutes: 1185, napCount: nil))
         putBack.set(.bedtime, to: 1185)
         XCTAssertFalse(putBack.isHeld)
         XCTAssertEqual(putBack.saved, .init(wakeMinutes: 570, bedtimeMinutes: nil, napCount: nil))
+    }
+
+    /// The age can change between drawing the button and the tap. The time
+    /// it named is the one on screen then; it is saved if it fits the new age
+    /// and held if not.
+    func testTheFixKeepsItsNamedTimeWhenTheAgeChanged() {
+        var saved = 0, held = 0, otherFix = 0
+        for month in 0...SleepUsualTable.lastMonth {
+            let wakes: [Int?] = [nil] + stride(from: 300, through: 570, by: 30).map(Optional.some)
+            for wake in wakes {
+                for bedtime in stride(from: 900, through: 1410, by: 15) {
+                    var edit = edit(month, wake: wake)
+                    edit.set(.bedtime, to: bedtime)
+                    guard let named = edit.misfit?.fixBedtimeMinutes else { continue }
+                    edit.ageMonths = month + 1
+                    if edit.misfit?.fixBedtimeMinutes != named { otherFix += 1 }
+                    let before = edit.saved
+                    edit.applyFix(bedtime: named)
+                    let message = "\(month) months, \(String(describing: wake)), \(bedtime), the fix \(named)"
+                    XCTAssertEqual(edit.shown.bedtimeMinutes, named, message)
+                    assertInsideTheLimits(edit.shown, message)
+                    if edit.misfit == nil {
+                        saved += 1
+                        XCTAssertFalse(edit.isHeld, message)
+                        XCTAssertEqual(edit.saved.bedtimeMinutes, named, message)
+                    } else {
+                        held += 1
+                        XCTAssertEqual(edit.saved, before, message)
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(saved, 0)
+        XCTAssertGreaterThan(held, 0)
+        XCTAssertGreaterThan(otherFix, 0, "the sweep has ages whose own fix is another time")
     }
 
     func testAHeldTimeSetBackToTheSavedOneIsNoLongerHeld() {

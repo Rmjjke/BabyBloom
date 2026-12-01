@@ -364,11 +364,13 @@ preview's `SleepBasePlan` all read `shown`. With nothing held, the preview is
 the base plan the day's plan starts from. A changed time is held until the
 pair fits, then every held time is saved together (`settle`, also run when the
 age changes); a pair that fits is saved at once. A held time put back where it
-would be without the hold is no longer held; the fix saves the time it
-names even where that is the default. Held times are the screen's state:
-going back drops them, another tab does not. They count only over the stored
-schedule they were changed on, so a change made elsewhere wins. The nap count
-is saved at once; "No naps" has no fit check, so it saves the held times too.
+would be without the hold is no longer held. The fix takes the time its
+button names, even where that is the default, or where the age has changed
+since the button was drawn; a time that does not fit the new age is held.
+Held times are the screen's state: going back drops them, another tab does
+not. They count only over the stored schedule they were changed on, so a
+change made elsewhere wins. The nap count is saved at once; "No naps" has no
+fit check, so it saves the held times too.
 The screen writes only the fields that changed: an untouched time stays nil
 and moves with the age. Each save refreshes the widget, whose night depends on
 the wake time. What a picker offers is `SleepSchedule.choices(for:)`:

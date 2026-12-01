@@ -42,8 +42,8 @@ private struct SleepScheduleForm: View {
             times(edit)
             if let misfit = edit.misfit {
                 Section {
-                    BBScheduleFit(misfit: misfit, isHeld: edit.isHeld) {
-                        change { $0.applyFix() }
+                    BBScheduleFit(misfit: misfit, isHeld: edit.isHeld) { bedtime in
+                        change { $0.applyFix(bedtime: bedtime) }
                         afterVoiceOverMoves { focusedTime = .bedtime }
                     }
                 }
