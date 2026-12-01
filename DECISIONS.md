@@ -14,6 +14,59 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — "Put down now" makes its moment the nap's planned start, and is offered only while a nap fits
+
+**The nap is late again from the tap.** The tap starts no sleep, so with
+nothing logged the nap is still to come. Were it not overdue again, the card
+would stay on the tapped time however late it got, and the parent could not
+tap a second time. The older clause on the button (2026-12-01, the card's
+check order) speaks only of the early-bedtime rules, which read the last real
+sleep; it does not say what the nap is after a tap. That is settled here. The
+cost: a baby who takes 20 minutes to fall asleep after a tap reads as about
+20 minutes past the planned time.
+
+**The button needs a nap that still fits before the day's latest bedtime.**
+A nap put down later leaves less than the shortest window before bedtime, so
+the plan would move bedtime later, and bedtime is never later than the
+schedule's. The engine's result carries the yes or no, so every screen
+that offers the button agrees. When a nap does not fit, the "past the plan"
+line stays and the button goes: the line is a fact, the button would be a
+wrong offer. The button starts with that line's 5 minutes, not before: a tap
+within 5 minutes of the planned start would move the day by minutes. With
+only bedtime left there is nothing to re-plan, so there is no button.
+
+**A tap stops counting once its nap's time has passed and no nap fits.** By
+then the planned sleep did not happen, and a plan still built on it would
+hold bedtime for a nap that cannot come. The day is planned as if there had
+been no tap. The cost: bedtime can move up to 60 minutes earlier at once.
+
+**Known limits.** At 0 to 3 months the plan can keep an overdue nap past
+bedtime with no tap; the button's rule does not change that. The pending
+bedtime reminder is not rebuilt when only time passes.
+
+## 2026-12-01 — A notice shown once is marked when seen and stays until it is answered; only an update asks to check the schedule
+
+**The mark is made when the notice is on screen, not when it is due.** A
+notice can be due below the fold or under a sheet. Marked when due, it would
+be gone at the next launch without having been seen.
+
+**It stays in this launch after its mark.** A message that disappears as soon
+as it has been seen cannot be read or answered. What the mark replaced is kept
+in memory, in one model for the app, so that a change of language, which
+builds Home again, does not take the message away. The next launch does not
+show it.
+
+**"Check your schedule" is not due after onboarding or once a time is set.**
+It is for a parent who updated and has a default schedule they never saw.
+Nothing says directly that the app was updated, so onboarding with the day
+plan on marks the question as answered, and a time set by the parent shows
+that they know the schedule.
+
+**The reading is made on events, never in a view's body.** It stores the
+card's memory and the new-age reference, and a body can run any number of
+times. One reading for the card, the notice and the running sleep also keeps
+them from describing two different moments.
+
 ## 2026-12-01 — A default time gives way to the one the parent sets, and the schedule's fix counts from it
 
 **A default does not limit the other picker.** Only a time the parent set
