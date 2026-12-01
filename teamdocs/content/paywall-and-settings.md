@@ -39,7 +39,9 @@ Each row that looks tappable does one thing.
   and Privacy reuse `premium.terms` / `premium.privacy`, the same links as the
   paywall.
 - Configure Reminders keeps its label; it opens the app's page in the iOS
-  Settings app.
+  Settings app. With the day plan on, the same row is "iOS Notification
+  Settings" (`settings.notifications_ios`): beside the new "Sleep Reminders",
+  the old name would look like a second screen of reminders.
 - Usage Statistics is a switch, on by default. `settings.analytics_hint`
   under its title says what it does: "We see which features are used." It
   names only what is sent and never says "anonymous", because the install
@@ -63,3 +65,5 @@ Each row that looks tappable does one thing.
   because events are free.
 - 2026-11-20 — The events row's key is deleted from all 15 languages: no
   list reads it in 1.4.0.
+- 2026-12-01 — `settings.notifications_ios` (en, ru) names the Configure
+  Reminders row when the day plan is on.

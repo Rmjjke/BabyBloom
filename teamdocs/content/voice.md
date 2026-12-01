@@ -282,8 +282,13 @@ and the Live Activity read the byte-identical copies in
     | Medication › reminder (form and detail) | `medication.reminder_switch` | `medication.reminder_at_fmt` while on; `medication.reminder_footer`; `medication.reminder_off_in_settings` while iOS has it off | the title says what and when: once the interval has passed |
     | Growth sheet › Height, Head circumference | `form.height_cm`, `form.head_cm` | `form.head_optional_hint` | the switch shows the field at once |
     | Onboarding › Head circumference | `form.head_cm` | `onboarding.growth_head_optional` | the same |
-    | Onboarding and Profile › Preterm birth | `form.preterm` | `form.preterm_hint` | the line says what it changes: growth at corrected age |
+    | Onboarding and Profile › Preterm birth | `form.preterm` | `form.preterm_hint`; with the day plan on, `form.preterm_plan_hint` | the line says what it changes: growth at corrected age, and the sleep plan too with the day plan on |
     | Profile › Birth weight | `form.birth_weight_kg` | `form.birth_weight_hint` | the line says what it feeds and for how long |
+    | Sleep Schedule › Plan hints | `planhint.switch` | `planhint.switch_hint` | the title names a thing: the line says what hints do |
+    | Sleep Schedule › Day balance | `schedule.balance_switch` | `schedule.balance_hint` | the title names a thing: the line says what is compared and where |
+    | Sleep reminders › Before a nap, Before bedtime, Before a nap's planned end | `sleepreminders.before_nap`, `.before_bedtime`, `.before_wake` | no line | the title says when |
+    | Sleep reminders › the parent's own | the parent's text | its time | the text says what, the time says when |
+    | Add sleep sheet › Baby is still asleep | `sleeprecord.still_asleep` | `sleeprecord.still_asleep_hint` | the line says what happens to the end and the timer. It sits below the switch row at the full content width, at 15 pt. By system font metrics, it takes two lines there in en and ru on a 320 pt screen |
 
     The export screen's categories are check boxes, not switches: each one's
     name is what it adds to the file.
@@ -795,3 +800,8 @@ renamed when it took a new argument by its new name.
   language's `nav.events` word: ru «Открыть раздел событий», uk
   «Відкрити розділ «Події»», fr «Voir les événements», zh-Hant «查看事件».
   Not drawn, so no width limit.
+- 2026-12-01 — The day plan, in en and ru. Its word rules, terms, formats and
+  glyph-button names, and the 1.4.0 texts with a new key, are in
+  `day-plan.md`. The table of switches above has its switches. New rows in
+  the glossary: "Undo" in § 3.2; "Fell asleep", "bedtime", "time awake",
+  "sleep schedule" and "day plan" in § 5.
