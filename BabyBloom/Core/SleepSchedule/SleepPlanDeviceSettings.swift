@@ -107,6 +107,26 @@ struct SleepPlanDeviceSettings {
         defaults.dictionary(forKey: Self.dismissedUntilKey) as? [String: Double] ?? [:]
     }
 
+    // MARK: New age
+
+    /// The corrected age, in months, of the last new-age message this phone
+    /// showed for the baby (or of the first plan it showed).
+    func newAgeReference(babyID: UUID) -> Int? {
+        defaults.object(forKey: Self.newAgeKey(babyID)) as? Int
+    }
+
+    /// The first plan sets the reference; later calls leave it alone.
+    func startNewAgeReference(babyID: UUID, month: Int) {
+        guard newAgeReference(babyID: babyID) == nil else { return }
+        defaults.set(month, forKey: Self.newAgeKey(babyID))
+    }
+
+    /// Called only once the message was on screen: a message never seen is
+    /// shown again.
+    func markNewAgeShown(babyID: UUID, month: Int) {
+        defaults.set(month, forKey: Self.newAgeKey(babyID))
+    }
+
     // MARK: Keys
 
     /// Every key below starts with it, so a reset can find them all.
@@ -119,4 +139,8 @@ struct SleepPlanDeviceSettings {
     private static let ownRemindersKey = keyPrefix + "ownReminders"
     private static let dismissedUntilKey = keyPrefix + "hints.dismissedUntil"
     private static let hiddenKey = keyPrefix + "hints.hidden"
+
+    private static func newAgeKey(_ babyID: UUID) -> String {
+        keyPrefix + "newAge.reference." + babyID.uuidString
+    }
 }
