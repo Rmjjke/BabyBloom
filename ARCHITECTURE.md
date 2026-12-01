@@ -155,10 +155,12 @@ far a running nap is past its plan, "seems not logged" and the changes
 against the morning (short nap, long nap, nap added or removed, bedtime
 earlier) for the hints. The morning plan is the base plan from the real
 wake with the schedule's bedtime; a shorter day drops naps from the end,
-so the last window keeps the shortest, and a longer day gains one. Each
+so the last window keeps the shortest, and a longer day gains one; the
+same limits as below then hold before the first nap. Each
 finished nap is shown as logged and the window before it as lived; only
 what follows is re-planned (`Replan`). A nap at 90 % of its plan or short
-by 10 minutes or fewer is done as planned and moves nothing; one under the
+by 10 minutes or fewer is done as planned: the next window takes the
+few minutes and every later nap keeps its time; one under the
 age's short nap fixes the next window at 70 % of its plan (never over the
 shortest) and gives the missed sleep to the next nap; after a short last
 nap that window applies only to a bridge nap the re-plan adds. The re-plan aims the
@@ -166,7 +168,8 @@ naps still to come at the day sleep left, the windows taking the rest by
 one even shift inside the shortest and the cap. Too little time shrinks the
 naps toward the short nap and then drops the last nap; a window over the
 cap moves bedtime earlier, at most 60 minutes and never before 17:00, and
-then adds a bridge nap when the windows around it fit at the shortest.
+then adds a bridge nap of the short-nap length (outside the day's sleep
+target) when the windows around it fit at the shortest.
 Where neither fits (a short nap on a one-nap day) bedtime stays at that
 limit and the last window stays over the cap. Bedtime is never later than
 the schedule's. A nap whose start has passed with nothing logged is

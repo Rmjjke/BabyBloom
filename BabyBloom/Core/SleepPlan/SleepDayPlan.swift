@@ -56,7 +56,8 @@ struct SleepDayFacts: Equatable, Sendable {
 ///
 /// Pure: the clock is `now`, minutes from the same midnight as the facts. A
 /// finished nap is shown as logged and never moves; the windows and naps
-/// still to come are re-planned so that no window is above the age's cap and
+/// still to come are re-planned so that no window is above the age's cap
+/// (unless bedtime is already at its earliest and no bridge nap fits) and
 /// bedtime is never later than the schedule's.
 struct SleepDayPlan: Equatable, Sendable {
     /// How a finished nap went against its plan.
@@ -138,6 +139,10 @@ struct SleepDayPlan: Equatable, Sendable {
         var day = Replan(row: row, anchor: wake, windows: base.windows.map(\.minutes),
                          naps: base.naps.map(\.minutes), bedtime: scheduleBedtime, scheduleBedtime: scheduleBedtime)
         let target = base.daySleepMinutes
+        // A wake far from the schedule's can leave the morning's layout over
+        // the cap or under the shortest; the same limits hold before any nap.
+        // The schedule's own morning stays as the parent set it.
+        if wake != schedule.wakeMinutes { day.replan(sleepLeft: target) }
         var slept = 0
         var lived: [Nap] = []
         var livedWindows: [SleepBasePlan.Slot] = []
@@ -167,7 +172,15 @@ struct SleepDayPlan: Equatable, Sendable {
             // A nap done as planned keeps the rest of the day as it was.
             slept += outcome == .fulfilled ? planned ?? actual : actual
             lastEnd = end
+            let laterTimes = day.bedtime - end - day.naps.dropFirst().reduce(0, +) - day.windows.dropFirst(2).reduce(0, +)
             day.consumeNext(endingAt: end)
+            // Done as planned: the next window takes the few minutes so every
+            // later nap and bedtime keep their times, while the window fits.
+            if outcome == .fulfilled, !day.windows.isEmpty,
+               (row.shortestWindow...row.windowCap).contains(laterTimes) {
+                day.windows[0] = laterTimes
+                continue
+            }
             switch outcome {
             case .short:
                 changes.insert(.shortNap)
@@ -261,6 +274,9 @@ private struct Replan {
     var fixedFirst: Int?
     /// "Put down now" keeps the next nap: a short day drops later ones first.
     var keepFirst = false
+    /// How many of the last naps are added bridge naps, each the short-nap
+    /// length and outside the day's sleep target.
+    var bridges = 0
     /// After a short last nap: the window before a bridge nap, if one is added.
     var shortBeforeBridge: Int?
 
@@ -270,6 +286,7 @@ private struct Replan {
             naps.removeFirst()
             windows.removeFirst()
         }
+        bridges = min(bridges, naps.count)
         anchor = end
         fixedFirst = nil
         keepFirst = false
@@ -277,7 +294,7 @@ private struct Replan {
     }
 
     /// After a short nap the next window shrinks and the next nap takes the
-    /// missed sleep, up to the age's longest nap.
+    /// missed sleep, up to the age's longest nap or its own plan if longer.
     mutating func afterShortNap(missingMinutes: Int) {
         let shrunk = Int((SleepDayRules.shortNapWindowFactor * Double(windows[0])).rounded())
         // A short last nap leaves the last window to the cap; the short window
@@ -299,9 +316,9 @@ private struct Replan {
     /// earlier within its limits, then a bridge nap is added if the day has
     /// room for it. Bedtime is never later than the schedule's.
     mutating func replan(sleepLeft: Int) {
-        var sleep = sleepLeft
+        let sleep = sleepLeft
         var keep = 0
-        var beforeBridge: (naps: [Int], windows: [Int], sleep: Int)?
+        var beforeBridge: (naps: [Int], windows: [Int], bridges: Int)?
         var bridgeFits = true
         while true {
             if naps.isEmpty { fixedFirst = nil }
@@ -310,26 +327,32 @@ private struct Replan {
             let least = fixed + free * row.shortestWindow
             let most = fixed + free * row.windowCap
             let room = scheduleBedtime - anchor
-            var lengths = Self.fill(naps, total: sleep, low: row.shortNap, high: row.longestNap)
+            // Bridge naps keep the short-nap length; the others share the sleep.
+            let added = Array(repeating: row.shortNap, count: bridges)
+            func shared(_ total: Int) -> [Int] {
+                Self.fill(Array(naps.dropLast(bridges)), total: total, low: row.shortNap, high: row.longestNap) + added
+            }
+            var lengths = shared(sleep)
             var end = scheduleBedtime
 
             if room - lengths.reduce(0, +) < least {
                 let shortest = naps.reduce(0) { $0 + min(row.shortNap, $1) }
                 if room - shortest >= least {
-                    lengths = Self.fill(naps, total: room - least, low: row.shortNap, high: row.longestNap)
+                    lengths = shared(room - least - bridges * row.shortNap)
                 } else if let saved = beforeBridge {
                     // The bridge does not fit either: back to the day without it.
-                    (naps, windows, sleep) = saved
+                    (naps, windows, bridges) = saved
                     beforeBridge = nil
                     bridgeFits = false
                     keep = 0
                     continue
                 } else if let last = naps.indices.last, last >= keep, !(keepFirst && last == 0) {
+                    if last >= naps.count - bridges { bridges -= 1 }
                     naps.remove(at: last)
                     windows.remove(at: last + 1)
                     continue
                 } else {
-                    lengths = Self.fill(naps, total: shortest, low: row.shortNap, high: row.longestNap)
+                    lengths = shared(shortest - bridges * row.shortNap)
                 }
             } else if room - lengths.reduce(0, +) > most {
                 let floor = min(scheduleBedtime, max(scheduleBedtime - SleepDayRules.earlyBedtimeLimitMinutes,
@@ -337,11 +360,11 @@ private struct Replan {
                 end = max(floor, anchor + lengths.reduce(0, +) + most)
                 if end - anchor - lengths.reduce(0, +) > most, bridgeFits,
                    naps.count - (beforeBridge?.naps.count ?? naps.count) < SleepDayRules.maximumAddedNaps {
-                    if beforeBridge == nil { beforeBridge = (naps, windows, sleep) }
+                    if beforeBridge == nil { beforeBridge = (naps, windows, bridges) }
                     if naps.isEmpty, let short = shortBeforeBridge { fixedFirst = short }
                     naps.append(row.shortNap)
                     windows.append(windows[windows.count - 1])
-                    sleep += row.shortNap
+                    bridges += 1
                     keep = naps.count
                     continue
                 }

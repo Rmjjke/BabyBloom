@@ -39,6 +39,11 @@ shortest or a bedtime past the limit is worse for the baby than a long last
 stretch, and the "awake longer than usual" hint covers it as on any day.
 The sweep over the real table meets this only on one-nap days.
 
+**A bridge nap is the age's short nap, on top of the day's sleep target.**
+It exists so the baby is not awake past the cap before bed, not to make up
+sleep; the missed minutes go to the next planned nap. Sizing it from the
+target would turn a rescue nap into a long one late in the afternoon.
+
 **After a long last nap the last window may fall under the shortest.**
 Bedtime holds after a long nap; with no nap left to shrink, the last window
 is what remains. The shortest-window rule for the morning speaks of a plan
