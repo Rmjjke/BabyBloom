@@ -197,10 +197,33 @@ final class SleepScheduleModelTests: XCTestCase {
         XCTAssertTrue(SleepPlanDeviceSettings(defaults: defaults).balanceOn)
         settings.setEarlierMinutes([])
         XCTAssertEqual(SleepPlanDeviceSettings(defaults: defaults).earlierMinutes, [])
+        settings.setPutDown(today)
 
         // One prefix, so a reset finds every key.
         let keys = defaults.persistentDomain(forName: name)?.keys.map { $0 } ?? []
         XCTAssertFalse(keys.isEmpty)
         XCTAssertTrue(keys.allSatisfy { $0.hasPrefix(SleepPlanDeviceSettings.keyPrefix) }, "\(keys)")
+    }
+
+    func testPutDownNowIsReadFromItsMinuteToTheEndOfItsDay() throws {
+        let name = "SleepScheduleModelTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = SleepPlanDeviceSettings(defaults: defaults)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000))
+        func read(_ minutes: Int) -> Int? {
+            settings.putDownMinutes(at: day.addingTimeInterval(Double(minutes * 60)), calendar: calendar)
+        }
+
+        XCTAssertNil(read(600))
+        settings.setPutDown(day.addingTimeInterval(600 * 60 + 40))
+        XCTAssertNil(read(599), "a past time is read as it was")
+        XCTAssertEqual(read(600), 600, "the tap's own minute, from its first second")
+        XCTAssertEqual(read(1439), 600)
+        XCTAssertNil(read(1440), "the next day")
+        settings.setPutDown(day.addingTimeInterval(630 * 60))
+        XCTAssertEqual(read(700), 630, "the last tap")
     }
 }

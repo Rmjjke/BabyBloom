@@ -46,6 +46,9 @@ struct SleepToday: Equatable, Sendable {
     let napCrossedIntoToday: Bool
     /// Some sleep began at or after today's morning edge.
     let startedSinceEdge: Bool
+    /// The record of the sleep that ended last, as logged: the screens state
+    /// its times as facts. The plan's last sleep can be the schedule's wake.
+    let lastFinished: SleepPiece?
 
     /// The night today's plan reads may still take a new piece: its end and
     /// the join rule, for `joinsNight(startMinutes:)`.
@@ -139,7 +142,7 @@ struct SleepToday: Equatable, Sendable {
                           isNightWaking: isNightWaking, hasNightToday: !current.nights.isEmpty,
                           nightEndedLast: nightEndedLast, nightLoggedAsNap: loggedAsNap,
                           napCrossedIntoToday: !crossing.isEmpty,
-                          startedSinceEdge: held.contains { $0.start >= edgeDate },
+                          startedSinceEdge: held.contains { $0.start >= edgeDate }, lastFinished: lastFinished,
                           nightEndMinutes: todayNight.map { minutes($0.end) }, rule: rule)
     }
 

@@ -28,6 +28,25 @@ extension SleepPlanDeviceSettings {
         setCardMemory(memory, day: day, calendar: calendar)
     }
 
+    /// The last "Put down now" as `now` sees it, in minutes from its
+    /// midnight; nil when none was tapped that day by then: a sleep logged
+    /// for a past time is read by the plan of that time. Compared by the
+    /// minute, as the plan counts: a screen that reads whole minutes would
+    /// not see a tap's seconds until the next one.
+    func putDownMinutes(at now: Date, calendar: Calendar = .current) -> Int? {
+        guard let tapped = defaults.object(forKey: Self.putDownKey) as? Date,
+              calendar.isDate(tapped, inSameDayAs: now) else { return nil }
+        let day = calendar.startOfDay(for: now)
+        let minutes = SleepToday.minutes(tapped, from: day, calendar: calendar)
+        return minutes <= SleepToday.minutes(now, from: day, calendar: calendar) ? minutes : nil
+    }
+
+    /// Stores the tap only. `SleepReminderSync.putDownNow` is the action: it
+    /// re-plans the reminders too, which a change here does not start.
+    func setPutDown(_ moment: Date) {
+        defaults.set(moment, forKey: Self.putDownKey)
+    }
+
     /// - Parameters:
     ///   - correctedMonth: the baby's corrected age in months today; the
     ///     row and the schedule are taken at it here, so they cannot differ.
@@ -67,4 +86,5 @@ extension SleepPlanDeviceSettings {
     }
 
     private static var cardMemoryKey: String { keyPrefix + "card.memory" }
+    private static var putDownKey: String { keyPrefix + "putDown.at" }
 }

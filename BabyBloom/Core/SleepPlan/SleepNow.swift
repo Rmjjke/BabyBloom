@@ -6,7 +6,8 @@ import Foundation
 enum SleepNotice: Equatable, Sendable {
     /// The schedule's day does not fit the age's nap counts; carries the direction and a fix.
     case scheduleMisfit(SleepScheduleMisfit)
-    /// The caller's ask to look at the schedule again (an onboarding default kept for long).
+    /// The caller's ask to look at the schedule, which a parent who updated
+    /// never set.
     case checkSchedule
     case newAge(SleepNewAge)
     /// The day's record has gaps: "Add the sleeps you missed".
@@ -23,6 +24,8 @@ struct SleepNow: Equatable, Sendable {
     let notice: SleepNotice?
     /// To be stored for the day when it changed.
     let memory: SleepCardMemory
+
+    var figures: SleepCardFigures { SleepCardFigures(today: today, plan: plan, card: card) }
 
     /// The states where "Add the sleeps you missed" is not shown: three would
     /// repeat what the card says; in the others a sleep runs or the night is

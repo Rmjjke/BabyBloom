@@ -176,6 +176,51 @@ final class SleepReminderSyncTests: XCTestCase {
         XCTAssertFalse(center.ids.contains("bb.sleep.active"))
     }
 
+    /// Times as well as ids: the ids stay the same when the day moves.
+    func testEachPutDownNowMovesThePendingRemindersToTheReplannedDay() async throws {
+        let sync = makeSync()
+        func reading(at minute: Int) throws -> SleepPlanReading {
+            try XCTUnwrap(SleepPlanReading(in: context, settings: settings, now: moment(0, minute),
+                                           calendar: Self.calendar))
+        }
+        func pendingToday() throws -> [String: Int] {
+            try center.requests.filter { $0.key.hasPrefix("bb.sleep.plan.today.") }.mapValues {
+                let parts = try XCTUnwrap($0.trigger as? UNCalendarNotificationTrigger).dateComponents
+                XCTAssertEqual(parts.day, Self.calendar.component(.day, from: Self.today))
+                return try XCTUnwrap(parts.hour) * 60 + XCTUnwrap(parts.minute)
+            }
+        }
+        let morning = try reading(at: 480)
+        guard case .nap(let start, false)? = morning.plan.nextSleep else { return XCTFail("a nap is next") }
+        await sync.rebuild(now: moment(0, start + 9)).value
+        var before = try pendingToday()
+
+        for tap in [start + 10, start + 30] {
+            // With the seconds a real tap has.
+            await sync.putDownNow(at: moment(0, tap).addingTimeInterval(40)).value
+            // The plan, made by hand from the morning's facts and the tap.
+            var facts = morning.today.facts
+            facts.putDownMinutes = tap
+            let plan = SleepDayPlan.make(row: morning.row, schedule: morning.schedule, facts: facts, now: tap)
+            XCTAssertEqual(plan.nextSleep, .nap(startMinutes: tap, overdue: true))
+            XCTAssertEqual(try reading(at: tap).plan, plan, "what the card reads")
+
+            var planned = ["bb.sleep.plan.today.bedtime": plan.bedtimeMinutes - 20]
+            for (index, nap) in plan.naps.enumerated() where nap.state == .planned {
+                planned["bb.sleep.plan.today.nap.\(index)"] = nap.start - 20
+            }
+            XCTAssertGreaterThan(planned.count, 1, "a nap is still to come")
+            let pending = try pendingToday()
+            XCTAssertEqual(pending, planned)
+            XCTAssertNotEqual(pending, before, "the tap moved the day")
+            before = pending
+        }
+
+        // A pass that something else starts later keeps the tap.
+        await sync.rebuild(now: moment(0, start + 31)).value
+        XCTAssertEqual(try pendingToday(), before)
+    }
+
     func testAScheduleChangeMovesTheBedtimeReminder() async throws {
         let sync = makeSync()
         await assertPendingIsThePlan(sync, at: 480)

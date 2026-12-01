@@ -59,10 +59,22 @@ struct SleepCard: Equatable, Sendable {
     /// The age's row is practice, not consensus: the screens use the softer texts.
     let weakEvidence: Bool
 
+    /// "Put down now" is offered with the "past the plan" line of an overdue
+    /// nap that still fits: sooner it would move the day by minutes, too late
+    /// it would move bedtime past the schedule's, and with only bedtime left
+    /// there is nothing to re-plan. The softer texts do not show that line;
+    /// the button does not depend on them.
+    let offersPutDown: Bool
+
     static func read(today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow?, schedule: SleepSchedule) -> SleepCard {
         let now = today.nowMinutes
         func card(_ state: State, _ line: Line? = nil) -> SleepCard {
-            SleepCard(state: state, line: line, next: plan.nextSleep, weakEvidence: row?.weakEvidence ?? false)
+            var offersPutDown = false
+            if state == .timeToSleep, case .nap(_, true)? = plan.nextSleep, case .pastPlan? = line {
+                offersPutDown = plan.napStillFits
+            }
+            return SleepCard(state: state, line: line, next: plan.nextSleep,
+                             weakEvidence: row?.weakEvidence ?? false, offersPutDown: offersPutDown)
         }
         if case .night(_, true)? = today.running { return card(.toppingUp) }
         if today.running != nil { return card(.sleepRunning) }
@@ -102,13 +114,17 @@ struct SleepCard: Equatable, Sendable {
             }
         }
         if (0..<justWokeMinutes).contains(now - plan.lastRealSleepEndMinutes) { return (.justWoke, line) }
-        // The planned window before the start; a start the plan does not
-        // reach by a window (a put-down) counts from the last sleep.
-        let window = plan.windows.last { $0.end == start }?.minutes ?? start - plan.lastRealSleepEndMinutes
+        let window = windowMinutes(before: start, plan: plan)
         if left >= 0, Double(left) <= min(soonShare * Double(window), Double(soonMostMinutes)) {
             // "Soon" says no number under 5 minutes: the state itself says it.
             return (.soon, left >= SleepPlanRounding.stepMinutes ? line : nil)
         }
         return (.nextSleep, line)
+    }
+
+    /// The planned window before `start`; a start the plan does not reach by
+    /// a window counts from the last sleep.
+    static func windowMinutes(before start: Int, plan: SleepDayPlan) -> Int {
+        plan.windows.last { $0.end == start }?.minutes ?? start - plan.lastRealSleepEndMinutes
     }
 }
