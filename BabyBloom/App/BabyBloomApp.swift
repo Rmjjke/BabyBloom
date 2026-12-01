@@ -137,6 +137,7 @@ struct BabyBloomApp: App {
                 // and a seeded course its reminder.
                 LiveActivitySync.shared.start()
                 MedicationReminderSync.shared.start()
+                SleepReminderSync.shared.start()
             }
             .onChange(of: appLanguage) { _, newValue in
                 LocalizationManager.shared.setLanguage(newValue)

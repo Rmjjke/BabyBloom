@@ -19,18 +19,18 @@ final class NotificationManagerTests: XCTestCase {
     // MARK: - Wake-window table
 
     func testWakeWindowTable() {
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 0, dayPlanOn: false),  1.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 1, dayPlanOn: false),  1.5 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 2, dayPlanOn: false),  1.5 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 3, dayPlanOn: false),  2.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 5, dayPlanOn: false),  2.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 6, dayPlanOn: false),  2.5 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 7, dayPlanOn: false),  2.5 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 8, dayPlanOn: false),  3.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 11, dayPlanOn: false), 3.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 12, dayPlanOn: false), 4.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 17, dayPlanOn: false), 4.0 * 3600)
-        XCTAssertNil(manager.wakeWindow(ageMonths: 18, dayPlanOn: false))
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 0),  1.0 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 1),  1.5 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 2),  1.5 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 3),  2.0 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 5),  2.0 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 6),  2.5 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 7),  2.5 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 8),  3.0 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 11), 3.0 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 12), 4.0 * 3600)
+        XCTAssertEqual(manager.wakeWindow(ageMonths: 17), 4.0 * 3600)
+        XCTAssertNil(manager.wakeWindow(ageMonths: 18))
     }
 
     // MARK: - Diaper interval table

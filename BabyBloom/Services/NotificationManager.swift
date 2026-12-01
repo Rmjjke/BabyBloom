@@ -10,7 +10,7 @@ final class NotificationManager: @unchecked Sendable {
 
     // MARK: - Notification IDs
 
-    private enum NID: String {
+    private enum NID: String, CaseIterable {
         case feedingReminder     = "bb.feeding.reminder"
         case feedingActiveBF     = "bb.feeding.active.bf"
         case sleepWakeWindow     = "bb.sleep.wake_window"
@@ -24,6 +24,16 @@ final class NotificationManager: @unchecked Sendable {
         case growthNewbornFlag   = "bb.growth.newborn_flag"
         case growthGainLow       = "bb.growth.gain_low"
     }
+
+    /// The ids this manager keeps whatever the day plan: the sleep
+    /// reminders' budget leaves them room. The wake window is the plan's to
+    /// replace, and "Still sleeping?" is counted among the plan's.
+    static var reservedIdentifiers: [String] {
+        NID.allCases.filter { $0 != .sleepWakeWindow && $0 != .sleepActive }.map(\.rawValue)
+    }
+
+    /// 1.4.0's wake-window request, which the day plan's reminders replace.
+    static let wakeWindowIdentifier = NID.sleepWakeWindow.rawValue
 
     // MARK: - UserDefaults keys
 
@@ -61,6 +71,7 @@ final class NotificationManager: @unchecked Sendable {
             // request it read before this pass replaced it.
             rescheduleWeeklySummary()
             MedicationReminderSync.shared.reconcile()
+            SleepReminderSync.shared.rebuild()
         }
     }
 
@@ -109,6 +120,7 @@ final class NotificationManager: @unchecked Sendable {
                     guard granted else { return }
                     self?.rescheduleWeeklySummary()
                     MedicationReminderSync.shared.reconcile()
+                    SleepReminderSync.shared.rebuild()
                 }
                 guard let completion else { return }
                 Task { @MainActor in completion(granted) }
@@ -127,6 +139,7 @@ final class NotificationManager: @unchecked Sendable {
     func onAppBackgrounded() {
         rescheduleWeeklySummary()
         MedicationReminderSync.shared.reconcileBeforeSuspension()
+        SleepReminderSync.shared.rebuildBeforeSuspension()
     }
 
     func onAppForegrounded() {
@@ -138,6 +151,8 @@ final class NotificationManager: @unchecked Sendable {
             // A permission granted in Settings while the app was away lets
             // the reminders be added again; the refresh redraws the switches.
             MedicationReminderSync.shared.reconcile()
+            // The plan's times move with the clock while the app was away.
+            SleepReminderSync.shared.rebuild()
             await NotificationPermission.shared.refresh()
         }
         scheduleIdleReminder()
@@ -203,13 +218,16 @@ final class NotificationManager: @unchecked Sendable {
     // MARK: - Sleep events
 
     /// Call when a sleep timer starts or a manual sleep entry is saved (active).
-    func onSleepStarted(ageMonths: Int, babyName: String, isNight: Bool) {
+    /// With the day plan on, the sleep reminders are `SleepReminderSync`'s:
+    /// the save that started the sleep rebuilds them.
+    func onSleepStarted(ageMonths: Int, babyName: String, isNight: Bool, dayPlanOn: Bool = DayPlanFlag.isOn) {
         storeBabyName(babyName)
         let isFirst = !UserDefaults.standard.bool(forKey: kFirstSleep)
         if isFirst {
             UserDefaults.standard.set(true, forKey: kFirstSleep)
             scheduleDiaperReminderIfNeeded(ageMonths: ageMonths, babyName: babyName, isFirstActivation: isFirst)
         }
+        guard !dayPlanOn else { return }
         cancel(.sleepWakeWindow)
         cancel(.sleepActive)
         post(id: .sleepActive,
@@ -222,7 +240,9 @@ final class NotificationManager: @unchecked Sendable {
     /// Call when sleep ends (timer stopped or manual entry with endTime).
     /// The wake-window reminder is scheduled relative to `endedAt`, not "now",
     /// so a sleep logged after the fact still fires at the correct moment.
-    func onSleepEnded(ageMonths: Int, endedAt: Date) {
+    /// With the day plan on, nothing here: the plan's reminders replace it.
+    func onSleepEnded(ageMonths: Int, endedAt: Date, dayPlanOn: Bool = DayPlanFlag.isOn) {
+        guard !dayPlanOn else { return }
         cancel(.sleepActive)
         cancel(.sleepWakeWindow)
         guard let ww = wakeWindow(ageMonths: ageMonths) else { return }
@@ -232,13 +252,6 @@ final class NotificationManager: @unchecked Sendable {
              title: .init("notification.sleep_title"),
              body:  .init("notification.sleep_body"),
              in:    remaining)
-    }
-
-    /// Deprecated: retained so existing call-sites compile until Workstream C
-    /// wires in the real end time. Assumes the sleep ended just now.
-    @available(*, deprecated, message: "Use onSleepEnded(ageMonths:endedAt:) with the real end time.")
-    func onSleepEnded(ageMonths: Int) {
-        onSleepEnded(ageMonths: ageMonths, endedAt: AppClock.now)
     }
 
     // MARK: - Diaper events
@@ -293,12 +306,15 @@ final class NotificationManager: @unchecked Sendable {
     ///     one does, it governs the reminders and nothing is recomputed.
     ///   - lastRemainingSleepEnd: end time of the newest FINISHED sleep that
     ///     survives the delete; the wake window is re-anchored on it.
-    func onSleepDeleted(ageMonths: Int, remainingActive: Bool, lastRemainingSleepEnd: Date?) {
-        guard !remainingActive else { return }
+    ///   - dayPlanOn: with the day plan on, nothing here: the delete's save
+    ///     rebuilds the plan's reminders.
+    func onSleepDeleted(ageMonths: Int, remainingActive: Bool, lastRemainingSleepEnd: Date?,
+                        dayPlanOn: Bool = DayPlanFlag.isOn) {
+        guard !dayPlanOn, !remainingActive else { return }
         cancel(.sleepActive)
         cancel(.sleepWakeWindow)
         guard let endedAt = lastRemainingSleepEnd else { return }
-        onSleepEnded(ageMonths: ageMonths, endedAt: endedAt)
+        onSleepEnded(ageMonths: ageMonths, endedAt: endedAt, dayPlanOn: false)
     }
 
     /// Call when a diaper entry is deleted.
@@ -669,12 +685,9 @@ final class NotificationManager: @unchecked Sendable {
         FeedingRhythm.interval(ageMonths: ageMonths)
     }
 
-    /// With the day plan on, the age's usual window from the usual-sleep
-    /// table (none past 36 months); off, the six bands of 1.4.0.
-    func wakeWindow(ageMonths: Int, dayPlanOn: Bool = DayPlanFlag.isOn) -> TimeInterval? {
-        if dayPlanOn {
-            return SleepUsualTable.row(month: ageMonths).map { TimeInterval($0.usualWindow * 60) }
-        }
+    /// The six bands of 1.4.0, for its wake-window reminder; with the day
+    /// plan on, the plan's reminders replace that one.
+    func wakeWindow(ageMonths: Int) -> TimeInterval? {
         switch ageMonths {
         case 0:       return 1.0 * 3600
         case 1...2:   return 1.5 * 3600

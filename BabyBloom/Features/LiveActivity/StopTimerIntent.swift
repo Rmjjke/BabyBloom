@@ -33,7 +33,7 @@ struct StopTimerIntent: LiveActivityIntent {
         guard let id = UUID(uuidString: entryID), let timerKind = TimerKind(rawValue: kind) else {
             return .result()
         }
-        await MainActor.run {
+        let pass = await MainActor.run {
             let stopped = TimerActions.stop(entryID: id, kind: timerKind,
                                             in: SharedStore.container.mainContext)
             if stopped {
@@ -48,9 +48,13 @@ struct StopTimerIntent: LiveActivityIntent {
                 // race): nothing to write, but the activity must still go.
                 TimerActions.afterChange()
             }
+            // A background launch has no scene, so the sync may not observe
+            // the save: the sleep reminders are rebuilt here.
+            return SleepReminderSync.shared.rebuild()
         }
         // The end must reach the Lock Screen before iOS suspends a background launch.
         await LiveActivitySync.shared.settle()
+        await pass.value
         #endif
         return .result()
     }
