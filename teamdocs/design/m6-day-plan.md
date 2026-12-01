@@ -237,6 +237,7 @@ An `entrySheet`: medium and large detents, opening large at accessibility sizes,
 - The same block and type control are on the Sleep tab, and in `SleepQuickSheet`, which wraps that view. The start tiles are not shown.
 - **Place:** the block stands where the start tiles were, above the history. "The button above" in the empty history's text is therefore the block's primary button, not an add button.
 - **Awake:** `bbCard()`, padding md 16, with the block only. **Asleep:** today's `SleepTimerCard` box (padding lg 24, radius lg 24, BBSleep@0.08, stroke BBSleep@0.3 at 1.5 pt), `VStack(alignment: .leading, spacing: md 16)` of title and timer, type control, block. No plan bar, line or state action: those are the next-sleep card's, on Home.
+- **The way to the plan:** straight under that card, md 16 below it, a separate `bbCard()` (padding md 16) holds the next-sleep card's "Day Plan" row as it is (§ 2.1). It pushes the plan screen (§ 12). It shows awake and asleep alike, so it never moves. It is outside the asleep wash, so its contrast is the surface's. Identifier `sleep.day_plan`.
 - The FAB and the bar "+" still open the add sheet. On a 320 pt screen the asleep card's content is 240 pt wide, the narrowest place for the block; § 9 has its length budget.
 
 ## 4. Next-feeding line
@@ -545,3 +546,142 @@ The layout is settled. These are the texts this note needs beyond the working st
   - **Question sheets:** the lines that replace an answered question.
 - **Finnish** needs different words for "Cancel" and "Undo" (§ 8.1).
 - **"Sleep soon"** and other softer or ordinary texts are whole strings. None is made by adding a word in code.
+
+## 12. Plan screen
+
+Its own screen, title "Day Plan" (`bbScreenTitle`). Two rows push it: "Day Plan" on the next-sleep card (§ 2.1) and "Day Plan" on the Sleep tab (§ 3.5). From `SleepQuickSheet` it is pushed inside the sheet's own stack. It is free, with no lock. "Tomorrow" is not on it.
+
+The screen reads the plan and the card's state, and **computes nothing**. Its state, its times and its amounts are the same values the Home card shows, rounded once. Totals (§ 12.5, § 12.6) come ready with the plan. It redraws on the card's minute tick and has no timer of its own.
+
+### 12.1 Order
+
+```
+ a day in progress                   the night has started
+┌────────────────────────────────┐  ┌────────────────────────────────┐
+│ ‹            Day Plan          │  │ ‹            Day Plan          │
+│ Now                            │  │ Day Summary                  † │
+│ ┌────────────────────────────┐ │  │ ┌────────────────────────────┐ │
+│ │ Woke up                    │ │  │ │ Naps                       │ │
+│ │ 2:40 PM                    │ │  │ │ 3                          │ │
+│ │ Planned time awake       † │ │  │ │ Day sleep                  │ │
+│ │ ≈ 1 h 45 min               │ │  │ │ 3 h 12 min                 │ │
+│ └────────────────────────────┘ │  │ │ Time awake                 │ │
+│ Next                           │  │ │ 9 h 48 min                 │ │
+│ ┌────────────────────────────┐ │  │ └────────────────────────────┘ │
+│ │ Nap     ≈ 4:25 – ≈ 5:10 PM │ │  │ Now                            │
+│ │ ≈ 45 min                   │ │  │ ┌────────────────────────────┐ │
+│ │ ────────────────────────── │ │  │ │ Night Sleep                │ │
+│ │ Time awake    ≈ 2 h 50 min │ │  │ │ Fell asleep              † │ │
+│ │ ────────────────────────── │ │  │ │ 8:04 PM                    │ │
+│ │ Night Sleep      ≈ 8:00 PM │ │  │ └────────────────────────────┘ │
+│ └────────────────────────────┘ │  │ Done                           │
+│ Done                           │  │  (the day's rows)              │
+│ ┌────────────────────────────┐ │  │ ┌────────────────────────────┐ │
+│ │ Time awake      2 h 5 min  │ │  │ │ How This Plan Works        │ │
+│ │ ────────────────────────── │ │  │ └────────────────────────────┘ │
+│ │ Nap    9:05 AM – 10:20 AM  │ │  └────────────────────────────────┘
+│ │ 1 h 15 min                 │ │
+│ └────────────────────────────┘ │
+│ (balance, if turned on)        │
+│ ┌────────────────────────────┐ │
+│ │ How This Plan Works        │ │
+│ └────────────────────────────┘ │
+└────────────────────────────────┘
+```
+
+| part | spec |
+|---|---|
+| shell | `ScrollView`, BBBackground, `VStack(alignment: .leading, spacing: lg 24)`; horizontal padding md 16, top md 16, bottom xl 32 |
+| section | `VStack(alignment: .leading, spacing: sm 8)`: `BBSectionHeader` as built (title3, BBTextPrimary, a VoiceOver header), then one full-width `bbCard()`, padding md 16. A section with nothing in it is absent, header included |
+| screen note | first on the screen, above the summary, no card: text type, BBTextSecondary on BBBackground (5.12 / 6.82), full width. Two notes are sm 8 apart (§ 12.4) |
+| summary | § 12.5 |
+| Now, or Time to sleep | § 12.3. Content `VStack(alignment: .leading, spacing: sm 8)`; value rows as on notices: label (text, BBTextSecondary) over value (figure, BBTextPrimary), xs 4 apart, always stacked |
+| Next, Done | one `BBPlanRow` per entry, spacing 0, `Divider()` between rows. Both run from earlier to later |
+| balance | § 12.6 |
+| How This Plan Works | § 12.7 |
+
+- **Next is before Done** because it is what the parent came for. Done grows through the day and would push Next off the first screen.
+- **Done is not editable here.** A sleep is edited from the history on the Sleep tab. Rows have no chevron and no swipe.
+- **No colour, icon or badge marks a row** as short, long or late. The time shows it, and hints on Home explain it.
+
+### 12.2 Rows in Next and Done
+
+`BBPlanRow`'s base box is in § 10. Its variants:
+
+| row | leading | trailing | duration |
+|---|---|---|---|
+| nap, planned | "Nap" | "≈ 4:25 PM – ≈ 5:10 PM" | "≈ 45 min" |
+| nap, logged | "Nap" | "9:05 AM – 10:20 AM" | "1 h 15 min" |
+| night, planned | "Night Sleep" | "≈ 8:00 PM", the planned bedtime only | — |
+| time awake, planned | "Time awake" | "≈ 2 h 50 min" | — |
+| time awake, lived | "Time awake" | "2 h 5 min" | — |
+
+- **The time-awake row** is always visible and is plain text: no eye icon, no switch. Same padding and min height 44 as a sleep row. Its label is text type in BBTextSecondary and its value is text type in BBTextPrimary, so sleep rows lead. They sit on one line with at least sm 8 between them, else stacked xs 4 apart, always stacked at accessibility sizes. It is one VoiceOver element.
+- **Each time-awake row stands before the sleep it leads to.** A stretch already under way is never in Next: in states 7, 8 and 9 it is in Now, so Next starts with a sleep. In states 1, 6 and 11, Next starts with the time awake that comes first. In state 1 that is the stretch after the running sleep, in 6 the one after the sleep in "Time to sleep". In 11, with no wake logged, it is there only when the plan gives a whole stretch ahead.
+- **The last stretch can be longer than usual** with no short nap added before bedtime. Its row looks like any other. Hint 2 on Home says it.
+- **Bedtime.** The row shows the bedtime the plan ends at.
+  - **Earlier bedtime applied:** the row shows it. Below the row's content, 2 apart, comes one value row: "In your schedule" over the schedule's bedtime, exact, no "≈". It shows only when the two times differ after the plan's is rounded.
+  - **Earlier bedtime offered, not applied:** the row stays at the plan's present bedtime. The offer is on Home only, so one screen never shows two bedtimes to choose from.
+- **The night row has no end.** Its end belongs to the next day, which this screen does not plan.
+
+### 12.3 The card's state on this screen
+
+| card state | top section | Next | Done |
+|---|---|---|---|
+| 1 sleep running | "Now": "Nap" or "Night Sleep" (title) · value row "Fell asleep"†, exact · the card's line, if it has one | what is left; none once the night runs | yes |
+| 2 topping up the night | "Now": the card's title · "Fell asleep"†, exact · the card's line, if it has one | none | as the plan gives it |
+| 3, 4, 5, 12, 13 something to settle | "Now": the card's title, line and value rows | **none**: the card shows no time, so neither does the list | as the plan gives it |
+| 6 time to sleep | header **"Time to sleep"** in place of "Now": the sleep's type (title) · value row with the card's hero label and planned time · for a nap, its planned length · the card's line | the sleeps after it | yes |
+| 7, 8, 9 awake | "Now": "Woke up"†, exact · "Planned time awake"†, "≈" | all that is left | yes |
+| 10 the first day | "Now": "Woke up"†, exact · the card's line | **the next sleep only**, as a start time with no end: that is all this state forecasts | yes |
+| 11 empty | no "Now". The card's line is the screen note, with its action under it | what is left of the base plan | none |
+| 14 night only | no "Now". The card's line is the screen note | "Night Sleep" only | logged sleeps, if any, with no time-awake rows |
+
+- **Titles inside a section** are title type in BBTextPrimary (`BBSteppedText`). Lines are text type in BBTextSecondary.
+- **State 6:** the slot's planned start does not move while the sleep is overdue, so it has no end time here; an end counted from it would be untrue. Under 4 months the header is the card's softer title, "It may be time to sleep", and there is no line.
+- **The state's own action** (§ 2.4) is here too, with the same words, explanation and function, md 16 below the section's last line. A parent who sees "A sleep may be missing" should not have to go back to act. There is no "Fell Asleep" or "Woke Up" here: logging stays on Home and the Sleep tab.
+- **Night only has one layout for both causes:** above the table's range, or "No naps" in the schedule. There is no nap row ahead, no time-awake row and no balance. A nap logged on such a day is listed in Done and moves nothing. While it runs, the card is in state 1, so the screen has "Now" with "Fell asleep" and no planned end, and "Next" still has only "Night Sleep".
+
+### 12.4 Screen notes
+
+At most two, in this order. Neither has a close or a switch.
+
+1. **Reason:** state 11's line, state 14's line, or "Add sleeps for accuracy" on an abandoned day. These never hold together. On an abandoned day the plain plan stays, and the note stays after Home's notice has been closed, until a sleep is added or the day ends. It is not shown in states 5, 11 and 13.
+2. **Under 4 months:** one extra line, "In the first months, sleep varies a lot. These times are only a rough guide." It shows when the plan has its weak-evidence mark **and** the screen shows a planned time, so it never speaks of times that are not there. It can wrap to any number of lines. Nothing is cut.
+
+### 12.5 Day summary
+
+- **When:** from the start of the night sleep until the next morning's wake, night wakings included. It does not depend on the hints or balance switch. A nap that becomes the night sleep brings it in; a night sleep changed to a nap takes it away.
+- **Three value rows, md 16 apart:** "Naps" (a plain number), "Day sleep", "Time awake". They cover the day that just ended, from its morning wake to the start of the night. All are facts, so there is no "≈". With no logged nap, "Naps" is 0 and "Day sleep" is "0 min".
+- **If that day was abandoned**, "Time awake" is absent, because a gap may hold a sleep nobody logged. The line "Counted from the logged sleeps."† stands under the rows.
+- No score, target or comparison here.
+
+### 12.6 Balance
+
+Off by default. The switch is on the schedule screen (§ 13). When on, it is a section after Done with the header "Day Balance"†:
+
+- **Two value rows, md 16 apart:** "Day sleep", the logged total so far, exact; and "Usual at this age"†, the table's range, no "≈" ("2 h – 3 h 30 min"; it breaks only after its dash).
+- **One sentence, only after the night sleep has started:** "Day sleep was above the usual range."†, "… below …"† or "… within …"†, three whole strings (text, BBTextSecondary). Before that the total is still growing, and "below" would be true on every normal morning.
+- The words carry the result. There is no chip, red, triangle, bar or percentage. The plan decides which sentence is true, and the screen compares nothing.
+- **Absent even when on:** states 5, 10, 11, 12, 13 and 14, and an abandoned day. There the total is incomplete, or there is nothing to compare it with. The switch does not change.
+
+### 12.7 "How This Plan Works"
+
+- **On the plan screen:** the last part, in its own `bbCard()` (padding md 16): one whole-row button, min height 44, action type in BBPrimary, leading, `BBScaleButtonStyle`. It has no chevron, because it opens a sheet. The label is in words; an "ⓘ" alone would need explaining.
+- **The sheet:** `NavigationStack` with the sheet's title and `BBBarButton(.close)` in the cancellation place, `.large` only, BBBackground. `ScrollView` → `VStack(alignment: .leading, spacing: lg 24)`, horizontal padding md 16, top md 16, bottom xl 32.
+- **A step:** `VStack(alignment: .leading, spacing: xs 4)`: title in action type, BBTextPrimary, a VoiceOver header; body in text type, BBTextPrimary. No numbers, icons or folding: the steps are not a sequence, and folded text is easy to miss at AX2.
+- **Content:** each step names something the plan really does, and no other step is listed. The step on sources says that evidence is weaker under 4 months.
+- **The last step is always the doctor line:** "The plan is a guide and doesn't replace advice from your baby's doctor." Nothing in the sheet or the app says that a doctor reviewed the plan.
+
+### 12.8 AX2, motion, VoiceOver, identifiers
+
+- **AX2 on a 320 pt phone:** the content is 256 pt wide. Sleep rows take three lines and a range breaks only after its dash. **Estimated, not measured:** the widest measured time, es "≈ 12:45 p. m.", is 284.8 pt in hero type (47), so about 188 in figure type (31), and about 220 with the dash. A state title uses `BBSteppedText`. Everything else wraps, and nothing scales down.
+- **Motion:** a row moving between sections and a section coming or going use `easeInOut(0.25)`; with Reduce Motion there is no animation. The scroll position never jumps by itself.
+- **VoiceOver** reads in the order on screen. Section headers are headers. A plan row and a value row are one element each, and "≈" is read as "about". A minute passing is not announced. After an action, focus goes to the top section's header. If that section is gone, it goes to the first header on the screen. An action that opens a sheet gives the focus to the sheet.
+- **Identifiers:** `dayplan.screen`, `dayplan.note.reason`, `dayplan.note.soft`, `dayplan.summary`, `dayplan.now`, `dayplan.action`, `dayplan.next.<index>`, `dayplan.done.<index>`, `dayplan.balance`, `dayplan.how`, `dayplan.how.close`. The header "Time to sleep" keeps `dayplan.now`. An index counts every row in its section, time-awake rows included, from 0.
+
+### 12.9 Texts
+
+- **No working text yet:** "Day Summary", "Planned time awake", "Fell asleep" as a label, "Counted from the logged sleeps.", "Day Balance", "Usual at this age", the three balance sentences. "Woke up" is in § 11.
+- **Possible words, not final:** "Now", "Next", "Done", "Time awake", "Naps", "Day sleep", the under-4-months line, "Add sleeps for accuracy", and all of "How This Plan Works".
+- **Reused as they are:** the card's titles, lines, hero labels and actions, and "In your schedule" from the notice. Each must have the same words in both places.
