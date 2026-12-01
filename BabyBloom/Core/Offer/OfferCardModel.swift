@@ -65,6 +65,9 @@ struct OfferCardModel: Equatable {
         var onboardingEndedAt: Date
         var now: Date
         var calendar: Calendar = .current
+        /// With the day plan on: the sleep totals are read by sleep day. The
+        /// bars keep counting records: they show logging, not sleep.
+        var sleepDay: SleepDayReading? = nil
     }
 
     static func make(_ content: OfferContent, input: Input) -> OfferCardModel {
@@ -157,9 +160,7 @@ struct OfferCardModel: Equatable {
         var stats: [String] = []
         if !feeds.isEmpty { stats.append(String(format: "offer.stat.feeds_fmt".l, count(feeds.count))) }
         if !sleeps.isEmpty {
-            let total = sleeps.reduce(0) { sum, sleep in
-                sum + max(0, (sleep.end ?? sleep.start).timeIntervalSince(sleep.start))
-            }
+            let total = sleepTotal(input, start: window.start, end: end)
             stats.append(String(format: "offer.stat.sleep_fmt".l, WeeklyFormat.duration(total)))
         }
         if !diapers.isEmpty { stats.append(String(format: "offer.stat.diapers_fmt".l, count(diapers.count))) }
@@ -209,18 +210,7 @@ struct OfferCardModel: Equatable {
     /// The Home weekly card's two averages, over the last 28 days: per day
     /// with entries, as the weekly card divides.
     private static func monthStats(_ input: Input) -> [String] {
-        let calendar = input.calendar
-        let today = calendar.startOfDay(for: input.now)
-        guard let start = calendar.date(byAdding: .day, value: -(OfferRule.monthReportDays - 1), to: today),
-              let end = calendar.date(byAdding: .day, value: 1, to: today) else { return [] }
-        let period = PeriodSummary.make(
-            start: start, end: end,
-            input: PeriodSummary.Input(
-                feeds: input.feeds.filter { $0 <= input.now },
-                sleeps: input.sleeps.compactMap { sleep in sleep.end.map { (start: sleep.start, end: $0) } },
-                otherEntries: (input.diapers + input.growthDates + input.events).filter { $0 <= input.now }),
-            calendar: calendar)
-        guard period.daysWithEntries > 0 else { return [] }
+        guard let period = monthPeriod(input), period.daysWithEntries > 0 else { return [] }
         var stats: [String] = []
         if period.totalFeeds > 0 {
             let perDay = Double(period.totalFeeds) / Double(period.daysWithEntries)
@@ -231,6 +221,34 @@ struct OfferCardModel: Equatable {
             stats.append(String(format: "weekly.sleep_fmt".l, WeeklyFormat.duration(perDay)))
         }
         return stats
+    }
+
+    /// The last 28 days, today included, as the Home weekly card sums them.
+    static func monthPeriod(_ input: Input) -> PeriodSummary? {
+        let calendar = input.calendar
+        let today = calendar.startOfDay(for: input.now)
+        guard let start = calendar.date(byAdding: .day, value: -(OfferRule.monthReportDays - 1), to: today),
+              let end = calendar.date(byAdding: .day, value: 1, to: today) else { return nil }
+        let feeds = input.feeds.filter { $0 <= input.now }
+        let others = (input.diapers + input.growthDates + input.events).filter { $0 <= input.now }
+        let periodInput = input.sleepDay.map {
+            $0.summaryInput(feeds: feeds, otherEntries: others, start: start, end: end, calendar: calendar)
+        } ?? PeriodSummary.Input(
+            feeds: feeds,
+            sleeps: input.sleeps.compactMap { sleep in sleep.end.map { (start: sleep.start, end: $0) } },
+            otherEntries: others)
+        return PeriodSummary.make(start: start, end: end, input: periodInput, calendar: calendar)
+    }
+
+    /// The sleep of `[start, end)`: by sleep day with a reading; otherwise
+    /// every sleep started in it up to now, at its recorded length.
+    static func sleepTotal(_ input: Input, start: Date, end: Date) -> TimeInterval {
+        if let reading = input.sleepDay {
+            return reading.summary(start: start, end: end, calendar: input.calendar).totalSleep
+        }
+        return input.sleeps
+            .filter { $0.start >= start && $0.start < end && $0.start <= input.now }
+            .reduce(0) { $0 + max(0, ($1.end ?? $1.start).timeIntervalSince($1.start)) }
     }
 
     // MARK: - Helpers

@@ -78,17 +78,26 @@ struct DashboardView: View {
         diapers.filter { Calendar.current.isDateInToday($0.time) }
     }
 
+    /// With the day plan on, today's sleep is today's sleep day: last night
+    /// whole, filed on this morning, and today's naps; tonight's belongs to
+    /// tomorrow. Off, every finished sleep started today, as 1.4.0 summed it.
     private var totalSleepToday: Double {
-        todaySleeps.filter { !$0.isActive }.reduce(0) { $0 + $1.duration / 3600 }
+        let now = AppClock.now
+        let since = Calendar.current.startOfDay(for: now).addingTimeInterval(-SleepDays.lookBack)
+        if let reading = SleepDayReading.current(baby: baby, sleeps: sleeps, now: now, since: since) {
+            return reading.total(day: reading.now, calendar: .current) / 3600
+        }
+        return todaySleeps.filter { !$0.isActive }.reduce(0) { $0 + $1.duration / 3600 }
     }
 
     /// Free for everyone. `AppClock` so a test run can stand on any week.
     private var weeklySummary: WeeklySummary? {
         guard let baby else { return nil }
+        let now = AppClock.now
         return WeeklySummary.make(
-            now: AppClock.now,
+            now: now,
             input: WeeklySummary.Input(baby: baby, feeds: feedings, sleeps: sleeps, diapers: diapers,
-                                       growth: growthEntries, events: events))
+                                       growth: growthEntries, events: events, now: now))
     }
 
     private var todayEvents: [CustomEvent] {
@@ -766,10 +775,12 @@ struct DashboardView: View {
         return FeedingAdequacy.wetNappyMinimum(postnatalDays: postnatalDays)
     }
 
-    /// Still a literal, and deliberately marked as one: the app carries no
-    /// sourced sleep-duration table, and inventing a reference to match the two
-    /// beside it would be worse than admitting this one is a rule of thumb.
-    /// The figures follow the usual AAP/NSF ranges for total sleep in 24 hours.
+    /// With the day plan on, the sleep table's usual night plus usual day for
+    /// the age (the usual night alone with "No naps"): the figure the day
+    /// plan is built on, not the middle of the total-sleep range.
+    ///
+    /// Off, a literal, as 1.4.0 shipped it: the figures follow the usual
+    /// AAP/NSF ranges for total sleep in 24 hours.
     ///
     /// CORRECTED age, changed with its neighbours: every reference in
     /// `Core/Growth` reads corrected age, and a preterm baby measured on
@@ -777,6 +788,10 @@ struct DashboardView: View {
     /// A rule of thumb is no reason to keep the one age convention that differs.
     private var sleepTarget: Double {
         let ageMonths = baby?.correctedAgeMonths ?? 0
+        if DayPlanFlag.isOn, let baby {
+            return Double(SleepUsualTable.dailyTargetMinutes(correctedAgeMonths: ageMonths,
+                                                             napCount: baby.sleepSchedule.napCount)) / 60
+        }
         return ageMonths < 1 ? 16 : (ageMonths < 3 ? 15 : 14)
     }
 }

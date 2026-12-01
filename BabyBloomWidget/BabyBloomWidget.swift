@@ -151,13 +151,14 @@ struct BabyBloomProvider: TimelineProvider {
         // The newest running one, as the Feeding tab shows it. A timer older
         // than the 50 newest feeds cannot exist in practice.
         let runningFeed = feedings.first { $0.endTime == nil }
+        let lastSleepLength = lastSleep.map { sleepDayLength(of: $0, baby: baby, in: ctx, now: now) ?? $0.durationFormatted }
 
         return BabyBloomEntry(
             date: Date(),
             babyName: baby.name.isEmpty ? "baby.default_name".l : baby.name,
             lastFeedingTime: feedings.first?.startTime,
             sleepStartTime: lastSleep?.startTime,
-            lastSleepDuration: lastSleep?.durationFormatted,
+            lastSleepDuration: lastSleepLength,
             todayFeedingCount: todayCount,
             isAsleep: lastSleep?.isActive ?? false,
             nextFeedingTime: nextFeed,
@@ -165,6 +166,20 @@ struct BabyBloomProvider: TimelineProvider {
             runningFeedTitle: runningFeed.map(TimerTitle.of),
             pinnedNow: AppClock.isPinned ? now : nil
         )
+    }
+}
+
+extension BabyBloomProvider {
+    /// With the day plan on, a finished night reads as the whole night asleep,
+    /// as the app files it, not as its last piece. nil keeps the record's own
+    /// length: the flag is off, or the newest sleep is still running.
+    static func sleepDayLength(of newest: SleepEntry, baby: Baby, in ctx: ModelContext, now: Date) -> String? {
+        guard DayPlanFlag.isOn, newest.endTime != nil else { return nil }
+        let since = newest.startTime.addingTimeInterval(-SleepDays.lookBack)
+        let descriptor = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.startTime >= since })
+        let pieces = ((try? ctx.fetch(descriptor)) ?? []).map(SleepPiece.init)
+        return SleepDays.lastSleep(pieces, rule: baby.sleepJoinRule, now: now, calendar: .current)
+            .map { DurationText.minutes(Int($0) / 60) }
     }
 }
 

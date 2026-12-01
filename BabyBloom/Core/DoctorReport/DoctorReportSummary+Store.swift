@@ -9,10 +9,10 @@ import SwiftData
 /// never filter one way here and another there.
 extension DoctorReportSummary.Input {
     init(baby: Baby, feeds: [FeedingEntry], sleeps: [SleepEntry], diapers: [DiaperEntry],
-         growth: [GrowthEntry], events: [CustomEvent] = []) {
+         growth: [GrowthEntry], events: [CustomEvent] = [], bySleepDay: Bool = DayPlanFlag.isOn) {
         self.init(
             feeds: feeds.map { Feed(start: $0.startTime, end: $0.endTime, type: $0.type, volumeML: $0.volumeML) },
-            sleeps: sleeps.map { Sleep(start: $0.startTime, end: $0.endTime) },
+            sleeps: sleeps.map { Sleep(start: $0.startTime, end: $0.endTime, type: $0.type) },
             diapers: diapers.map { Diaper(time: $0.time, type: $0.type, color: $0.color) },
             growth: growth.map {
                 Growth(date: $0.date, weightKg: $0.weightKg, heightCm: $0.heightCm,
@@ -25,13 +25,15 @@ extension DoctorReportSummary.Input {
             birthDate: baby.birthDate,
             correctedBirthDate: baby.correctedBirthDate,
             birthWeightKg: baby.birthWeightKg,
-            isMale: baby.gender == .male)
+            isMale: baby.gender == .male,
+            sleepRule: bySleepDay ? baby.sleepJoinRule : nil)
     }
 
     /// The rows a period reads, for `ReportDataSection`'s queries and `load`
-    /// alike: feeds, diapers and events from the start, sleeps from 36 h before it (a
-    /// night that crosses the start counts by its part inside, and no
-    /// sleep is longer than a day and a half). Growth is read whole.
+    /// alike: feeds, diapers and events from the start, sleeps from 36 h before it (no
+    /// sleep is longer than a day and a half). A night that crosses the start
+    /// counts by its part inside; read by sleep day it counts whole on its
+    /// morning, so the 36 h also hold the evening it began. Growth is read whole.
     static func window(periodStart: Date) -> (from: Date, sleepsFrom: Date) {
         (periodStart, periodStart.addingTimeInterval(-36 * 3600))
     }

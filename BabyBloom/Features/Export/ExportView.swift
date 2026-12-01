@@ -284,6 +284,9 @@ struct ExportView: View {
         let babySnap   = baby
         let babyName   = baby?.name ?? ""
         let now        = Date()
+        // The whole history: a night that began before the range's start is
+        // filed on its morning, inside the range.
+        let sleepDay   = SleepDayReading.current(baby: baby, sleeps: allSleeps, now: now)
 
         // Wipe stale exports so we never re-share a previous file.
         ExportGenerator.cleanupExports()
@@ -300,7 +303,7 @@ struct ExportView: View {
                     baby: babySnap,
                     feedings: feedings, sleeps: sleeps,
                     diapers: diapers, growths: growths, events: events,
-                    categories: cats, range: range
+                    categories: cats, range: range, sleepDay: sleepDay
                 )
                 let name = ExportGenerator.pdfFileName(babyName: babyName, date: now)
                 if let url = ExportGenerator.writeTempFile(name: name, data: data) {

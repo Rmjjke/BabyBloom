@@ -134,6 +134,12 @@ enum SleepUsualTable {
         return rows[max(0, month)]
     }
 
+    /// Home's sleep target in minutes: the usual night and the usual day of
+    /// the age's row, the last row past the table. «Auto» (nil) plans naps.
+    static func dailyTargetMinutes(correctedAgeMonths: Int, napCount: Int?) -> Int {
+        rows[min(max(correctedAgeMonths, 0), lastMonth)].dailyTargetMinutes(napCount: napCount)
+    }
+
     /// The row for a baby on a day: its age corrected for prematurity (to two
     /// years), in whole months at `now`.
     static func row(birthDate: Date, gestationalWeeks: Int?, now: Date) -> SleepUsualRow? {
