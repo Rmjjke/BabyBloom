@@ -48,23 +48,15 @@ protocol SleepScheduleDefaults: Sendable {
 }
 
 enum SleepScheduleDefaultsSource {
-    /// Provisional until the table of what is usual by age supplies the
-    /// defaults; swapping this one value moves every reader.
-    static let current: any SleepScheduleDefaults = ProvisionalSleepScheduleDefaults()
+    static let current: any SleepScheduleDefaults = TableSleepScheduleDefaults()
 }
 
-/// A fixed 07:00 wake and a bedtime that comes earlier once the long
-/// newborn evenings are over. Inside the plan's limits (wake 05:00–09:30,
-/// bedtime by 23:30, a night of 7 to 14 hours) at every age.
-struct ProvisionalSleepScheduleDefaults: SleepScheduleDefaults {
+/// The usual-sleep table's default wake and bedtime for the month; past the
+/// table the last row holds. Inside the schedule's limits at every age.
+struct TableSleepScheduleDefaults: SleepScheduleDefaults {
     func schedule(correctedAgeMonths: Int) -> SleepScheduleDefault {
-        let bedtime: Int
-        switch correctedAgeMonths {
-        case ..<4: bedtime = 21 * 60
-        case 4..<36: bedtime = 19 * 60 + 30
-        default: bedtime = 20 * 60
-        }
-        return SleepScheduleDefault(wakeMinutes: 7 * 60, bedtimeMinutes: bedtime)
+        let row = SleepUsualTable.row(month: min(correctedAgeMonths, SleepUsualTable.lastMonth))!
+        return SleepScheduleDefault(wakeMinutes: row.defaultWake, bedtimeMinutes: row.defaultBedtime)
     }
 }
 

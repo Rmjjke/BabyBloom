@@ -669,7 +669,12 @@ final class NotificationManager: @unchecked Sendable {
         FeedingRhythm.interval(ageMonths: ageMonths)
     }
 
-    func wakeWindow(ageMonths: Int) -> TimeInterval? {
+    /// With the day plan on, the age's usual window from the usual-sleep
+    /// table (none past 36 months); off, the six bands of 1.4.0.
+    func wakeWindow(ageMonths: Int, dayPlanOn: Bool = DayPlanFlag.isOn) -> TimeInterval? {
+        if dayPlanOn {
+            return SleepUsualTable.row(month: ageMonths).map { TimeInterval($0.usualWindow * 60) }
+        }
         switch ageMonths {
         case 0:       return 1.0 * 3600
         case 1...2:   return 1.5 * 3600

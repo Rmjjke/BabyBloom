@@ -25,12 +25,15 @@ final class SleepScheduleModelTests: XCTestCase {
 
     // MARK: The defaults
 
+    /// The usual-sleep table's defaults: 22:30 at birth, earlier by the month,
+    /// 07:15 / 20:00 at 36 months and held past it.
     func testUnsetFieldsReadTheAgesDefault() {
-        let expected: [(Int, Int)] = [(0, 1260), (3, 1260), (4, 1170), (12, 1170), (35, 1170), (36, 1200), (48, 1200)]
-        for (months, bedtime) in expected {
+        let expected: [(Int, Int, Int)] = [(0, 420, 1350), (3, 420, 1260), (4, 420, 1245), (12, 420, 1185),
+                                           (35, 435, 1200), (36, 435, 1200), (48, 435, 1200)]
+        for (months, wake, bedtime) in expected {
             let schedule = SleepSchedule.resolve(wakeMinutes: nil, bedtimeMinutes: nil, napCountManual: nil,
                                                  hintsOn: nil, correctedAgeMonths: months)
-            XCTAssertEqual(schedule.wakeMinutes, 420, "\(months) months")
+            XCTAssertEqual(schedule.wakeMinutes, wake, "\(months) months")
             XCTAssertEqual(schedule.bedtimeMinutes, bedtime, "\(months) months")
             XCTAssertNil(schedule.napCount, "Auto")
             XCTAssertTrue(schedule.hintsOn)
@@ -57,8 +60,8 @@ final class SleepScheduleModelTests: XCTestCase {
         let term = Baby(name: "Mia", birthDate: birth, gender: .female, feedingType: .breast)
         let preterm = Baby(name: "Lea", birthDate: birth, gender: .female, feedingType: .breast)
         preterm.gestationalWeeks = 28
-        XCTAssertEqual(term.sleepSchedule.bedtimeMinutes, 1170)
-        XCTAssertEqual(preterm.sleepSchedule.bedtimeMinutes, 1260)
+        XCTAssertEqual(term.sleepSchedule.bedtimeMinutes, 1245, "4 months: 20:45")
+        XCTAssertEqual(preterm.sleepSchedule.bedtimeMinutes, 1350, "1 month: 22:30")
     }
 
     // MARK: A store from before the schedule
@@ -85,7 +88,7 @@ final class SleepScheduleModelTests: XCTestCase {
         XCTAssertNil(baby.sleepNapCountManual)
         XCTAssertNil(baby.sleepHintsOn)
         XCTAssertEqual(baby.sleepSchedule.wakeMinutes, 420)
-        XCTAssertEqual(baby.sleepSchedule.bedtimeMinutes, 1170)
+        XCTAssertEqual(baby.sleepSchedule.bedtimeMinutes, 1215, "6 months: 20:15")
     }
 
     /// The current model with the schedule fields taken off the profile, as
