@@ -1,5 +1,14 @@
 import Foundation
 
+/// A notice shown once is marked as seen the first time it is on screen, so
+/// the next launch does not show it. Until it is closed, this launch still
+/// does: what its mark replaced is kept here, by the screen.
+struct SleepNoticesKept: Equatable, Sendable {
+    var scheduleCheck = false
+    /// The age the new-age message compares with.
+    var newAgeReference: Int?
+}
+
 /// The card's reading with what this phone keeps: the new-age reference,
 /// the dismissed hints, the day's memory. Home and the widget both call
 /// `readNow`, so they show the same state and notice.
@@ -47,17 +56,29 @@ extension SleepPlanDeviceSettings {
         defaults.set(moment, forKey: Self.putDownKey)
     }
 
+    /// The parent has seen "check your schedule", or has no need of it:
+    /// they went through this version's onboarding.
+    var isScheduleCheckDone: Bool { defaults.bool(forKey: Self.scheduleCheckKey) }
+
+    func markScheduleCheckDone() {
+        defaults.set(true, forKey: Self.scheduleCheckKey)
+    }
+
     /// - Parameters:
     ///   - correctedMonth: the baby's corrected age in months today; the
     ///     row and the schedule are taken at it here, so they cannot differ.
     ///   - schedule: the baby's schedule at an age.
-    ///   - scheduleCheckDue: the caller's "check your schedule" ask is due.
+    ///   - kept: the notices marked as seen that the screen still shows.
     func readNow(today: SleepToday, babyID: UUID, correctedMonth: Int, schedule: (_ month: Int) -> SleepSchedule,
-                 scheduleCheckDue: Bool, calendar: Calendar = .current) -> SleepNow {
+                 kept: SleepNoticesKept = SleepNoticesKept(), calendar: Calendar = .current) -> SleepNow {
+        let current = schedule(correctedMonth)
+        // A time the parent set is a schedule they have looked at.
+        let scheduleCheckDue = !current.wakeIsSet && !current.bedtimeIsSet
+            && (kept.scheduleCheck || !isScheduleCheckDone)
         // The first plan this phone shows sets the reference age.
         startNewAgeReference(babyID: babyID, month: correctedMonth)
-        var newAge = SleepNewAge.step(referenceMonth: newAgeReference(babyID: babyID), currentMonth: correctedMonth,
-                                      schedule: schedule)
+        var newAge = SleepNewAge.step(referenceMonth: kept.newAgeReference ?? newAgeReference(babyID: babyID),
+                                      currentMonth: correctedMonth, schedule: schedule)
         // An age crossed with nothing to tell moves the reference quietly; a
         // message with something to tell waits for the screen to mark it shown.
         if let step = newAge, !step.changed, step.moveBedtimeTo == nil {
@@ -67,7 +88,7 @@ extension SleepPlanDeviceSettings {
         let dismissed = Set(SleepHint.Kind.allCases.filter { isDismissed($0.rawValue, on: today.day, calendar: calendar) })
         let memory = cardMemory(on: today.day, calendar: calendar)
         let now = SleepNow.read(today: today, row: SleepUsualTable.row(month: correctedMonth),
-                                schedule: schedule(correctedMonth), scheduleCheckDue: scheduleCheckDue,
+                                schedule: current, scheduleCheckDue: scheduleCheckDue,
                                 newAge: newAge, dismissed: dismissed, memory: memory)
         if now.memory != memory { setCardMemory(now.memory, day: today.day, calendar: calendar) }
         return now
@@ -87,4 +108,5 @@ extension SleepPlanDeviceSettings {
 
     private static var cardMemoryKey: String { keyPrefix + "card.memory" }
     private static var putDownKey: String { keyPrefix + "putDown.at" }
+    private static var scheduleCheckKey: String { keyPrefix + "scheduleCheck.done" }
 }

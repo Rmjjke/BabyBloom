@@ -281,6 +281,11 @@ final class DayPlanSeedTests: XCTestCase {
         // Stored, so the table's defaults cannot move the nights the seed laid out.
         XCTAssertEqual(usual.sleepWakeMinutes, 420)
         XCTAssertEqual(usual.sleepBedtimeMinutes, 1170)
+
+        // 1.4.0 stored no schedule, so an updated profile has none.
+        let (updated, _, _) = try seeded(.updatedFromPrevious, at: "2026-11-30T11:00:00")
+        XCTAssertNil(updated.sleepWakeMinutes)
+        XCTAssertNil(updated.sleepBedtimeMinutes)
     }
 
     /// Clock times sit on each day's own calendar: on the morning the clocks

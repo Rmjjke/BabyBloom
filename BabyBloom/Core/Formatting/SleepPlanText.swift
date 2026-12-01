@@ -20,11 +20,18 @@ enum SleepPlanText {
     static func clock(_ minutes: Int) -> String {
         let day = AppClock.now
         let date = SleepBasePlan.Slot.date(minutes, on: day, calendar: .current)
-        return ReportFormat.glued((date ?? day).appTimeOfDay)
+        return clock(date ?? day)
     }
+
+    /// The time a record was logged with.
+    static func clock(_ date: Date) -> String { ReportFormat.glued(date.appTimeOfDay) }
 
     static func clockRange(_ range: ClosedRange<Int>) -> SpokenText {
         timeRange(from: SpokenText(clock(range.lowerBound)), to: SpokenText(clock(range.upperBound)))
+    }
+
+    static func clockRange(from start: Date, to end: Date) -> SpokenText {
+        timeRange(from: SpokenText(clock(start)), to: SpokenText(clock(end)))
     }
 
     static func plannedTime(_ minutes: Int) -> SpokenText {

@@ -252,6 +252,17 @@ final class SleepScheduleEditTests: XCTestCase {
         XCTAssertFalse(edit.shown.wakeIsSet)
     }
 
+    func testHeldTimesGiveWayToANewerStoredSchedule() {
+        let stored = Edit.Saved(wakeMinutes: 420, bedtimeMinutes: 1200)
+        let held = Edit.Held(times: [.wake: 570], over: stored)
+        XCTAssertEqual(held.times(over: stored), [.wake: 570])
+        for newer in [Edit.Saved(wakeMinutes: 420, bedtimeMinutes: 1335), Edit.Saved(wakeMinutes: 420),
+                      Edit.Saved(wakeMinutes: 420, bedtimeMinutes: 1200, napCount: 2)] {
+            XCTAssertEqual(held.times(over: newer), [:])
+        }
+        XCTAssertEqual(Edit.Held().times(over: stored), [:])
+    }
+
     /// A new age can make the held times fit.
     func testHeldTimesAreSavedOnceANewAgeFitsThem() {
         var edit = edit(36)

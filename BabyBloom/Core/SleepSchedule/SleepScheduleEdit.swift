@@ -27,6 +27,16 @@ struct SleepScheduleEdit: Equatable, Sendable {
         }
     }
 
+    /// The times a screen holds, with what was stored when it held them.
+    /// Once something else is (Home's fix, the same screen in another tab),
+    /// that newer choice wins.
+    struct Held: Equatable, Sendable {
+        var times: [Time: Int] = [:]
+        var over: Saved?
+
+        func times(over saved: Saved) -> [Time: Int] { saved == over ? times : [:] }
+    }
+
     enum NapNote: Equatable, Sendable {
         case doesNotFit
         case usual(ClosedRange<Int>)

@@ -402,8 +402,8 @@ final class SleepCardTests: XCTestCase {
         var seen = Set<Int>()
         for month in [2, 6, 12] {
             let row = try XCTUnwrap(SleepUsualTable.row(month: month))
-            // By the minute, as the pickers offer them: the table is in fives,
-            // so on a 5-minute bedtime the addition is too.
+            // By the minute: at this shortfall no 5-minute bedtime gives an
+            // addition of 1 or 2.
             for bedtime in 1080...1380 {
                 let schedule = day([], bedtime: bedtime).schedule
                 let plan = SleepDayPlan.make(
@@ -467,7 +467,7 @@ final class SleepCardTests: XCTestCase {
         let id = UUID()
         func now(_ minute: Int) -> SleepNow {
             settings.readNow(today: today(overlong, at: minute), babyID: id, correctedMonth: 6,
-                             schedule: { _ in overlong.schedule }, scheduleCheckDue: false, calendar: Self.calendar)
+                             schedule: { _ in overlong.schedule }, calendar: Self.calendar)
         }
         XCTAssertNotNil(hint(now(700)))
         XCTAssertTrue(settings.cardMemory(on: Self.today, calendar: Self.calendar).sleepingLonger)
@@ -593,8 +593,11 @@ extension SleepCardTests {
             SleepPiece(start: moment(piece.day, piece.start), end: piece.end.map { moment(piece.day, $0) },
                        type: piece.type)
         }
-        return day(pieces, month: month, wake: fixture.wakeMinutes ?? 420,
-                   bedtime: fixture.bedtimeMinutes ?? (fixture.ageMonths < 15 ? 1170 : 1200), hintsOn: hintsOn)
+        let schedule = SleepSchedule.resolve(wakeMinutes: fixture.storedTimes?.wake,
+                                             bedtimeMinutes: fixture.storedTimes?.bedtime,
+                                             napCountManual: nil, hintsOn: nil, correctedAgeMonths: month)
+        return day(pieces, month: month, wake: schedule.wakeMinutes, bedtime: schedule.bedtimeMinutes,
+                   hintsOn: hintsOn)
     }
 
     private func start(of next: SleepDayPlan.NextSleep?) -> Int? {

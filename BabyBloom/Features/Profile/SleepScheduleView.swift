@@ -24,10 +24,7 @@ private struct SleepScheduleForm: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var held: [SleepScheduleEdit.Time: Int] = [:]
-    /// What was stored when the times were held. Once something else is, by
-    /// the same screen open in another tab, that newer choice wins.
-    @State private var heldOver: SleepScheduleEdit.Saved?
+    @State private var held = SleepScheduleEdit.Held()
     @State private var now = AppClock.now
     @State private var hiddenHints = SleepPlanDeviceSettings().hiddenHints
     @State private var earlierMinutes = SleepPlanDeviceSettings().earlierMinutes
@@ -120,7 +117,8 @@ private struct SleepScheduleForm: View {
                               isOn: Binding(get: { hintsOn },
                                             set: { isOn in
                                                 baby.sleepHintsOn = isOn
-                                                save()
+                                                try? modelContext.save()
+                                                WidgetRefresh.profileChanged()
                                             }))
                 .tint(BBTheme.Colors.primary)
                 .accessibilityIdentifier("schedule.hints")
@@ -180,15 +178,14 @@ private struct SleepScheduleForm: View {
     private func edit(at moment: Date) -> SleepScheduleEdit {
         let saved = SleepScheduleEdit.Saved(baby)
         return SleepScheduleEdit(saved: saved,
-                                 held: saved == heldOver ? held : [:],
+                                 held: held.times(over: saved),
                                  ageMonths: SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
                                                                                gestationalWeeks: baby.gestationalWeeks,
                                                                                now: moment))
     }
 
     /// Applies one change at today's age, stores what it saved and keeps what
-    /// it held. Only the changed fields are written, so the other time can
-    /// still move with the age.
+    /// it held.
     private func change(saysNaps: Bool = false, _ make: (inout SleepScheduleEdit) -> Void) {
         let moment = AppClock.now
         let before = edit(at: moment)
@@ -196,24 +193,10 @@ private struct SleepScheduleForm: View {
         make(&after)
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
             now = moment
-            store(after.saved, over: before.saved)
-            held = after.held
-            heldOver = after.saved
+            SleepScheduleStore.save(after.saved, to: baby, in: modelContext)
+            held = SleepScheduleEdit.Held(times: after.held, over: after.saved)
         }
         announce(after, saysNaps: saysNaps, saysFit: before.misfit == nil && after.misfit != nil)
-    }
-
-    private func store(_ saved: SleepScheduleEdit.Saved, over old: SleepScheduleEdit.Saved) {
-        guard saved != old else { return }
-        if saved.wakeMinutes != old.wakeMinutes { baby.sleepWakeMinutes = saved.wakeMinutes }
-        if saved.bedtimeMinutes != old.bedtimeMinutes { baby.sleepBedtimeMinutes = saved.bedtimeMinutes }
-        if saved.napCount != old.napCount { baby.sleepNapCountManual = saved.napCount }
-        save()
-    }
-
-    private func save() {
-        try? modelContext.save()
-        WidgetRefresh.profileChanged()
     }
 
     /// A pushed list, or another screen, can change what is read here.

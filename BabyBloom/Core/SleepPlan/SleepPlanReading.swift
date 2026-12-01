@@ -12,6 +12,9 @@ struct SleepPlanReading {
     let schedule: SleepSchedule
     let today: SleepToday
     let plan: SleepDayPlan
+    /// The sleep with a timer: the newest without an end. `today` also counts
+    /// as running one whose end is ahead of the clock, and it has no timer.
+    let running: SleepPiece?
 
     /// nil before there is a baby.
     init?(in context: ModelContext, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(), now: Date,
@@ -30,6 +33,7 @@ struct SleepPlanReading {
         let earliest = (try? context.fetch(oldest))?.first.map(SleepPiece.init)
 
         self.baby = baby
+        running = entries.filter(\.isActive).max { $0.startTime < $1.startTime }.map(SleepPiece.init)
         // One age for all three, `now`'s: today's would mix two ages when
         // `now` is before a month's birthday.
         month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
