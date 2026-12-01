@@ -14,6 +14,39 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — The base plan is computed from the table each time; the table is Swift checked against its content file
+
+**The table is typed in Swift, not read from a file at run time.** The
+widget compiles the same rows, a typo fails the build or a test rather than
+a launch, and there is no parse step on the sleep path. The content file
+stays the source: `SleepPlanTests` parses it and fails on any number that
+differs, so the two cannot drift silently.
+
+**The schedule check reads the age's band, not the parent's count.** The
+first place it blocks is onboarding, where no count is asked; a count the
+parent chose that cannot fit is a hint of its own, and the plan still lays
+it out as asked. Only "Auto" promises every window inside the age's limits.
+
+**"Auto" measures the usual window on the usual day sleep.** That is how
+the content file defines the usual count, and inside the schedule limits it
+keeps the count from dropping as bedtime moves later; a count that fits
+beats one that does not,
+so a baby's default day never warns.
+
+**The windows grow by the gap between the usual and the longest usual
+window, cut by the hard limits.** The longest usual is the evening window
+the sources describe, so it bounds the spread; it triggers nothing itself.
+
+**Whole minutes come from rounding down and handing out the rest at the
+end.** Rounding the running sum, the first way, could make a later window a
+minute shorter than the one before and a nap a minute past its limit. Each
+share rounded down with the leftover minutes on the latest shares moves no
+value by a whole minute, keeps a growing run growing and still sums exactly.
+
+**Past 36 months the providers hold the last row.** The night join and the
+schedule defaults need a value at every age; the plan itself is night-only
+there, the same plan as "No naps".
+
 ## 2026-12-01 — A night is joined when sleep is read, and belongs to its morning
 
 **Read, not stored.** A night with two wakings is logged as three records, and

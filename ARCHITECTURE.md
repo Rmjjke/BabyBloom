@@ -63,9 +63,9 @@ creation, at launch, in `fatalError`; `AppSchemaTests` pins the rule.
 `sleepNapCountManual` (nil is Auto) and `sleepHintsOn`. Nil means "the age's
 default": `Baby.sleepSchedule` calls `SleepSchedule.resolve`
 (`Core/SleepSchedule/`), which fills each unset field from the corrected age
-(wake 07:00; bedtime 21:00 under 4 months, 19:30 from 4 to 35 months, 20:00
-from 36) and says which values the parent set. The defaults are placeholders
-until the age table lands; readers take them from `resolve` only. A store
+(the usual-sleep table's default wake and bedtime for the month, the
+36-month row past the table) and says which values the parent set. Readers
+take them from `resolve` only, through `SleepScheduleDefaultsSource`. A store
 written before the fields opens with them nil, with no migration step
 (`SleepScheduleModelTests` writes such a store through Core Data and opens
 it). What belongs to a phone rather than to the baby (the plan reminders'
@@ -95,9 +95,8 @@ are the gaps between them, and a record with no length counts for neither.
 on their start's date) and `isFull` (a finished night filed on the date, a
 night filed on the next date, at least half the expected naps logged).
 The records stay as logged; nothing is written or migrated. The age's
-shortest window comes from `SleepWakeWindowsSource.current` (for now the age
-table's shortest column, straight lines between its rows, the last row held
-past 36 months) and the wake time from `Baby.sleepSchedule`, together as
+shortest window comes from `SleepWakeWindowsSource.current` (the usual-sleep
+table's shortest window for the month, the 36-month row held past it) and the wake time from `Baby.sleepSchedule`, together as
 `Baby.sleepJoinRule`. A reader by sleep day fetches from `SleepDays.lookBack`
 (36 h) before its first midnight, so the first day has its night.
 `SleepDay+PeriodSummary.swift` (app only) fills
@@ -106,6 +105,46 @@ day's date, so totals stay time asleep and the longest sleep stays the
 longest stretch. A period that starts after its first midnight cuts the
 sleep before its start, and a caller may leave running sleep out; the night
 is still joined from every piece. `SleepDayTests` pins the rules.
+
+**The base plan of a day is computed from the age and the schedule.**
+`Core/SleepPlan/` (app and widget; no store, no UI, no clock of its own)
+holds the usual-sleep table and two pure functions. `SleepUsualTable` is
+`teamdocs/content/sleep-usual-table.md` typed in Swift: the anchor months
+(0–4, 6, 9, 12, 18, 24, 36) and the nap steps by whole months.
+`SleepUsualTable.row(month:)` gives a `SleepUsualRow` for every month 0–36,
+a month between anchors on the straight line between them (the default wake
+and bedtime rounded to 15 minutes, the rest to 5, halves up; the short nap
+and the sane lengths keep the anchor before), and nil past 36.
+`SleepPlanTests` parses the content file and fails on any number that
+differs, so a table change is made in both places. `SleepBasePlan.make`
+lays out wake → window → nap → … → window → bedtime in minutes from
+midnight. "Auto" takes the count from the age's band whose day fits, the
+one whose average window on the usual day sleep is nearest the usual
+window; it never returns 0, and inside the schedule limits a later bedtime
+never gives fewer naps. The
+day sleep is what usual windows leave of the day, kept inside the age's day
+range and between n short and n longest naps. The windows grow toward
+bedtime by at most the gap between the usual and the longest usual window,
+never under the shortest nor over the cap on a day that fits (a day that
+does not keeps its windows past them). The naps share the day sleep by
+weight — the one nearest 13:00 1.5, the last of three or more 0.6 (a bridge
+to bedtime), the rest 1.0 — each inside the short and the longest nap.
+Minutes are whole through `SleepBasePlan.apportion`: each share is rounded
+down and the leftover minutes go to the latest shares, so a limit in whole
+minutes holds and a growing run keeps growing. A parent's count is laid out
+as given, with `napCountFits` false when its day cannot fit. A count of 0
+("No naps", offered from 12 months), a baby past the table and a bedtime
+not after the wake time all give the same night-only plan.
+`SleepScheduleFit.check` asks whether the schedule can fit any count of the
+band: nil, or a `SleepScheduleMisfit` with the day the plan needs (the
+nearest end of a fitting count's day range), the day the schedule has, the
+difference, the direction (the day too short or too long) and the bedtime
+that fixes it, rounded to 5 minutes toward fitting; that bedtime is nil
+when it is past 23:30 or leaves a night outside 7–14 h
+(`SleepScheduleLimits`; the fix keeps the parent's wake). `SleepBasePlan.Slot.interval(on:calendar:)` places a
+slot on a calendar day by clock time, so a daylight-saving day keeps the
+plan's times. The night join (`TableSleepWakeWindows`) and the schedule
+defaults (`TableSleepScheduleDefaults`) read the same rows.
 
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
@@ -1707,7 +1746,9 @@ reasons that predate the window.
 intervals are age-scaled and the feeding interval adapts to the parent's own
 logged rhythm. The full catalogue — identifiers, age tables, scheduling
 triggers — is [NOTIFICATIONS.md](NOTIFICATIONS.md); it is a reference, keep it
-in step with the code.
+in step with the code. With the day plan's switch on, the wake-window
+notification takes the usual-sleep table's usual window for the month
+(none past 36 months); off, it keeps 1.4.0's six bands.
 
 Permission is requested from onboarding's own notifications page (page 8 of
 9, beside the pitch that motivates the answer) — never at launch and never
@@ -2400,7 +2441,7 @@ the effective value into the App Group at launch (`bb.dayPlan.enabled`) and
 the widget reads that copy, since an extension gets no launch arguments.
 
 **`AppClock` is the sleep path's clock.** It moved to `Core/Runtime/`, which
-the widget compiles with `Core/SleepSchedule/` and `Core/SleepDay/`. Timers (`TimerActions`), the
+the widget compiles with `Core/SleepSchedule/`, `Core/SleepDay/` and `Core/SleepPlan/`. Timers (`TimerActions`), the
 Sleep tab, `SleepEntry.duration`, the elapsed timer, the history window and
 the wake-window notification read `AppClock.now`, so `-BBNow` moves all of
 them together; `DayPlanTestHooksTests` reads those files and fails on a bare
@@ -2479,7 +2520,7 @@ entitlement, spends a rating prompt or swaps the analytics backend:
 | Argument | What it does |
 |---|---|
 | `-BBSkipSplash true` | Skips the splash. `@State`, so it needs a hook. |
-| `-BBSeedScenario <name>` | **Simulator only.** Wipes the database and seeds one deterministic fixture (`lowGain`, `healthy`, `sparseLogs`, `newbornWindow`, `newbornStalePair`, `showcase`, and two with RUNNING timers for the Live Activity: `runningLongFeed` — a left breastfeed at 7 h 58 min plus a 40 min nap, `runningBottle` — a 12 min formula feed; seven for the weekly card, built from `AppClock.now`: `weeklyNormal`, `weeklyFirstWeek`, `weeklyGaps`, `weeklyNewborn`, and three for its gain line without a pair, each `weeklyNormal` with other weighings — `weeklyOneWeighing` (one, in last week), `weeklyWeighedThisWeek` (last week's one plus one an hour before now, or at the week's end in Monday's first hour), `weeklyOlderPair` (a pair in the week before only); and five for the pediatrician screen, also from `AppClock.now`: `doctorMonth` — one visit 20 days ago with 2 asked and 3 open questions, `doctorNoVisit`, `doctorVisitToday`, `doctorTwoVisits` — two visits on one date plus an older one logged late, `doctorEventsCap` — `doctorMonth` plus 24 events (31 inside the free window) and a second visit on day 4, past the free list's 20-row cap. All five share a base of 10 weighings, 182 feeds, 41 sleeps, 140 diapers and 15 baths; the totals are pinned by `SeedScenarioDoctorTests`; and `medsTwoCourses`, also from `AppClock.now`: paracetamol every 6 h with a 24-hour maximum of 4, its latest dose two hours ago, so the next is still to come; vitamin D once a day, its latest 26 hours ago, so allowed now; and two medication events from before medicines, one named and one bare, pinned by `SeedScenarioMedicineTests`; and ten for the offer rule, also from `AppClock.now`, each putting one moment on its threshold or one short of it and writing the end of onboarding: `offerDays2`, `offerDays3`, `offerDays6`, `offerDays7` (records on that many distinct days), `offerWeighingClean` and `offerWeighingFlagged` (one weighing added today, a 3 % dip and a loss past 10 %), `offerOldest14` and `offerOldest16` (the oldest record that many days old), `offerOnboarded27` and `offerOnboarded28` (onboarding ended that many days ago), pinned at any hour by `SeedScenarioOfferTests`; and `pluralSweep`, also from `AppClock.now`, which puts one count n (`-BBCount <n>`, default 21) on every screen that can carry it so plural forms are read live: n doses of a medicine in the last 24 hours with a maximum of n, n questions asked at a visit today, and either an age of n days (n below 7, no weighings) or, from 7, weighings past the newborn window that give a gain interval of n days and a trend drop of `-BBDrop <x.y>` centile spaces (default 1.5; the birth weight is under the 9th centile, so any drop from 1.0 is flagged). The age and the gain interval cannot share one n — the age reads in days only in the first week, the growth cards ignore the first 21 days — and the age wins below 7). The day-plan seeds (`SeedScenario+DayPlan.swift`) are one table: a 6-month-old Mia with four usual days before the case's own pieces, each record placed on clock times of `AppClock.now`'s calendar day (so a daylight-saving day keeps its clock times), a record that starts after now left out and one that ends after now left running. The names are the cases: `dayOnPlan`; `napShort`, `napLong`, `napMissed`; `morningEarly0500`, `morningEarly0530`, `morningLate0930`, `morningLate1000`; `nightBroken3` (three night pieces) with `nightBroken3TopUp0700`, `nightBroken3TopUp0930`, `nightBroken3DayPiece`, `nightBroken3At0559`, `nightBroken3At0601`; `nightWaking0300`, `sleepRunning0300`; `carryOverShort`, `carryOverFull`, `bedtimeEarly`, `nightShort`; `dataThin`, `firstDay`, `dayAbandoned`, `dayNotStarted`, `nightNotLogged`; `age3m` … `age37m` (the eve of that month birthday); `napOrNightAsk`, `napLateStart`, `napOverlong`, `napWokeEarly`, `napCrossedMidnight`, `overlap`; `updatedFromPrevious`, `scheduleUnfittable` (wake 05:00, bedtime 23:30) and `remindersFull` (eight medicines with their reminders on, every plan reminder on and five own reminders). Where two pieces overlap now, the earlier one ends at now, so one sleep at most is running. `DayPlanSeedTests` pins that no seed holds a record after now and the shape of the main ones. An unrecognised name, or a `-BBCount`/`-BBDrop` that is not a positive number, logs the reason and calls `fatalError` — a typo fails the run instead of quietly testing against the previous fixture's leftovers. |
+| `-BBSeedScenario <name>` | **Simulator only.** Wipes the database and seeds one deterministic fixture (`lowGain`, `healthy`, `sparseLogs`, `newbornWindow`, `newbornStalePair`, `showcase`, and two with RUNNING timers for the Live Activity: `runningLongFeed` — a left breastfeed at 7 h 58 min plus a 40 min nap, `runningBottle` — a 12 min formula feed; seven for the weekly card, built from `AppClock.now`: `weeklyNormal`, `weeklyFirstWeek`, `weeklyGaps`, `weeklyNewborn`, and three for its gain line without a pair, each `weeklyNormal` with other weighings — `weeklyOneWeighing` (one, in last week), `weeklyWeighedThisWeek` (last week's one plus one an hour before now, or at the week's end in Monday's first hour), `weeklyOlderPair` (a pair in the week before only); and five for the pediatrician screen, also from `AppClock.now`: `doctorMonth` — one visit 20 days ago with 2 asked and 3 open questions, `doctorNoVisit`, `doctorVisitToday`, `doctorTwoVisits` — two visits on one date plus an older one logged late, `doctorEventsCap` — `doctorMonth` plus 24 events (31 inside the free window) and a second visit on day 4, past the free list's 20-row cap. All five share a base of 10 weighings, 182 feeds, 41 sleeps, 140 diapers and 15 baths; the totals are pinned by `SeedScenarioDoctorTests`; and `medsTwoCourses`, also from `AppClock.now`: paracetamol every 6 h with a 24-hour maximum of 4, its latest dose two hours ago, so the next is still to come; vitamin D once a day, its latest 26 hours ago, so allowed now; and two medication events from before medicines, one named and one bare, pinned by `SeedScenarioMedicineTests`; and ten for the offer rule, also from `AppClock.now`, each putting one moment on its threshold or one short of it and writing the end of onboarding: `offerDays2`, `offerDays3`, `offerDays6`, `offerDays7` (records on that many distinct days), `offerWeighingClean` and `offerWeighingFlagged` (one weighing added today, a 3 % dip and a loss past 10 %), `offerOldest14` and `offerOldest16` (the oldest record that many days old), `offerOnboarded27` and `offerOnboarded28` (onboarding ended that many days ago), pinned at any hour by `SeedScenarioOfferTests`; and `pluralSweep`, also from `AppClock.now`, which puts one count n (`-BBCount <n>`, default 21) on every screen that can carry it so plural forms are read live: n doses of a medicine in the last 24 hours with a maximum of n, n questions asked at a visit today, and either an age of n days (n below 7, no weighings) or, from 7, weighings past the newborn window that give a gain interval of n days and a trend drop of `-BBDrop <x.y>` centile spaces (default 1.5; the birth weight is under the 9th centile, so any drop from 1.0 is flagged). The age and the gain interval cannot share one n — the age reads in days only in the first week, the growth cards ignore the first 21 days — and the age wins below 7). The day-plan seeds (`SeedScenario+DayPlan.swift`) are one table: a 6-month-old Mia with four usual days before the case's own pieces, each record placed on clock times of `AppClock.now`'s calendar day (so a daylight-saving day keeps its clock times), a record that starts after now left out and one that ends after now left running. The names are the cases: `dayOnPlan`; `napShort`, `napLong`, `napMissed`; `morningEarly0500`, `morningEarly0530`, `morningLate0930`, `morningLate1000`; `nightBroken3` (three night pieces) with `nightBroken3TopUp0700`, `nightBroken3TopUp0930`, `nightBroken3DayPiece`, `nightBroken3At0559`, `nightBroken3At0601`; `nightWaking0300`, `sleepRunning0300`; `carryOverShort`, `carryOverFull`, `bedtimeEarly`, `nightShort`; `dataThin`, `firstDay`, `dayAbandoned`, `dayNotStarted`, `nightNotLogged`; `age3m` … `age37m` (the eve of that month birthday); `napOrNightAsk`, `napLateStart`, `napOverlong`, `napWokeEarly`, `napCrossedMidnight`, `overlap`; `updatedFromPrevious`, `scheduleUnfittable` (24 months, wake 07:00, bedtime 23:00: a day 45 min longer than its naps can fill, 22:15 fits) and `remindersFull` (eight medicines with their reminders on, every plan reminder on and five own reminders). Where two pieces overlap now, the earlier one ends at now, so one sleep at most is running. `DayPlanSeedTests` pins that no seed holds a record after now and the shape of the main ones. An unrecognised name, or a `-BBCount`/`-BBDrop` that is not a positive number, logs the reason and calls `fatalError` — a typo fails the run instead of quietly testing against the previous fixture's leftovers. |
 | `-BBPseudoLanguage en-XA\|ja-XB` | **Debug simulator builds only** (`DEBUG` and the simulator: a test language has no place in any shipped binary). Serves a pseudo-language's table in place of the stored language's; the plural rule, locale and typesetting follow its base (en, ja). The picker and the stored `appLanguage` are untouched, and the language reverts on a launch without the argument. See § Localization, Pseudo-languages. |
 | `-BBDayPlan on\|off` | **Simulator only.** Turns the day plan on or off for one launch over the compiled default (also true/false, yes/no, 1/0); the App Group copy follows, so the widget sees the same value. Anything else calls `fatalError`. |
 | `-BBKeepSeed true` | **Simulator only.** With `-BBSeedScenario <name>`, relaunches the store that scenario left without wiping it, so a later `-BBNow` steps the same seeded day on. A store left by another scenario, or by none, a store with no baby, or a `-BBNow` before the moment the store was seeded at calls `fatalError`. |
@@ -2503,8 +2544,8 @@ entitlement, spends a rating prompt or swaps the analytics backend:
 Widget views live in the **app's** source tree
 (`Features/Widget/WidgetViews.swift`) and the widget target compiles them from
 there, alongside `Core/Models`, `Core/Localization`, `Core/Runtime`,
-`Core/SleepSchedule` and `Core/SleepDay` (without its `PeriodSummary`
-adapter). That is what lets the
+`Core/SleepSchedule`, `Core/SleepPlan` and `Core/SleepDay` (without its
+`PeriodSummary` adapter). That is what lets the
 test bundle render them per locale through `@testable import BabyBloom`.
 Moving the file into the widget target breaks this: it has no
 `import BabyBloom`, so `.l` and `Color(hex:)` become invisible.

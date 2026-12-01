@@ -191,6 +191,11 @@ targets:
         excludes:
           - "**/.DS_Store"
           - "*+PeriodSummary.swift"
+      # The usual-sleep table and the base plan: the night join and the
+      # schedule defaults above read the table, so the widget needs it too.
+      - path: BabyBloom/Core/SleepPlan
+        excludes:
+          - "**/.DS_Store"
       # The one place WidgetCenter is called from. SeedScenario (in Core/Models
       # above) reloads the widget after replacing the store, and the app tree is
       # not otherwise compiled into this target, so the file is named explicitly.

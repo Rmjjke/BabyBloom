@@ -45,8 +45,8 @@ extension SeedScenario {
     }
 
     /// A fixture: the baby's age on the day of `now`, its records, and the
-    /// schedule fields when the scenario sets them (nil reads the age's
-    /// default, as a store from before the schedule existed does).
+    /// schedule fields when the scenario sets them (nil stores the 07:00 wake
+    /// and the bedtime the fixture's nights start at).
     struct DayFixture {
         var ageMonths: Int
         /// Days past the month birthday. Ten keeps the default fixtures away
@@ -149,8 +149,11 @@ extension SeedScenario {
         case .updatedFromPrevious:
             return DayFixture(ageMonths: 6, pieces: Self.history(days: 14) + today, addedDaysAgo: 120)
         case .scheduleUnfittable:
-            // Inside each limit alone, a night of 5 h 30 min together.
-            return DayFixture(ageMonths: 6, pieces: usual + today, wakeMinutes: 300, bedtimeMinutes: 1410)
+            // Two years old, 07:00 to 23:00: inside every schedule limit, the
+            // day 45 min longer than one nap can fill; 22:15 fits. At 6 months
+            // every schedule inside the limits fits some nap count.
+            let pieces = Self.history(ageMonths: 24) + Self.naps(on: 0, ageMonths: 24)
+            return DayFixture(ageMonths: 24, pieces: pieces, wakeMinutes: 420, bedtimeMinutes: 1380)
         case .remindersFull: return DayFixture(ageMonths: 6, pieces: usual + today, fillsReminders: true)
         default: preconditionFailure("\(self) is not a day-plan seed")
         }
@@ -205,8 +208,10 @@ extension SeedScenario {
         baby.birthWeightKg = 3.4
         // A profile added today at 08:00 is not added yet at 03:00.
         baby.createdAt = min(now, moment(-fixture.addedDaysAgo, 480))
-        baby.sleepWakeMinutes = fixture.wakeMinutes
-        baby.sleepBedtimeMinutes = fixture.bedtimeMinutes
+        // Set even where the scenario leaves them: the age's defaults come
+        // from the usual-sleep table and would move the nights laid out above.
+        baby.sleepWakeMinutes = fixture.wakeMinutes ?? 420
+        baby.sleepBedtimeMinutes = fixture.bedtimeMinutes ?? (fixture.ageMonths < 15 ? 1170 : 1200)
         context.insert(baby)
 
         var running: [SleepEntry] = []

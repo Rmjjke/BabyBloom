@@ -89,6 +89,9 @@ final class DayPlanTestHooksTests: XCTestCase {
             "BabyBloom/DesignSystem/Components/BBCharts.swift",
             "BabyBloom/Core/SleepDay/SleepDay.swift",
             "BabyBloom/Core/SleepDay/SleepDay+PeriodSummary.swift",
+            "BabyBloom/Core/SleepPlan/SleepUsualTable.swift",
+            "BabyBloom/Core/SleepPlan/SleepBasePlan.swift",
+            "BabyBloom/Core/SleepPlan/SleepScheduleFit.swift",
         ]
         // Whole words only: `startDate()` is a call of our own, not a reading.
         let reading = try Regex(#"\b(Date\(\)|Date\.now\b|isDateInToday\b|isDateInYesterday\b)"#)
@@ -243,11 +246,19 @@ final class DayPlanSeedTests: XCTestCase {
         XCTAssertTrue(firstSleeps.isEmpty)
         XCTAssertTrue(Calendar.current.isDate(first.createdAt, inSameDayAs: now))
 
-        let (unfittable, _, _) = try seeded(.scheduleUnfittable, at: "2026-11-30T11:00:00")
-        XCTAssertEqual(unfittable.sleepWakeMinutes, 300)
-        XCTAssertEqual(unfittable.sleepBedtimeMinutes, 1410)
+        let (unfittable, _, unfittableNow) = try seeded(.scheduleUnfittable, at: "2026-11-30T11:00:00")
+        XCTAssertEqual(unfittable.sleepWakeMinutes, 420)
+        XCTAssertEqual(unfittable.sleepBedtimeMinutes, 1380)
+        // The seed exists for the misfit: the day too long, a bedtime that fixes it.
+        let row = SleepUsualTable.row(birthDate: unfittable.birthDate, gestationalWeeks: unfittable.gestationalWeeks,
+                                      now: unfittableNow)
+        let misfit = try XCTUnwrap(SleepScheduleFit.check(row: row, wakeMinutes: 420, bedtimeMinutes: 1380))
+        XCTAssertEqual(misfit.direction, .dayTooLong)
+        XCTAssertEqual(misfit.fixBedtimeMinutes, 1335)
         let (usual, _, _) = try seeded(.dayOnPlan, at: "2026-11-30T11:00:00")
-        XCTAssertNil(usual.sleepWakeMinutes, "a seed reads the age's default unless it sets a schedule")
+        // Stored, so the table's defaults cannot move the nights the seed laid out.
+        XCTAssertEqual(usual.sleepWakeMinutes, 420)
+        XCTAssertEqual(usual.sleepBedtimeMinutes, 1170)
     }
 
     /// Clock times sit on each day's own calendar: on the morning the clocks

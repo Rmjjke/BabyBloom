@@ -7,32 +7,15 @@ protocol SleepWakeWindows: Sendable {
 }
 
 enum SleepWakeWindowsSource {
-    /// Provisional until the plan engine reads the age table in code;
-    /// swapping this one value moves every reader.
-    static let current: any SleepWakeWindows = ProvisionalSleepWakeWindows()
+    static let current: any SleepWakeWindows = TableSleepWakeWindows()
 }
 
-/// The age table's "shortest" column at its anchor months, straight lines
-/// between them, the last row held beyond 36 months.
-struct ProvisionalSleepWakeWindows: SleepWakeWindows {
-    /// (month, minutes)
-    static let anchors: [(month: Int, minutes: Int)] = [
-        (0, 40), (1, 45), (2, 60), (3, 75), (4, 90), (6, 105),
-        (9, 135), (12, 165), (18, 180), (24, 270), (36, 285),
-    ]
-
+/// The usual-sleep table's shortest window for the month; past the table
+/// the last row holds (the join's gap is capped well below it anyway).
+struct TableSleepWakeWindows: SleepWakeWindows {
     func shortestWakeWindow(correctedAgeMonths: Int) -> TimeInterval {
-        let anchors = Self.anchors
-        let month = max(0, correctedAgeMonths)
-        guard let upper = anchors.firstIndex(where: { $0.month >= month }) else {
-            return TimeInterval(anchors[anchors.count - 1].minutes * 60)
-        }
-        let high = anchors[upper]
-        guard high.month != month, upper > 0 else { return TimeInterval(high.minutes * 60) }
-        let low = anchors[upper - 1]
-        let share = Double(month - low.month) / Double(high.month - low.month)
-        let minutes = (Double(low.minutes) + share * Double(high.minutes - low.minutes)).rounded()
-        return minutes * 60
+        let row = SleepUsualTable.row(month: min(correctedAgeMonths, SleepUsualTable.lastMonth))!
+        return TimeInterval(row.shortestWindow * 60)
     }
 }
 

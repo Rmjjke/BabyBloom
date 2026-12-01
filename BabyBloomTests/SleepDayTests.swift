@@ -242,11 +242,11 @@ final class SleepDayTests: XCTestCase {
         XCTAssertEqual(split(pieces, rule: SleepJoinRule(minWakeWindow: 40 * 60, scheduleWakeMinutes: 420)).nights.first?.pieces.count, 1)
     }
 
-    func testTheProvisionalWindowsReadTheTablesShortestColumn() {
-        let windows = ProvisionalSleepWakeWindows()
+    func testTheWindowsReadTheTablesShortestColumn() {
+        let windows = TableSleepWakeWindows()
         XCTAssertEqual(windows.shortestWakeWindow(correctedAgeMonths: 4), 90 * 60)
         XCTAssertEqual(windows.shortestWakeWindow(correctedAgeMonths: 0), 40 * 60)
-        XCTAssertEqual(windows.shortestWakeWindow(correctedAgeMonths: 5), 98 * 60, "between 1:30 and 1:45, rounded")
+        XCTAssertEqual(windows.shortestWakeWindow(correctedAgeMonths: 5), 100 * 60, "between 1:30 and 1:45, halves up to 5 min")
         XCTAssertEqual(windows.shortestWakeWindow(correctedAgeMonths: 37), 285 * 60, "the last row beyond 36")
         let schedule = SleepSchedule.resolve(wakeMinutes: 450, bedtimeMinutes: nil, napCountManual: nil,
                                              hintsOn: nil, correctedAgeMonths: 4)
