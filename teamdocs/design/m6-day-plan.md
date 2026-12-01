@@ -798,3 +798,81 @@ It is a section of its own between the times and "Naps", present only when the t
 
 - **No working text yet:** the limits footer, "Not saved until it fits.", "Change the wake time too.", "Set by you", both nap notes, "Preview" and its footer, the balance switch's line, the "Earlier…" times row with its list title and footer, the empty Hidden hints text, and that list's footer with hints off.
 - **Possible words, not final:** "Sleep Schedule", "Wake time", "Bedtime", "Naps", "No naps", "Auto", "Back to Auto", "Plan hints" with its line and footer, "Hidden hints", "Turn Back On", the eight names of hints, and the buttons' VoiceOver labels. "Day balance" also needs final words, the same as § 12.6's header.
+
+## 14. Sleep reminders screen
+
+Settings → Notifications → "Sleep Reminders", the first row of that section. It is a navigation row with `moon.zzz.fill`, present only when there is a baby and the new features are on. The row that opens the system's notification page stays just below it and keeps its action; with the new features on, its name says where it leads. Nothing here is locked.
+
+### 14.1 Order
+
+```
+┌────────────────────────────────┐   Notifications refused,
+│ ‹        Sleep Reminders       │   at the top:
+│ (notifications off, if so)     │  ┌────────────────────────────┐
+│ ┌────────────────────────────┐ │  │ Notifications are off      │
+│ │ Before a nap          (on) │ │  │ Turn them on in iOS        │
+│ │ How long before   20 min ⌄ │ │  │ Settings to get reminders. │
+│ │ Before bedtime        (on) │ │  │ The day plan works         │
+│ │ How long before   20 min ⌄ │ │  │ without them.              │
+│ │ Before a nap's             │ │  │ Open Settings ›            │
+│ │ planned end          (off) │ │  └────────────────────────────┘
+│ └────────────────────────────┘ │
+│ (how far ahead they are set)   │
+│ Your reminders                 │
+│ ┌────────────────────────────┐ │
+│ │ Bath time             (on) │ │
+│ │ 6:30 PM                    │ │
+│ │ ⊕ Add Reminder             │ │
+│ └────────────────────────────┘ │
+│ (up to five)                   │
+└────────────────────────────────┘
+```
+
+It is the same `List`, heading, row heights and footers as § 13.1. Every change except in the editor applies at once, and the pending reminders are rebuilt. These settings belong to the device, not the baby.
+
+### 14.2 Plan reminders
+
+| row | default | lead time | choices |
+|---|---|---|---|
+| "Before a nap" | **on** | **20 min** | 5, 10, 15, 20, 30, 45, 60 |
+| "Before bedtime" | **on** | **20 min** | 5, 10, 15, 20, 30, 45, 60 |
+| "Before a nap's planned end" | **off** | **5 min** | 5, 10, 15 |
+
+- **Switch:** `SettingsSwitchRow` without a second line, since the name says when the reminder comes. If the component needs an icon: `moon.zzz.fill`, `bed.double.fill`, `alarm.fill`.
+- **"How long before"** sits under its switch, only while that switch is on. It is a system menu picker: label in field type, BBTextPrimary; value in value type, BBPrimary, with `chevron.up.chevron.down`. The value goes under the label when they do not fit side by side, and always at accessibility sizes. VoiceOver reads the reminder's name with it, because the label alone is the same for all three. Turning a switch off keeps its lead time.
+- **The last row's choices stop at 15 min**, because a longer lead could come before a short nap has begun. A saved lead time outside a list is shown as it is.
+- **Nothing here says to wake the baby.** The row names a time in the plan, and the reminder does the same.
+- **Footer:** plan reminders are set for today and tomorrow, and opening the app sets the next ones. When the plan has no naps (the count is 0, or the age is past the table's range), it adds that only the bedtime reminder comes.† The two nap rows stay, so a choice is not lost if naps come back.
+- **The softer texts** at the weak-evidence ages are in the reminders themselves. This screen's words are the same at every age.
+
+### 14.3 Your reminders
+
+- **Row:** the text (field type, BBTextPrimary, wraps in full), xs 4 above its exact time (text, BBTextSecondary). They are one button that opens the editor. The reminder's own switch is trailing, or under them when words don't fit beside it and always at accessibility sizes; it is a separate target. Rows go by time of day. Each reminder repeats every day.
+- **None:** only "Add Reminder". **One to four:** the rows, then "Add Reminder" (`plus.circle.fill`, action type, BBPrimary, min 44). **Five:** the button is gone, so a sixth cannot be added and no dead button is left. The footer "You can add up to five." shows in all three cases and explains why it is missing.
+- **Editor:** a sheet like the baby profile's: `NavigationStack`, Cancel and Save in the bar, and the pinned Save button. "Text" comes first: a visible label over a field that grows, with the placeholder from the texts below. "Time" is second, a compact picker. The time starts at the next full hour, and the switch of a new reminder is on. Save is disabled until the text has a character that is not a space.
+- **Delete** is a named button at the end of the editor, only for a saved reminder: "Delete Reminder"† (`role: .destructive`, min 44). It asks first, as deleting a medication does, then closes the editor and removes the pending reminder. The row has no swipe.
+
+### 14.4 When iOS does not allow notifications
+
+| state | at the top | switches |
+|---|---|---|
+| allowed | nothing | as saved |
+| not asked yet | a notice: "Notifications aren't allowed yet. Reminders won't come until you allow them."† and "Allow Notifications"† | as saved, and usable. Turning one on also asks, through the app's one request |
+| refused | "Notifications are off", the body in the wireframe, and one button, "Open Settings" | all shown off and disabled, the parent's own included, as the medication reminder's switch is. Lead times are hidden. The saved choices are kept and come back once notifications are allowed |
+
+- **Until the state has been read**, there is no notice and the switches show their saved values. Otherwise "not asked yet" would flash on every opening. The state is read on opening and each time the app becomes active, so the screen is right after a visit to Settings.
+- **Notice:** the first section of the list, with no close. The title, where there is one, is title type with `BBSteppedText`; the body is text type, BBTextPrimary, sm 8 below. The action is action type in BBPrimary, at least 44 × 44, leading, sm 8 below. "Open Settings" has the `chevron.right` of the medication reminder's button. There is no red and no icon: the choice is the parent's.
+- **Adding, editing and deleting the parent's own reminders still work** in every state, because the notice already says they will not come yet.
+- **The plan, the card on Home and the hints do not change** in any of these states.
+
+### 14.5 AX2, motion, VoiceOver, identifiers
+
+- **AX2 on a 320 pt phone:** names, the parent's text, labels and buttons wrap in full. Nothing is cut or scaled. The widths here are not measured.
+- **Motion:** a lead-time row and the notice come and go with `easeInOut(0.25)`, or with no animation under Reduce Motion.
+- **VoiceOver:** a parent's reminder is two elements: its text and time as a button, and a switch with the same text as its label. Deleting moves focus to the next row, or to "Add Reminder". After the request is answered, focus goes to the notice if notifications are refused, otherwise to the first switch.
+- **Identifiers:** `settings.sleep_reminders`; `sleepreminders.before_nap`, `.before_bedtime`, `.before_wake`, each with `.lead`; `sleepreminders.own.<index>` with `.switch`; `sleepreminders.add`, `sleepreminders.allow`, `sleepreminders.open_settings`; `sleepreminders.edit.text`, `.time`, `.save`, `.delete`.
+
+### 14.6 Texts
+
+- **No working text yet:** the notice and button for "not asked yet", the footer's line for a plan with no naps, "Delete Reminder" with its question, the editor's titles for a new and a saved reminder, and VoiceOver's label for a lead time.
+- **Possible words, not final:** the screen's name, the three rows, "How long before", the footer on how far ahead reminders are set, "Your reminders", "Add Reminder", "Text" with its placeholder, "You can add up to five.", "Notifications are off" with its body, and the new name of the system settings row. "Time" and "Open Settings" already exist.
