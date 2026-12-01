@@ -14,6 +14,59 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — The day's edges: yesterday shortens the evening, the night feeds the naps, early bedtime is an evening rule
+
+**"Too little" is measured against the low end of the age's range, not the
+usual value.** A day or a night just under the usual is an ordinary day; the
+texts say "less than usual at this age", and only a day below the range is
+one a parent should be told about. Measuring against the usual value would
+fire the carry-over and the extra day sleep on most days.
+
+**Yesterday's missed day sleep moves only the latest bedtime.** The early
+limit stays 60 minutes before the schedule's bedtime and not before 17:00,
+so the carry-over and the four early-bedtime rules together never go past
+the limit the re-plan already keeps. Starting the limit from the shortened
+bedtime would let two rules stack to 90 minutes early. The carry-over
+starts at 4 months, where a day's sleep is regular enough to carry.
+
+**A short night adds to the day's sleep target before the re-plan.** The
+windows give way, not the sleep: adding the minutes after the windows were
+fixed would let the fit cut them again, which is the failure this order
+prevents.
+
+**Early bedtime is an evening rule.** It runs when no real nap is left to
+plan or the last one is overdue. Earlier in the day a long window is the
+re-plan's (an even shift, a bridge nap); ending the day after one long
+morning window would throw away the afternoon.
+
+**An overdue last nap is kept while a short nap and the shortest window
+still fit before the latest bedtime.** Testing against the early bedtime
+instead would drop a nap that still fits and leave a window far over the
+cap; once it no longer fits, the early bedtime wins and is applied.
+
+**An early bedtime that would leave a window over the cap is offered, not
+applied.** At the 60-minute limit the evening can still be longer than the
+cap, and after a short nap the window before a bridge stays short, so a
+bridge may no longer fit. The plan as it stands (its bridges inside the
+cap) then holds and the early bedtime is only offered; a long evening with
+no nap is worse than a bridge the parent can skip. Once only bridges are
+left, the early re-plan runs whatever the time, so a bridge of the plan
+before it passing its start never brings the later bedtime back.
+
+**The engine does not guess a first day or an empty record.** An empty
+morning looks the same whether nothing was logged yet or there is nothing
+to log; the caller knows the record, so it names the history. An abandoned
+day shows the morning plan as planned; its naps stay in the record.
+
+**The new-age message names the highest age crossed and compares with the
+plan at the last message's month.** Several ages crossed at once (a phone
+away for months) give one message. Its month lives on the phone, like the
+dismissed hints: a second phone shows the message once on its own, which
+costs less than a store field shared by two parents. It moves only when
+the message was shown, so a message never seen is never skipped.
+
+---
+
 ## 2026-12-01 — An afternoon piece typed night reads as a nap
 
 A finished sleep typed night that began from noon on and ended before 17:00

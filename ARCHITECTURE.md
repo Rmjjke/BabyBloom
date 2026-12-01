@@ -198,6 +198,44 @@ sleep. The numbers that do not change with the age sit in `SleepDayRules`;
 every age-dependent length is read from the row. `SleepDayPlanTests` sweeps
 every month and fitting schedule against these lines.
 
+**The day's edges are facts too.** `SleepDayFacts` also carries yesterday
+(its day sleep and whether it was a full day), last night's sleep and the
+record's history (`.days`, `.firstDay`, `.noRecord`, named by the caller);
+each defaults to what leaves the plan above unchanged. From 4 months, a
+full day yesterday whose day sleep fell more than 60 minutes under the
+row's low end moves the day's latest bedtime earlier by a quarter of the
+gap (at most 30 minutes, never before 17:00; `carryOverMinutes`), while the
+early limit stays 60 minutes before the schedule's bedtime. A night more
+than 30 minutes under the row's low end adds 40 % of the gap to the day's
+sleep target (at most 20 minutes, never past the day range's top;
+`addedDaySleepMinutes`) before the morning re-plan, so the windows give
+way and the sleep stays. In the evening (no real nap left to plan, or the
+next nap overdue and the last one), with no nap running and no "Put down
+now", four rules may end the day early, the first that holds naming the
+reason: the day's sleep done, three short naps, little day sleep, or, from
+4 months, a long window, each comparing the time from the last real
+sleep's end to the latest bedtime with the cap plus a margin. The early
+bedtime is that end plus the cap (the shortest window after a short last
+nap), held between the limits. With only bridge naps left the day is
+re-planned to end there (a bridge still added where one fits) and it is
+applied, unless that leaves a window over the cap the plan before it did
+not have: then that plan stands and the early bedtime is only offered. An
+overdue last nap is kept while a short nap and the shortest window still
+fit before the latest bedtime, the early bedtime only offered, and then
+dropped for it. `earlyBedtime` is set only when it changes the plan. A first
+day takes the usual window from the last sleep; no record, and an
+abandoned day (a logged wake, fewer than half the naps logged, more than
+the cap plus 60 minutes since the last sleep), show the plain plan from
+the schedule. `nextSleep` is the first nap left or the night, nil while a
+nap runs. `SleepPlanRounding` rounds what a screen shows of the plan (5
+minutes, "soon" under 5); a logged time never goes through it.
+`SleepNewAge.step` compares the base plan at the month of the last
+new-age message with today's once an age of 3, 4, 6, 12, 18 or 24 months
+has been crossed (the highest, when several), with the fitting bedtime
+when today's row does not fit the schedule. That month is kept per baby in
+`SleepPlanDeviceSettings`: set at the first plan, moved only when the
+message was shown. `SleepDayEdgesTests` sweeps the limits over every month.
+
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
 its history.
