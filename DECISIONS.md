@@ -14,6 +14,36 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — Sleep reminders are one pass from the store, on calendar triggers, inside a fixed budget
+
+**One pass rebuilds them all, run by the store's saves.** Every surface that
+changes the plan (a sleep logged, stopped from the Live Activity, edited or
+deleted, a schedule changed, a new day) would otherwise need its own call,
+and the one it forgets leaves a stale chain — a bedtime reminder missing
+after an edit was the defect that started this. Listening to
+`ModelContext.didSave`, the remote change and the significant time change
+covers them all without a call site, the way the medication sync already
+does; serializing passes makes the last one, read from the freshest store,
+the one that lands.
+
+**Planned moments use calendar triggers, "still sleeping?" a time
+interval.** A plan reminder names a clock time ("≈ 14:30"); a time interval
+would drift from it across a time-zone or daylight change. "Still sleeping?"
+counts elapsed time from the sleep's start, so it stays an interval.
+
+**The budget gives medication first claim.** iOS keeps 64 pending requests.
+A missed dose matters more than a missed nap reminder, so the sleep room is
+what is left after the fixed ids and the larger of pending and wanted
+medication reminders (a medication pass may not have run yet). What drops
+first is what is least sure and furthest away: tomorrow's chain (rebuilt
+anyway at midnight), then the pre-wake, then today's naps from the
+furthest. Today's bedtime, the parent's own reminders and "still sleeping?"
+are never dropped: the parent asked for them or a sleep is running.
+
+**The wake-window notification is replaced, not kept beside the plan.** With
+the plan on, the reminders before each nap say the same thing at the planned
+time; two notifications for one moment from two rules would disagree.
+
 ## 2026-12-01 — The card's state is a check order over pure readings; only hints obey the switch
 
 **The states are checked in a fixed order, the first that holds wins.** Each

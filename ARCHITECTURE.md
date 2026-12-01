@@ -1967,6 +1967,42 @@ except on an ended course and while iOS has notifications off. With no
 `willPresent` in the app's notification delegate, a reminder that comes while
 the app is open is not shown; the medication's screen states the same fact.
 
+**Sleep reminders are rebuilt from the day plan.** With the day plan on,
+`SleepReminderPlan` (pure, `Core/SleepPlan`, compiled into the widget too)
+turns today's plan, tomorrow's base plan, the usual-sleep table and this
+device's `SleepPlanDeviceSettings` into the requests that should be pending:
+before each nap still planned and before bedtime, today and tomorrow
+(`bb.sleep.plan.today.*`, `bb.sleep.plan.tomorrow.*`); while a day sleep
+runs, only the one before its planned end (`bb.sleep.plan.wake`, its switch
+off by default); "still sleeping?" (`bb.sleep.active`, the table's day or
+night reminder length from the sleep's start — a night's from its first
+piece, a top-up past that moment waits the day length — at night never
+before the schedule's wake + 30 min); and the parent's own reminders
+(`bb.sleep.own.<uuid>`, a calendar trigger repeating daily). A planned
+moment is a calendar trigger with date and time, so a time-zone or
+daylight change keeps the clock time the title names; "still sleeping?" is
+a time interval. `SleepReminderSync` (`Services`) works like the medication
+sync: a pass after every local store save, every remote change (debounced
+0.5 s), a significant time change (midnight turns tomorrow's chain into
+today's), a language change, a permission grant, every foregrounding and
+backgrounding (the last and a save made in the background, such as a stop
+from the Live Activity, hold a background task; `StopTimerIntent` also
+starts a pass itself and awaits it, since a background launch may not
+deliver the save to the observer); passes are serialized. During a night
+waking, before the morning edge, today's chain follows the schedule like
+tomorrow's: the day plan would read the waking as the morning.
+A pass removes every pending sleep-plan id it no longer wants and the
+1.4.0 `bb.sleep.wake_window`, which the plan replaces, and adds each wanted
+one again. Its room is 64 less `NotificationManager.reservedIdentifiers`
+(its fixed ids other than the two sleep ones) less the larger of the
+pending and the wanted medication reminders, so a sleep reminder never
+takes a medication's place; `SleepReminderPlan.fit` drops tomorrow's from
+the furthest, then the pre-wake, then today's naps from the furthest, and
+never today's bedtime, the own ones or "still sleeping?". With the plan off
+a pass only removes its own ids except `bb.sleep.active`, and
+`NotificationManager` posts the 1.4.0 wake-window and "still sleeping?"
+requests; with it on, the manager's sleep calls post nothing.
+
 **The notification delegate answers only the tap.** `NotificationLaunch`
 (`Services/Notifications/`) is the `UNUserNotificationCenter` delegate,
 installed in `BabyBloomApp.init` (a cold launch's tap reaches only a delegate

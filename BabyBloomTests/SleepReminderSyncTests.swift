@@ -1,0 +1,342 @@
+import SwiftData
+import UIKit
+import UserNotifications
+import XCTest
+@testable import BabyBloom
+
+/// The notification centre holds exactly the sleep reminders the plan wants
+/// after every pass, whatever started it, and leaves every other kind alone.
+@MainActor
+final class SleepReminderSyncTests: XCTestCase {
+
+    /// Holds requests as the system centre would: an add under a pending id
+    /// replaces it.
+    private final class FakeCenter: NotificationCenterSeam, @unchecked Sendable {
+        private let lock = NSLock()
+        private var store: [String: UNNotificationRequest] = [:]
+
+        var requests: [String: UNNotificationRequest] { lock.withLock { store } }
+        var ids: Set<String> { Set(requests.keys) }
+
+        func pending() async -> [UNNotificationRequest] { lock.withLock { Array(store.values) } }
+
+        func add(_ request: UNNotificationRequest, then: (@Sendable () -> Void)?) {
+            lock.withLock { store[request.identifier] = request }
+            then?()
+        }
+
+        func remove(_ identifiers: [String]) {
+            lock.withLock { identifiers.forEach { store[$0] = nil } }
+        }
+
+        func seed(_ identifiers: [String]) {
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3600, repeats: false)
+            lock.withLock {
+                for id in identifiers {
+                    store[id] = UNNotificationRequest(identifier: id, content: UNMutableNotificationContent(),
+                                                      trigger: trigger)
+                }
+            }
+        }
+    }
+
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+    /// Today on the real clock, so the baby's age reads the same from the
+    /// model and from the plan.
+    private static let today = calendar.startOfDay(for: Date())
+
+    private var center: FakeCenter!
+    private var container: ModelContainer!
+    private var context: ModelContext!
+    private var baby: Baby!
+    private var suite: UserDefaults!
+    private var suiteName = ""
+    private var settings: SleepPlanDeviceSettings!
+    private var dayPlanOn = true
+
+    override func setUp() async throws {
+        try await super.setUp()
+        center = FakeCenter()
+        container = try ModelContainer(
+            for: AppSchema.schema,
+            configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true,
+                                                cloudKitDatabase: .none)])
+        context = ModelContext(container)
+        suiteName = "SleepReminderSyncTests.\(UUID().uuidString)"
+        suite = UserDefaults(suiteName: suiteName)
+        settings = SleepPlanDeviceSettings(defaults: suite)
+        dayPlanOn = true
+
+        // About six and a half months old, on a 07:00 to 20:15 schedule.
+        baby = Baby(name: "Mia", birthDate: moment(-200, 0), gender: .female, feedingType: .breast)
+        baby.sleepWakeMinutes = 420
+        baby.sleepBedtimeMinutes = 1215
+        context.insert(baby)
+        for day in -4 ... -1 {
+            log(.night, from: moment(day - 1, 1215), to: moment(day, 420))
+            log(.nap, from: moment(day, 570), to: moment(day, 645))
+            log(.nap, from: moment(day, 780), to: moment(day, 870))
+            log(.nap, from: moment(day, 1005), to: moment(day, 1035))
+        }
+        log(.night, from: moment(-1, 1215), to: moment(0, 420))
+        try context.save()
+    }
+
+    override func tearDown() async throws {
+        suite.removePersistentDomain(forName: suiteName)
+        try await super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    private func moment(_ day: Int, _ minutes: Int) -> Date {
+        Self.calendar.date(byAdding: .minute, value: day * 1440 + minutes, to: Self.today)!
+    }
+
+    @discardableResult
+    private func log(_ type: SleepEntry.SleepType, from start: Date, to end: Date?) -> SleepEntry {
+        let entry = SleepEntry(startTime: start, type: type)
+        entry.endTime = end
+        entry.baby = baby
+        context.insert(entry)
+        return entry
+    }
+
+    private func makeSync() -> SleepReminderSync {
+        let context = self.context!
+        return SleepReminderSync(center: center, context: { context }, settings: settings,
+                                 medicationDefaults: suite, dayPlanOn: { [unowned self] in dayPlanOn },
+                                 calendar: { Self.calendar })
+    }
+
+    private func sleepIDs() -> Set<String> {
+        center.ids.filter(SleepReminderPlan.owns)
+    }
+
+    /// One pass at `minute` of today, then the centre's sleep ids against
+    /// what the plan wants at that moment.
+    private func assertPendingIsThePlan(_ sync: SleepReminderSync, at minute: Int,
+                                        file: StaticString = #filePath, line: UInt = #line) async {
+        let now = moment(0, minute)
+        await sync.rebuild(now: now).value
+        let wanted = Set(SleepReminderPlan.fit(sync.wanted(now: now), room: await sync.room(now: now)).map(\.id))
+        XCTAssertFalse(wanted.isEmpty, file: file, line: line)
+        XCTAssertEqual(sleepIDs(), wanted, file: file, line: line)
+    }
+
+    // MARK: Triggers
+
+    func testAPassLeavesExactlyThePlansRemindersWithTheBedtimeAmongThem() async {
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.today.bedtime"))
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.tomorrow.bedtime"))
+    }
+
+    func testLoggingASleepCancelsTheChainAndStoppingItRebuildsIt() async throws {
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+
+        let running = log(.nap, from: moment(0, 570), to: nil)
+        try context.save()
+        await assertPendingIsThePlan(sync, at: 600)
+        XCTAssertEqual(sleepIDs(), ["bb.sleep.active"], "with the wake switch off, no plan reminder runs a nap")
+
+        running.endTime = moment(0, 640)
+        try context.save()
+        await assertPendingIsThePlan(sync, at: 641)
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.today.bedtime"))
+        XCTAssertFalse(center.ids.contains("bb.sleep.active"))
+    }
+
+    func testThePreWakeIsSetForARunningNapAndGoesWhenItStopsOrIsDeleted() async throws {
+        settings.setReminder(.beforeWake, .init(isOn: true, leadMinutes: 5))
+        let sync = makeSync()
+
+        let stopped = log(.nap, from: moment(0, 570), to: nil)
+        try context.save()
+        await assertPendingIsThePlan(sync, at: 600)
+        XCTAssertEqual(sleepIDs().filter { $0.hasPrefix(SleepReminderPlan.planPrefix) }, ["bb.sleep.plan.wake"])
+        stopped.endTime = moment(0, 640)
+        try context.save()
+        await assertPendingIsThePlan(sync, at: 641)
+        XCTAssertFalse(center.ids.contains("bb.sleep.plan.wake"))
+
+        let deleted = log(.nap, from: moment(0, 780), to: nil)
+        try context.save()
+        await assertPendingIsThePlan(sync, at: 800)
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.wake"))
+        context.delete(deleted)
+        try context.save()
+        await assertPendingIsThePlan(sync, at: 801)
+        XCTAssertFalse(center.ids.contains("bb.sleep.plan.wake"))
+        XCTAssertFalse(center.ids.contains("bb.sleep.active"))
+    }
+
+    func testAScheduleChangeMovesTheBedtimeReminder() async throws {
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        let before = try XCTUnwrap(center.requests["bb.sleep.plan.tomorrow.bedtime"]?.trigger
+            as? UNCalendarNotificationTrigger)
+        XCTAssertEqual(before.dateComponents.hour, 19)
+        XCTAssertEqual(before.dateComponents.minute, 55)
+
+        baby.sleepBedtimeMinutes = 1170
+        try context.save()
+        await assertPendingIsThePlan(sync, at: 481)
+        let after = try XCTUnwrap(center.requests["bb.sleep.plan.tomorrow.bedtime"]?.trigger
+            as? UNCalendarNotificationTrigger)
+        XCTAssertEqual(after.dateComponents.hour, 19)
+        XCTAssertEqual(after.dateComponents.minute, 10)
+    }
+
+    func testTheNextDayTurnsTomorrowsChainIntoTodays() async {
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        // A time change at midnight: the same store, a new day.
+        await assertPendingIsThePlan(sync, at: 1440 + 30)
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.today.bedtime"))
+    }
+
+    func testASwitchChangedOnThisPhoneIsTakenOnTheNextPass() async {
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        settings.setReminder(.beforeNap, .init(isOn: false, leadMinutes: 20))
+        let own = SleepPlanDeviceSettings.OwnReminder(text: "Vitamin D", minutes: 600)
+        settings.setOwnReminders([own])
+        await assertPendingIsThePlan(sync, at: 480)
+        XCTAssertFalse(sleepIDs().contains { $0.contains(".nap.") })
+        XCTAssertTrue(center.ids.contains("bb.sleep.own.\(own.id.uuidString)"))
+    }
+
+    func testARepeatedPassChangesNothing() async {
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        let first = center.ids
+        await assertPendingIsThePlan(sync, at: 480)
+        XCTAssertEqual(center.ids, first)
+    }
+
+    /// The wiring every surface rests on: a save starts a pass with no call
+    /// from the surface that saved, and the time-change notice starts one too.
+    func testASaveAndATimeChangeEachStartAPass() async throws {
+        let sync = makeSync()
+        sync.start()
+        try await waitForPasses(sync, atLeast: 1)
+        let afterStart = sync.passes
+
+        log(.nap, from: AppClock.now.addingTimeInterval(-600), to: nil)
+        try context.save()
+        try await waitForPasses(sync, atLeast: afterStart + 1)
+        XCTAssertTrue(center.ids.contains("bb.sleep.active"))
+
+        let afterSave = sync.passes
+        NotificationCenter.default.post(name: UIApplication.significantTimeChangeNotification, object: nil)
+        try await waitForPasses(sync, atLeast: afterSave + 1)
+    }
+
+    private func waitForPasses(_ sync: SleepReminderSync, atLeast count: Int) async throws {
+        for _ in 0 ..< 60 where sync.passes < count {
+            try await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertGreaterThanOrEqual(sync.passes, count)
+    }
+
+    // MARK: Budget and other kinds
+
+    func testWithFortyMedicationsPendingEveryMedicationAndTheBedtimeStay() async {
+        let medications = (0 ..< 40).map { _ in MedicationReminderPlan.identifierPrefix + UUID().uuidString }
+        center.seed(medications + NotificationManager.reservedIdentifiers)
+        settings.setOwnReminders((0 ..< 3).map { .init(text: "own \($0)", minutes: 600 + $0) })
+        let sync = makeSync()
+
+        await sync.rebuild(now: moment(0, 480)).value
+
+        XCTAssertLessThanOrEqual(center.ids.count, SleepReminderSync.pendingLimit)
+        XCTAssertTrue(center.ids.isSuperset(of: medications))
+        XCTAssertTrue(center.ids.isSuperset(of: NotificationManager.reservedIdentifiers))
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.today.bedtime"))
+        XCTAssertEqual(sleepIDs().filter { $0.hasPrefix(SleepReminderPlan.ownPrefix) }.count, 3)
+    }
+
+    func testWhenTheRoomIsShortTomorrowGoesFirstAndTodaysBedtimeStays() async {
+        // 50 medications: 4 places are left for sleep.
+        let medications = (0 ..< 50).map { _ in MedicationReminderPlan.identifierPrefix + UUID().uuidString }
+        center.seed(medications + NotificationManager.reservedIdentifiers)
+        let sync = makeSync()
+
+        await sync.rebuild(now: moment(0, 480)).value
+
+        XCTAssertEqual(center.ids.count, SleepReminderSync.pendingLimit)
+        XCTAssertTrue(center.ids.isSuperset(of: medications))
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.today.bedtime"))
+        XCTAssertFalse(sleepIDs().contains { $0.hasPrefix("bb.sleep.plan.tomorrow.") })
+    }
+
+    func testThePassReplacesTheOldWakeWindowAndLeavesOtherKindsAlone() async {
+        center.seed(["bb.sleep.wake_window", "bb.feeding.reminder", "bb.med.x", "bb.sleep.plan.today.nap.7"])
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        XCTAssertFalse(center.ids.contains("bb.sleep.wake_window"))
+        XCTAssertFalse(center.ids.contains("bb.sleep.plan.today.nap.7"), "a stale plan id goes")
+        XCTAssertTrue(center.ids.isSuperset(of: ["bb.feeding.reminder", "bb.med.x"]))
+    }
+
+    func testWithThePlanOffItsRequestsGoAndStillSleepingStaysTheManagers() async {
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        center.seed(["bb.sleep.active", "bb.sleep.wake_window"])
+
+        dayPlanOn = false
+        await sync.rebuild(now: moment(0, 480)).value
+
+        XCTAssertEqual(sleepIDs(), ["bb.sleep.active"])
+        XCTAssertTrue(center.ids.contains("bb.sleep.wake_window"), "1.4.0's own reminder is not the plan's")
+    }
+
+    // MARK: Requests
+
+    func testARequestCarriesTheWordsTheClockTimeAndTheInterruptionLevel() async throws {
+        log(.nap, from: moment(0, 570), to: nil)
+        try context.save()
+        let sync = makeSync()
+        await sync.rebuild(now: moment(0, 600)).value
+
+        let active = try XCTUnwrap(center.requests["bb.sleep.active"])
+        XCTAssertEqual(active.content.interruptionLevel, .timeSensitive)
+        XCTAssertEqual(active.content.title, "notification.sleep_active_title".l)
+        let interval = try XCTUnwrap(active.trigger as? UNTimeIntervalNotificationTrigger)
+        let fire = try XCTUnwrap(sync.wanted(now: moment(0, 600)).first { $0.id == "bb.sleep.active" }?.fireDate)
+        XCTAssertEqual(interval.timeInterval, fire.timeIntervalSince(moment(0, 600)), accuracy: 1)
+
+        for entry in try context.fetch(FetchDescriptor<SleepEntry>()) where entry.endTime == nil {
+            entry.endTime = moment(0, 640)
+        }
+        try context.save()
+        await sync.rebuild(now: moment(0, 641)).value
+        let bedtime = try XCTUnwrap(center.requests["bb.sleep.plan.today.bedtime"])
+        XCTAssertEqual(bedtime.content.interruptionLevel, .active)
+        let calendar = try XCTUnwrap(bedtime.trigger as? UNCalendarNotificationTrigger)
+        XCTAssertFalse(calendar.repeats)
+        XCTAssertNotNil(calendar.dateComponents.day, "a one-shot clock time names its day")
+    }
+
+    func testAnOwnReminderRepeatsDailyInTheParentsWords() async throws {
+        let own = SleepPlanDeviceSettings.OwnReminder(text: "Vitamin D", minutes: 610)
+        settings.setOwnReminders([own])
+        let sync = makeSync()
+        await sync.rebuild(now: moment(0, 480)).value
+
+        let request = try XCTUnwrap(center.requests["bb.sleep.own.\(own.id.uuidString)"])
+        XCTAssertEqual(request.content.title, "Vitamin D")
+        let trigger = try XCTUnwrap(request.trigger as? UNCalendarNotificationTrigger)
+        XCTAssertTrue(trigger.repeats)
+        XCTAssertEqual(trigger.dateComponents.hour, 10)
+        XCTAssertEqual(trigger.dateComponents.minute, 10)
+        XCTAssertNil(trigger.dateComponents.day)
+    }
+}

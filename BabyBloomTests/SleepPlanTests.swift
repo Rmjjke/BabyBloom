@@ -262,14 +262,9 @@ final class SleepPlanTests: XCTestCase {
         XCTAssertEqual(defaults.schedule(correctedAgeMonths: 40), defaults.schedule(correctedAgeMonths: 36))
         XCTAssertEqual(TableSleepWakeWindows().shortestWakeWindow(correctedAgeMonths: 40), 285 * 60)
 
-        let manager = NotificationManager.shared
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 6, dayPlanOn: true), 150 * 60)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 0, dayPlanOn: true), 65 * 60)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 24, dayPlanOn: true), 330 * 60)
-        XCTAssertNil(manager.wakeWindow(ageMonths: 37, dayPlanOn: true))
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 6, dayPlanOn: false), 2.5 * 3600, "1.4.0's band")
-        // The call the sleep-ended path makes reads the switch itself.
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 6), manager.wakeWindow(ageMonths: 6, dayPlanOn: DayPlanFlag.isOn))
+        // The wake-window notification keeps 1.4.0's bands: with the plan on,
+        // the plan's reminders replace it instead of the table's window.
+        XCTAssertEqual(NotificationManager.shared.wakeWindow(ageMonths: 6), 2.5 * 3600, "1.4.0's band")
     }
 
     func testTheRowFollowsTheCorrectedAge() throws {

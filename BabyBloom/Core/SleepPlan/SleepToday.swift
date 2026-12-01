@@ -27,6 +27,9 @@ struct SleepToday: Equatable, Sendable {
     let nowMinutes: Int
     let facts: SleepDayFacts
     let running: Running?
+    /// The start of the night a running night piece belongs to: its first
+    /// piece's, so a piece resumed after a waking counts the whole night.
+    let runningNightStartMinutes: Int?
     /// Today's morning edge: a waking before it stays inside the night.
     let edgeMinutes: Int
 
@@ -106,11 +109,13 @@ struct SleepToday: Equatable, Sendable {
             history: history)
 
         var running: Running?
+        var runningNightStart: Int?
         if let piece = held.first(where: \.isRunning) {
             if let night = nights.first(where: { $0.pieces.contains { $0.id == piece.id } }) {
                 let nightEdge = SleepDays.clockTime(edge, on: night.date, calendar: calendar)
                 let topUp = night.pieces.first?.id != piece.id && piece.start >= nightEdge
                 running = .night(startMinutes: minutes(piece.start), topUp: topUp)
+                runningNightStart = minutes(night.start)
             } else {
                 running = .nap(startMinutes: minutes(piece.start))
             }
@@ -129,7 +134,8 @@ struct SleepToday: Equatable, Sendable {
         } ?? false
         let edgeDate = SleepDays.clockTime(edge, on: today, calendar: calendar)
 
-        return SleepToday(day: today, nowMinutes: minutes(now), facts: facts, running: running, edgeMinutes: edge,
+        return SleepToday(day: today, nowMinutes: minutes(now), facts: facts, running: running,
+                          runningNightStartMinutes: runningNightStart, edgeMinutes: edge,
                           isNightWaking: isNightWaking, hasNightToday: !current.nights.isEmpty,
                           nightEndedLast: nightEndedLast, nightLoggedAsNap: loggedAsNap,
                           napCrossedIntoToday: !crossing.isEmpty,
