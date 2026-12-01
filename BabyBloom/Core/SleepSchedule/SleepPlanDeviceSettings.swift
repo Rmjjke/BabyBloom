@@ -2,9 +2,9 @@ import Foundation
 
 /// The sleep plan's settings that belong to this phone, not to the baby's
 /// record: the reminders' switches and lead times, the parent's own
-/// reminders, the "Earlier…" times and the hints they dismissed. Kept in the
-/// App Group defaults, out of the store, so a second parent's phone keeps its
-/// own once the store is shared.
+/// reminders, the "Earlier…" times, the day balance switch and the hints they
+/// dismissed. Kept in the App Group defaults, out of the store, so a second
+/// parent's phone keeps its own once the store is shared.
 struct SleepPlanDeviceSettings {
     /// The parent's own reminders stop at five: they share the 64 pending
     /// notifications iOS allows with the plan's and the medication reminders.
@@ -91,6 +91,15 @@ struct SleepPlanDeviceSettings {
         defaults.set(Self.earlierChoices.filter(minutes.contains), forKey: Self.earlierKey)
     }
 
+    // MARK: Day balance
+
+    /// The balance rows on the plan screen: off until the parent wants them.
+    var balanceOn: Bool { defaults.bool(forKey: Self.balanceKey) }
+
+    func setBalanceOn(_ isOn: Bool) {
+        defaults.set(isOn, forKey: Self.balanceKey)
+    }
+
     // MARK: Hint dismissals
 
     /// "Until tomorrow": the hint stays away for the rest of `day` (the sleep
@@ -156,6 +165,7 @@ struct SleepPlanDeviceSettings {
 
     private static let ownRemindersKey = keyPrefix + "ownReminders"
     private static let earlierKey = keyPrefix + "earlier.minutes"
+    private static let balanceKey = keyPrefix + "balance.on"
     private static let dismissedUntilKey = keyPrefix + "hints.dismissedUntil"
     private static let hiddenKey = keyPrefix + "hints.hidden"
 

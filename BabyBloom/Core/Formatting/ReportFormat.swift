@@ -50,9 +50,14 @@ enum ReportFormat {
     /// takes none from the sentence, so «начался 2 нояб.. Новые» never shows.
     /// One with no period of its own («Nov 2», «2 мая») keeps the sentence's.
     static func sentence(_ format: String, value: String) -> String {
-        let text = String(format: format, value)
-        guard value.hasSuffix(".") else { return text }
-        return text.replacingOccurrences(of: value + ".", with: value)
+        sentence(format, values: [value])
+    }
+
+    /// The same for a text with several values.
+    static func sentence(_ format: String, values: [String]) -> String {
+        let text = String(format: format, arguments: values)
+        return values.filter { $0.hasSuffix(".") }
+            .reduce(text) { $0.replacingOccurrences(of: $1 + ".", with: $1) }
     }
 
     /// «20 days», or «today» for a visit today: the period's length, one

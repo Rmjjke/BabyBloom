@@ -45,8 +45,7 @@ final class SleepReminderSyncTests: XCTestCase {
         calendar.timeZone = TimeZone(identifier: "UTC")!
         return calendar
     }()
-    /// Today on the real clock, so the baby's age reads the same from the
-    /// model and from the plan.
+    /// Today on the real clock: a pass that `start` sets off plans from it.
     private static let today = calendar.startOfDay(for: Date())
 
     private var center: FakeCenter!
@@ -192,6 +191,39 @@ final class SleepReminderSyncTests: XCTestCase {
             as? UNCalendarNotificationTrigger)
         XCTAssertEqual(after.dateComponents.hour, 19)
         XCTAssertEqual(after.dateComponents.minute, 10)
+    }
+
+    /// On the eve of a month's birthday tomorrow's plan takes the new age's
+    /// default times, and a stored 0 that is still Auto today is "No naps".
+    func testTomorrowsPlanTakesItsRowAndScheduleAtTomorrowsAge() throws {
+        let now = try XCTUnwrap(Self.calendar.date(from: DateComponents(year: 2024, month: 3, day: 14, hour: 10)))
+        func input(bornMonthsBefore months: Int, naps: Int?) throws -> SleepReminderPlan.Input {
+            let container = try ModelContainer(
+                for: AppSchema.schema,
+                configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true,
+                                                    cloudKitDatabase: .none)])
+            let context = ModelContext(container)
+            let tomorrow = try XCTUnwrap(Self.calendar.date(from: DateComponents(year: 2024, month: 3, day: 15, hour: 6)))
+            let birth = try XCTUnwrap(Self.calendar.date(byAdding: .month, value: -months, to: tomorrow))
+            let baby = Baby(name: "Mia", birthDate: birth, gender: .female, feedingType: .breast)
+            baby.sleepNapCountManual = naps
+            context.insert(baby)
+            try context.save()
+            return try XCTUnwrap(SleepReminderSync.input(in: context, settings: settings, now: now,
+                                                         calendar: Self.calendar))
+        }
+
+        let young = try input(bornMonthsBefore: 2, naps: nil)
+        XCTAssertEqual(young.row?.month, 1)
+        XCTAssertEqual(young.schedule.bedtimeMinutes, 1350)
+        XCTAssertEqual(young.tomorrow.bedtimeMinutes, 1305)
+        XCTAssertEqual(young.tomorrow, SleepBasePlan.make(row: SleepUsualTable.row(month: 2), wakeMinutes: 420,
+                                                          bedtimeMinutes: 1305, napCount: nil))
+
+        let older = try input(bornMonthsBefore: 12, naps: 0)
+        XCTAssertEqual(older.row?.month, 11)
+        XCTAssertNil(older.schedule.napCount)
+        XCTAssertTrue(older.tomorrow.isNightOnly)
     }
 
     func testTheNextDayTurnsTomorrowsChainIntoTodays() async {

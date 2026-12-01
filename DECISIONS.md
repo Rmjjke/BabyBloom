@@ -14,6 +14,42 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — A default time gives way to the one the parent sets, and the schedule's fix counts from it
+
+**A default does not limit the other picker.** Only a time the parent set
+does. If a default did, a valid pair could be picked in one order and not in
+the other: a 5:00 wake at birth needs the 22:30 default bedtime out of the
+way first. The cost: an early bedtime can move a default wake a long way,
+shown on the screen with no note.
+
+**The move is in the one resolver, and is never stored.** Every reader sees
+the same pair, and the time stays a default: it moves with the age, and goes
+back when the parent's own time leaves it room. Storing it would make it the
+parent's, and it would stop doing both.
+
+**The fix counts from the default, not from where it had moved.** The fix
+changes the bedtime only. With a later bedtime the default wake goes back, so
+a bedtime counted from the moved wake could give a day that still did not
+fit, and a second tap was often not enough either. The cost: the named
+bedtime can be more than two hours further than the difference in the rows
+above it. Storing the moved wake with the fix would keep the two the same, but
+would make a time the parent never chose theirs.
+
+**The fix is a choice; a picker put back is not.** The button names the time,
+so the bedtime it sets becomes the parent's even when it is the default. A
+held time put back where it would be without the hold is let go: holding it
+would turn a default into the parent's, which no longer moves with the age.
+
+**Times that do not fit are held, not saved or refused.** Both may have to
+change, and the first change alone can be the one that does not fit. Refusing
+it could leave a pair that fits out of reach. Saving it would put a plan that
+does not fit on Home and in the reminders.
+
+**A stored "No naps" under 12 months reads as Auto, and is kept.** That
+choice starts at 12 months, so a stored 0 at a younger age is left by a
+corrected birth date. The parent's number also has a top, two over the age's
+usual counts: without one the stepper never stops.
+
 ## 2026-12-01 — The sleep button pauses after a save, a start takes the type of its own time, and a changed start restarts the Live Activity
 
 **The block takes no second save for 0.6 s.** "Fell Asleep" becomes "Woke Up"

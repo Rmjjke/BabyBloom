@@ -449,7 +449,8 @@ final class SleepDayEdgesTests: XCTestCase {
     func testNewAgeAtEachFixedAge() throws {
         let schedule = schedule(420, 1215)
         for (reference, month) in [(2, 3), (3, 4), (4, 6), (6, 12), (12, 18), (18, 24)] {
-            let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: reference, currentMonth: month, schedule: schedule),
+            let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: reference, currentMonth: month,
+                                                      schedule: { _ in schedule }),
                                      "\(reference) → \(month)")
             XCTAssertEqual(step.month, month)
             XCTAssertTrue(step.changed, "\(reference) → \(month)")
@@ -457,21 +458,41 @@ final class SleepDayEdgesTests: XCTestCase {
             XCTAssertEqual(step.before.napCount, before.napCount)
             XCTAssertEqual(step.before.daySleepMinutes, SleepPlanRounding.rounded(before.daySleepMinutes))
         }
-        XCTAssertEqual(SleepNewAge.step(referenceMonth: 2, currentMonth: 7, schedule: schedule)?.month, 6,
+        XCTAssertEqual(SleepNewAge.step(referenceMonth: 2, currentMonth: 7, schedule: { _ in schedule })?.month, 6,
                        "several ages at once give one message, the highest")
-        XCTAssertNil(SleepNewAge.step(referenceMonth: 5, currentMonth: 5, schedule: schedule))
-        XCTAssertNil(SleepNewAge.step(referenceMonth: 4, currentMonth: 5, schedule: schedule))
-        XCTAssertNil(SleepNewAge.step(referenceMonth: nil, currentMonth: 12, schedule: schedule))
-        XCTAssertNil(SleepNewAge.step(referenceMonth: 24, currentMonth: 30, schedule: schedule))
+        XCTAssertNil(SleepNewAge.step(referenceMonth: 5, currentMonth: 5, schedule: { _ in schedule }))
+        XCTAssertNil(SleepNewAge.step(referenceMonth: 4, currentMonth: 5, schedule: { _ in schedule }))
+        XCTAssertNil(SleepNewAge.step(referenceMonth: nil, currentMonth: 12, schedule: { _ in schedule }))
+        XCTAssertNil(SleepNewAge.step(referenceMonth: 24, currentMonth: 30, schedule: { _ in schedule }))
     }
 
     func testNewAgeCompareWithThePreviousMessageAndSuggestABedtime() throws {
-        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 12, currentMonth: 18, schedule: schedule(420, 1350)))
+        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 12, currentMonth: 18, schedule: { _ in schedule(420, 1350) }))
         XCTAssertEqual(step.before, .init(napCount: 2, daySleepMinutes: 195, longestWindowMinutes: 305))
         XCTAssertEqual(step.now, .init(napCount: 1, daySleepMinutes: 165, longestWindowMinutes: 385))
         XCTAssertEqual(step.moveBedtimeTo, 1335, "22:30 is too late a bedtime at 18 months")
 
-        XCTAssertNil(SleepNewAge.step(referenceMonth: 12, currentMonth: 18, schedule: schedule(420, 1290))?.moveBedtimeTo)
+        XCTAssertNil(SleepNewAge.step(referenceMonth: 12, currentMonth: 18, schedule: { _ in schedule(420, 1290) })?.moveBedtimeTo)
+    }
+
+    /// Each plan takes the schedule of its own age: default times, and a
+    /// stored 0, which is Auto before 12 months.
+    func testNewAgeComparesTwoPlansEachAtItsOwnAge() throws {
+        func schedule(naps: Int?) -> (Int) -> SleepSchedule {
+            { .resolve(wakeMinutes: nil, bedtimeMinutes: nil, napCountManual: naps, hintsOn: nil,
+                       correctedAgeMonths: $0) }
+        }
+        let defaults = schedule(naps: nil)
+        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 2, currentMonth: 3, schedule: defaults))
+        let before = SleepBasePlan.make(row: try row(2), schedule: defaults(2))
+        XCTAssertEqual(step.before.daySleepMinutes, SleepPlanRounding.rounded(before.daySleepMinutes))
+        let mixed = SleepBasePlan.make(row: try row(2), schedule: defaults(3))
+        XCTAssertNotEqual(step.before.daySleepMinutes, SleepPlanRounding.rounded(mixed.daySleepMinutes))
+
+        let noNaps = try XCTUnwrap(SleepNewAge.step(referenceMonth: 6, currentMonth: 12, schedule: schedule(naps: 0)))
+        XCTAssertGreaterThan(noNaps.before.napCount, 0)
+        XCTAssertEqual(noNaps.now.napCount, 0)
+        XCTAssertTrue(noNaps.changed)
     }
 
     /// The first plan sets the reference; only a shown message moves it.
@@ -488,13 +509,13 @@ final class SleepDayEdgesTests: XCTestCase {
         XCTAssertEqual(settings.newAgeReference(babyID: baby), 2, "only the first plan sets it")
 
         let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: settings.newAgeReference(babyID: baby), currentMonth: 4,
-                                                  schedule: schedule(420, 1215)))
+                                                  schedule: { _ in schedule(420, 1215) }))
         XCTAssertEqual(step.month, 4)
         XCTAssertEqual(settings.newAgeReference(babyID: baby), 2, "working the step out stores nothing")
 
         settings.markNewAgeShown(babyID: baby, month: step.month)
         XCTAssertEqual(SleepPlanDeviceSettings(defaults: defaults).newAgeReference(babyID: baby), 4)
-        XCTAssertNil(SleepNewAge.step(referenceMonth: 4, currentMonth: 4, schedule: schedule(420, 1215)))
+        XCTAssertNil(SleepNewAge.step(referenceMonth: 4, currentMonth: 4, schedule: { _ in schedule(420, 1215) }))
         XCTAssertNil(settings.newAgeReference(babyID: other), "kept per baby")
     }
 

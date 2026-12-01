@@ -53,6 +53,52 @@ final class SleepScheduleModelTests: XCTestCase {
         XCTAssertTrue(half.bedtimeIsSet)
     }
 
+    /// Beside a set time the other default moves by the least that keeps the
+    /// pair inside the limits, and stays a default.
+    func testADefaultMovesToStayInsideTheLimits() {
+        func resolve(wake: Int?, bedtime: Int?, months: Int) -> SleepSchedule {
+            SleepSchedule.resolve(wakeMinutes: wake, bedtimeMinutes: bedtime, napCountManual: nil,
+                                  hintsOn: nil, correctedAgeMonths: months)
+        }
+        for months in [0, 1] {
+            let early = resolve(wake: 300, bedtime: nil, months: months)
+            XCTAssertEqual(early.bedtimeMinutes, 1320, "22:30 would leave a night of 6 h 30 min")
+            XCTAssertTrue(early.wakeIsSet)
+            XCTAssertFalse(early.bedtimeIsSet)
+        }
+        let late = resolve(wake: nil, bedtime: 1020, months: 36)
+        XCTAssertEqual(late.wakeMinutes, 420, "7:15 would leave a night of 14 h 15 min")
+        XCTAssertFalse(late.wakeIsSet)
+        XCTAssertTrue(late.bedtimeIsSet)
+
+        for months in 0...48 {
+            for wake in SleepScheduleLimits.wake {
+                let schedule = resolve(wake: wake, bedtime: nil, months: months)
+                XCTAssertTrue(SleepScheduleLimits.contains(wakeMinutes: wake, bedtimeMinutes: schedule.bedtimeMinutes),
+                              "\(months) months, wake \(wake)")
+            }
+            for bedtime in SleepScheduleLimits.earliestBedtime...SleepScheduleLimits.latestBedtime {
+                let schedule = resolve(wake: nil, bedtime: bedtime, months: months)
+                XCTAssertTrue(SleepScheduleLimits.contains(wakeMinutes: schedule.wakeMinutes, bedtimeMinutes: bedtime),
+                              "\(months) months, bedtime \(bedtime)")
+            }
+        }
+        // A pair the parent set stays, inside the limits or not.
+        let both = resolve(wake: 570, bedtime: 1110, months: 36)
+        XCTAssertEqual([both.wakeMinutes, both.bedtimeMinutes], [570, 1110])
+    }
+
+    func testAStoredZeroReadsAsAutoBeforeNoNapsIsOffered() {
+        func napCount(months: Int) -> Int? {
+            SleepSchedule.resolve(wakeMinutes: nil, bedtimeMinutes: nil, napCountManual: 0,
+                                  hintsOn: nil, correctedAgeMonths: months).napCount
+        }
+        XCTAssertNil(napCount(months: 0))
+        XCTAssertNil(napCount(months: 11))
+        XCTAssertEqual(napCount(months: 12), 0)
+        XCTAssertEqual(napCount(months: 48), 0)
+    }
+
     /// The default reads the corrected age: a baby born twelve weeks early at
     /// four months is about one month old for the plan.
     func testTheDefaultFollowsTheCorrectedAge() throws {
@@ -145,6 +191,12 @@ final class SleepScheduleModelTests: XCTestCase {
         XCTAssertTrue(settings.isDismissed("lateBedtime", on: tomorrow))
         settings.unhide("lateBedtime")
         XCTAssertFalse(settings.isDismissed("lateBedtime", on: tomorrow))
+
+        XCTAssertFalse(settings.balanceOn, "off until the parent turns it on")
+        settings.setBalanceOn(true)
+        XCTAssertTrue(SleepPlanDeviceSettings(defaults: defaults).balanceOn)
+        settings.setEarlierMinutes([])
+        XCTAssertEqual(SleepPlanDeviceSettings(defaults: defaults).earlierMinutes, [])
 
         // One prefix, so a reset finds every key.
         let keys = defaults.persistentDomain(forName: name)?.keys.map { $0 } ?? []

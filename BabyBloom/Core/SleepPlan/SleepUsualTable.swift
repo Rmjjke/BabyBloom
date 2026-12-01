@@ -232,8 +232,10 @@ struct SleepUsualRow: Equatable, Sendable {
     /// Built from the anchors around it, not typed in.
     let interpolated: Bool
 
+    static let firstMonthWithNoNaps = 12
+
     /// The parent may set "No naps" from 12 months.
-    var allowsNoNaps: Bool { month >= 12 }
+    var allowsNoNaps: Bool { month >= Self.firstMonthWithNoNaps }
 
     /// The day's sleep target: the usual day and the usual night, or the
     /// usual night alone with "No naps".

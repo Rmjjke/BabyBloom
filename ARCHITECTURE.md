@@ -64,15 +64,19 @@ creation, at launch, in `fatalError`; `AppSchemaTests` pins the rule.
 default": `Baby.sleepSchedule` calls `SleepSchedule.resolve`
 (`Core/SleepSchedule/`), which fills each unset field from the corrected age
 (the usual-sleep table's default wake and bedtime for the month, the
-36-month row past the table) and says which values the parent set. Readers
-take them from `resolve` only, through `SleepScheduleDefaultsSource`. A store
-written before the fields opens with them nil, with no migration step
+36-month row past the table) and says which values the parent set. Beside a
+time the parent set, the other time's default moves by the least that keeps
+the pair inside `SleepScheduleLimits`; it is still a default. A stored count
+of 0 at an age without "No naps" reads as Auto. Readers take them from
+`resolve` only, through `SleepScheduleDefaultsSource`. A store written before
+the fields opens with them nil, with no migration step
 (`SleepScheduleModelTests` writes such a store through Core Data and opens
 it). What belongs to a phone rather than to the baby (the plan reminders'
-switches and lead times, up to five own reminders, dismissed hints) is not
-in the store: `SleepPlanDeviceSettings` keeps it in the App Group defaults
-under the `bb.sleepPlan.` prefix, so a store shared between two parents
-never carries one phone's reminders to the other.
+switches and lead times, up to five own reminders, the "Earlier…" times, the
+day balance switch, dismissed hints) is not in the store:
+`SleepPlanDeviceSettings` keeps it in the App Group defaults under the
+`bb.sleepPlan.` prefix, so a store shared between two parents never carries
+one phone's reminders to the other.
 
 **A night is read, not stored.** `Core/SleepDay/` (compiled into the app and
 the widget) turns sleep records into sleep days, with the time from
@@ -162,7 +166,11 @@ nearest end of a fitting count's day range), the day the schedule has, the
 difference, the direction (the day too short or too long) and the bedtime
 that fixes it, rounded to 5 minutes toward fitting; that bedtime is nil
 when it is past 23:30 or leaves a night outside 7–14 h
-(`SleepScheduleLimits`; the fix keeps the parent's wake). `SleepBasePlan.Slot.interval(on:calendar:)` places a
+(`SleepScheduleLimits`; the fix keeps the parent's wake). Where the wake is
+the age's default, the fix counts from that default, not from where an early
+bedtime had moved it: the wake goes back once the bedtime is later, so a
+bedtime counted from the moved wake would not fit. So that bedtime can be
+further away than the difference. `SleepBasePlan.Slot.interval(on:calendar:)` places a
 slot on a calendar day by clock time, so a daylight-saving day keeps the
 plan's times. The night join (`TableSleepWakeWindows`) and the schedule
 defaults (`TableSleepScheduleDefaults`) read the same rows.
@@ -232,10 +240,11 @@ nap runs. `SleepPlanRounding` rounds what a screen shows of the plan (5
 minutes, "soon" under 5); a logged time never goes through it.
 `SleepNewAge.step` compares the base plan at the month of the last
 new-age message with today's once an age of 3, 4, 6, 12, 18 or 24 months
-has been crossed (the highest, when several), with the fitting bedtime
-when today's row does not fit the schedule. That month is kept per baby in
-`SleepPlanDeviceSettings`: set at the first plan, moved only when the
-message was shown. `SleepDayEdgesTests` sweeps the limits over every month.
+has been crossed (the highest, when several), each plan with the schedule
+resolved at its own age, with the fitting bedtime when today's row does not
+fit the schedule. That month is kept per baby in `SleepPlanDeviceSettings`:
+set at the first plan, moved only when the message was shown.
+`SleepDayEdgesTests` sweeps the limits over every month.
 
 **What the parent is told now is one reading of the records and the clock.**
 `SleepToday.read` (same module, pure) holds the records at `now` — a start
@@ -337,10 +346,39 @@ to the running sleep's title (`SleepLogModel.titleFocusDelay`). The parent
 does not choose a type: `SleepPlanReading.startType(at:)` reads the plan as it
 stood at the start, and saves a nap where the plan cannot tell. The type of a
 running sleep changes on its card (`setType`). `SleepPlanReading` is the one
-read of the plan from the store, shared with `SleepReminderSync`. The
-"N min ago" rows come from `SleepPlanDeviceSettings.earlierMinutes` (5 and 10
-until set; an empty set leaves only the picker). `SleepEarlier.rows` drops
-those at or before a running sleep's start.
+read of the plan from the store, shared with `SleepReminderSync`; its row,
+schedule and night join are all of the age at the moment it reads. The
+reminders' plan for tomorrow takes its row and its schedule at the age at
+noon tomorrow. The "N min ago" rows come from
+`SleepPlanDeviceSettings.earlierMinutes` (5 and 10 until set; an empty set
+leaves only the picker). `SleepEarlier.rows` drops those at or before a
+running sleep's start.
+
+**The schedule is changed through one value.** Settings → "Sleep Schedule"
+(`SleepScheduleView`, with the day plan on; it takes no baby, so any stack can
+push it) works on `SleepScheduleEdit` (`Core/SleepSchedule/`): what is stored,
+the times held, and the age. The type stores nothing itself, so a page that
+sets a schedule before there is a baby can work on it too. Its `shown` is
+`resolve` over all three; the pickers, `SleepScheduleFit.check` and the
+preview's `SleepBasePlan` all read `shown`. With nothing held, the preview is
+the base plan the day's plan starts from. A changed time is held until the
+pair fits, then every held time is saved together (`settle`, also run when the
+age changes); a pair that fits is saved at once. A held time put back where it
+would be without the hold is no longer held; the fix saves the time it
+names even where that is the default. Held times are the screen's state:
+going back drops them, another tab does not. They count only over the stored
+schedule they were changed on, so a change made elsewhere wins. The nap count
+is saved at once; "No naps" has no fit check, so it saves the held times too.
+The screen writes only the fields that changed: an untouched time stays nil
+and moves with the age. Each save refreshes the widget, whose night depends on
+the wake time. What a picker offers is `SleepSchedule.choices(for:)`:
+only a time the parent set limits the other one, and the time shown is always
+in the range. `BBScheduleTimes` and `BBScheduleFit` draw the times and the
+check; `BBPlanRow` and `BBPlanAwakeRow` draw the plan. For the screens,
+`SleepPlanText` writes the plan's times, lengths and ranges as a `SpokenText`,
+what is shown and what VoiceOver says: planned ones are rounded and get "≈",
+exact ones do not. `SleepReminderSync` writes the time in a reminder's title
+itself.
 
 **Visits and questions change only through `DoctorVisitActions`**
 (`Services/`), the same idea as `TimerActions`. A visit stamps the questions
