@@ -146,6 +146,35 @@ slot on a calendar day by clock time, so a daylight-saving day keeps the
 plan's times. The night join (`TableSleepWakeWindows`) and the schedule
 defaults (`TableSleepScheduleDefaults`) read the same rows.
 
+**Today's plan follows the naps and the morning as they happen.**
+`SleepDayPlan.make(row:schedule:facts:now:)` (same module, pure, `now` in
+minutes from the facts' midnight) takes `SleepDayFacts` — the real wake,
+the day's naps in order (the last may run), the "Put down now" moment — and
+returns every window and nap of the day, bedtime, the overdue minutes, how
+far a running nap is past its plan, "seems not logged" and the changes
+against the morning (short nap, long nap, nap added or removed, bedtime
+earlier) for the hints. The morning plan is the base plan from the real
+wake with the schedule's bedtime; a shorter day drops naps from the end,
+so the last window keeps the shortest, and a longer day gains one. Each
+finished nap is shown as logged and the window before it as lived; only
+what follows is re-planned (`Replan`). A nap at 90 % of its plan or short
+by 10 minutes or fewer is done as planned and moves nothing; one under the
+age's short nap fixes the next window at 70 % of its plan (never over the
+shortest) and gives the missed sleep to the next nap; after a short last
+nap that window applies only to a bridge nap the re-plan adds. The re-plan aims the
+naps still to come at the day sleep left, the windows taking the rest by
+one even shift inside the shortest and the cap. Too little time shrinks the
+naps toward the short nap and then drops the last nap; a window over the
+cap moves bedtime earlier, at most 60 minutes and never before 17:00, and
+then adds a bridge nap when the windows around it fit at the shortest.
+Where neither fits (a short nap on a one-nap day) bedtime stays at that
+limit and the last window stays over the cap. Bedtime is never later than
+the schedule's. A nap whose start has passed with nothing logged is
+overdue; "Put down now" fixes the next window to that moment and starts no
+sleep. The numbers that do not change with the age sit in `SleepDayRules`;
+every age-dependent length is read from the row. `SleepDayPlanTests` sweeps
+every month and fitting schedule against these lines.
+
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
 its history.

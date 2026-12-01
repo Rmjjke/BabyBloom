@@ -299,10 +299,12 @@ final class SleepDayPlanTests: XCTestCase {
 
     func testAnotherTableRowChangesThePlan() throws {
         let real = try row(6), schedule = schedule(420, 1215)
-        let under = SleepDayFacts(naps: [.init(start: 540, end: 590)])
-        XCTAssertEqual(SleepDayPlan.make(row: real, schedule: schedule, facts: under, now: 590).naps[0].state, .done(.underPlan))
+        // 45 min: under the real plan of 62; with a short nap of 55 the first
+        // nap's plan becomes 56, and 45 is short of it by more than the slack.
+        let under = SleepDayFacts(naps: [.init(start: 540, end: 585)])
+        XCTAssertEqual(SleepDayPlan.make(row: real, schedule: schedule, facts: under, now: 585).naps[0].state, .done(.underPlan))
         let longerShortNap = made(from: real, shortNap: 55)
-        XCTAssertEqual(SleepDayPlan.make(row: longerShortNap, schedule: schedule, facts: under, now: 590).naps[0].state,
+        XCTAssertEqual(SleepDayPlan.make(row: longerShortNap, schedule: schedule, facts: under, now: 585).naps[0].state,
                        .done(.short))
 
         let shortMain = SleepDayFacts(naps: [.init(start: 540, end: 602), .init(start: 742, end: 772)])

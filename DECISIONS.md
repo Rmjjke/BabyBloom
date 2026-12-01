@@ -14,6 +14,40 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — Today's plan re-plans only the future, inside hard limits that come before the cap
+
+**A logged nap never moves.** The parent's record is the fact; the plan
+lays the rest of the day out from its end. Moving a finished sleep to make
+the day look tidy would show the parent a day that did not happen.
+
+**One short-nap threshold: the age's short-nap length.** A second rule seen
+in other apps (under 60 % of the plan and under 45 minutes at six months)
+was left out: two thresholds give two answers for the same nap, and the
+age table already names the length. The "woke early" question keeps its
+own 60 % line; it asks, it does not re-plan.
+
+**An earlier bedtime stays within 60 minutes of the schedule's and not
+before 17:00.** These are the same limits the early-bedtime rules use, so
+the plan never offers a bedtime those rules would refuse.
+
+**The limits and the shortest window come before the cap.** After a short
+nap on a one-nap day, bedtime at its limit can still leave the last window
+over the cap, and a bridge nap would need two windows at the shortest plus
+the nap, more than is left. The plan then keeps bedtime at the limit, adds
+no bridge and lets that window run over the cap: a window under the
+shortest or a bedtime past the limit is worse for the baby than a long last
+stretch, and the "awake longer than usual" hint covers it as on any day.
+The sweep over the real table meets this only on one-nap days.
+
+**After a long last nap the last window may fall under the shortest.**
+Bedtime holds after a long nap; with no nap left to shrink, the last window
+is what remains. The shortest-window rule for the morning speaks of a plan
+being made, not of a day already slept.
+
+**"Put down now" starts no sleep.** It moves the plan, not the record: the
+early-bedtime rules read the end of the last real sleep, never a planned
+one, so a tap that is not followed by sleep cannot hide a missed nap.
+
 ## 2026-12-01 — The base plan is computed from the table each time; the table is Swift checked against its content file
 
 **The table is typed in Swift, not read from a file at run time.** The
