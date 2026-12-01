@@ -1,0 +1,167 @@
+import Foundation
+
+/// Today as the records have it, read for the plan and the Home card: the
+/// facts the day's plan takes, the sleep that runs and what the night left.
+///
+/// Pure: the records and the clock come in, minutes from today's midnight
+/// come out (a time on the day before is negative). The app and the widget
+/// read the same records through it, so they cannot tell two stories.
+struct SleepToday: Equatable, Sendable {
+    /// The sleep the timer is on.
+    enum Running: Equatable, Sendable {
+        case nap(startMinutes: Int)
+        /// `topUp`: a piece the night joined after a waking, begun at or
+        /// after that night's morning edge.
+        case night(startMinutes: Int, topUp: Bool)
+
+        var startMinutes: Int {
+            switch self {
+            case .nap(let start), .night(let start, _): return start
+            }
+        }
+    }
+
+    /// Midnight of today.
+    let day: Date
+    /// The clock, in minutes from `day`.
+    let nowMinutes: Int
+    let facts: SleepDayFacts
+    let running: Running?
+    /// Today's morning edge: a waking before it stays inside the night.
+    let edgeMinutes: Int
+
+    /// The newest night is over and its morning edge is still ahead.
+    let isNightWaking: Bool
+    /// A night is filed on today.
+    let hasNightToday: Bool
+    /// Today's night is over and no sleep ended after it.
+    let nightEndedLast: Bool
+    /// The last thing logged is a sleep typed as a nap that began before
+    /// today and ended today: the night logged as a nap.
+    let nightLoggedAsNap: Bool
+    /// A sleep typed as a nap that began before today reaches into it.
+    let napCrossedIntoToday: Bool
+    /// Some sleep began at or after today's morning edge.
+    let startedSinceEdge: Bool
+
+    /// The night today's plan reads may still take a new piece: its end and
+    /// the join rule, for `joinsNight(startMinutes:)`.
+    private let nightEndMinutes: Int?
+    private let rule: SleepJoinRule
+
+    /// - Parameters:
+    ///   - pieces: the records from `SleepDays.lookBack` before today's
+    ///     midnight on; later ones than `now` are left out here.
+    ///   - earliest: the oldest record the baby has, for the first day; `nil`
+    ///     takes the oldest of `pieces`.
+    ///   - expectedNaps: the base plan's count, for yesterday's "full day".
+    ///   - putDownMinutes: "Put down now", when the parent tapped it today.
+    static func read(pieces: [SleepPiece], earliest: SleepPiece? = nil, rule: SleepJoinRule, expectedNaps: Int,
+                     putDownMinutes: Int? = nil, now: Date, calendar: Calendar) -> SleepToday {
+        let held = hold(pieces, at: now)
+        let today = calendar.startOfDay(for: now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        func minutes(_ date: Date) -> Int { Self.minutes(date, from: today, calendar: calendar) }
+
+        let days = SleepDays.make(held, from: yesterday, through: today, rule: rule, expectedNaps: expectedNaps,
+                                  now: now, calendar: calendar)
+        let (before, current) = (days[0], days[1])
+        let nights = SleepDays.split(held, rule: rule, now: now, calendar: calendar).nights
+        let edge = rule.morningEdgeMinutes
+
+        let finishedNights = current.nights.filter { !$0.isRunning }
+        let nightRuns = current.nights.contains { $0.isRunning }
+        // The night logged as a nap ends the night as well, once past the edge.
+        let crossing = held.filter { $0.type == .nap && $0.start < today && ($0.end.map { $0 >= today } ?? true) }
+        let napNightEnd = crossing.compactMap(\.end).map(minutes).filter { $0 >= edge }.max()
+        let wake = nightRuns ? nil : finishedNights.map { minutes($0.end) }.max() ?? napNightEnd
+
+        // The day's naps from the wake on; a piece split out before it
+        // belongs to the night's story, not the day's.
+        let from = wake ?? edge
+        var naps: [SleepDayFacts.Nap] = []
+        for piece in current.naps.sorted(by: { $0.start < $1.start }) where minutes(piece.start) >= from {
+            let start = minutes(piece.start), end = piece.end.map(minutes)
+            if let last = naps.last, let lastEnd = last.end, start <= lastEnd {
+                naps[naps.count - 1] = .init(start: last.start, end: end.map { max($0, lastEnd) })
+            } else {
+                naps.append(.init(start: start, end: end))
+            }
+        }
+
+        let first = earliest.flatMap { $0.start <= now ? $0 : nil } ?? held.min { $0.start < $1.start }
+        let history: SleepDayFacts.History
+        if let first {
+            let firstDay = first.type == .night ? SleepDays.nightDate(start: first.start, calendar: calendar)
+                : calendar.startOfDay(for: first.start)
+            history = firstDay >= today ? .firstDay : .days
+        } else {
+            history = .noRecord
+        }
+
+        let facts = SleepDayFacts(
+            wakeMinutes: wake, naps: naps, putDownMinutes: putDownMinutes,
+            yesterday: .init(daySleepMinutes: Int(before.napAsleep(now: now) / 60), isFull: before.isFull),
+            nightMinutes: current.night.flatMap { $0.isRunning ? nil : Int($0.asleep / 60) },
+            history: history)
+
+        var running: Running?
+        if let piece = held.first(where: \.isRunning) {
+            if let night = nights.first(where: { $0.pieces.contains { $0.id == piece.id } }) {
+                let nightEdge = SleepDays.clockTime(edge, on: night.date, calendar: calendar)
+                let topUp = night.pieces.first?.id != piece.id && piece.start >= nightEdge
+                running = .night(startMinutes: minutes(piece.start), topUp: topUp)
+            } else {
+                running = .nap(startMinutes: minutes(piece.start))
+            }
+        }
+
+        let newest = nights.max { $0.start < $1.start }
+        let lastFinished = held.filter { !$0.isRunning }.max { $0.resolvedEnd(now: now) < $1.resolvedEnd(now: now) }
+        let todayNight = current.nights.max { $0.start < $1.start }
+        let isNightWaking = newest.map { !$0.isRunning && now < SleepDays.clockTime(edge, on: $0.date, calendar: calendar) }
+            ?? false
+        let nightEndedLast = todayNight.map { night in
+            !night.isRunning && lastFinished.map { last in night.pieces.contains { $0.id == last.id } } == true
+        } ?? false
+        let loggedAsNap = lastFinished.map { last in
+            crossing.contains { $0.id == last.id } && !held.contains { $0.start > last.start }
+        } ?? false
+        let edgeDate = SleepDays.clockTime(edge, on: today, calendar: calendar)
+
+        return SleepToday(day: today, nowMinutes: minutes(now), facts: facts, running: running, edgeMinutes: edge,
+                          isNightWaking: isNightWaking, hasNightToday: !current.nights.isEmpty,
+                          nightEndedLast: nightEndedLast, nightLoggedAsNap: loggedAsNap,
+                          napCrossedIntoToday: !crossing.isEmpty,
+                          startedSinceEdge: held.contains { $0.start >= edgeDate },
+                          nightEndMinutes: todayNight.map { minutes($0.end) }, rule: rule)
+    }
+
+    /// Whether the join rule would add a night-typed sleep begun at `startMinutes` to
+    /// today's night: before the morning edge, or soon enough after the
+    /// night's last piece and by the latest join time.
+    func joinsNight(startMinutes start: Int) -> Bool {
+        if start < edgeMinutes { return true }
+        guard let end = nightEndMinutes else { return false }
+        return Double(start - end) * 60 < rule.joinGap && start <= rule.latestJoinMinutes
+    }
+
+    /// The records as they stood at `now`: one begun later is not there yet,
+    /// one that ends later still runs. The app runs one timer, so of two
+    /// running at once the earlier was stopped when the later began.
+    static func hold(_ pieces: [SleepPiece], at now: Date) -> [SleepPiece] {
+        var held = pieces.filter { $0.start <= now }.sorted { $0.start < $1.start }
+        for i in held.indices where held[i].end.map({ $0 > now }) ?? false { held[i].end = nil }
+        let running = held.indices.filter { held[$0].isRunning }
+        for i in running.dropLast() { held[i].end = now }
+        return held
+    }
+
+    /// Minutes from `day`'s midnight by the clock, so 07:00 is 420 on the
+    /// day the clocks change too.
+    static func minutes(_ date: Date, from day: Date, calendar: Calendar) -> Int {
+        let days = calendar.dateComponents([.day], from: day, to: calendar.startOfDay(for: date)).day ?? 0
+        let clock = calendar.dateComponents([.hour, .minute], from: date)
+        return days * 1440 + (clock.hour ?? 0) * 60 + (clock.minute ?? 0)
+    }
+}

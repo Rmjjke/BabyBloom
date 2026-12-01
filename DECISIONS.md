@@ -14,6 +14,35 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — The card's state is a check order over pure readings; only hints obey the switch
+
+**The states are checked in a fixed order, the first that holds wins.** Each
+state's condition alone can overlap another (a running sleep at night is
+both "sleep running" and "topping up"; a first day can be overdue), so the
+order, not ever-finer conditions, makes exactly one state per minute. A
+running sleep comes before any reading of the plan, and the night states
+before the day ones, because the plan of a day not yet begun has nothing
+true to say.
+
+**"Soon" comes from the plan's window, not the records ahead.** The time
+left is read against the next planned start the engine computes from what
+is logged by now; a record that starts later does not exist yet at that
+minute. Reading it from later records would make the card disagree with
+the plan on the same screen.
+
+**Only the hints obey the hints switch.** The schedule misfit, "check your
+schedule", the new age, "add the sleeps you missed" and the entry's
+questions are about the record being right or the plan being possible; a
+parent who turned the tips off still needs them.
+
+**Threshold hints keep their side in a per-day memory, carried by the
+reading.** The readings stay pure and testable minute by minute; the phone
+stores the memory in the App Group so the widget and Home agree, and a new
+day starts clean so yesterday's state never holds a hint up.
+
+**No fit check runs with "No naps".** A night-only day has no day to fit;
+the schedule's own limits are the only rule, so no misfit is shown there.
+
 ## 2026-12-01 — The day's edges: yesterday shortens the evening, the night feeds the naps, early bedtime is an evening rule
 
 **"Too little" is measured against the low end of the age's range, not the

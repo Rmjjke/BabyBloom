@@ -156,7 +156,8 @@ as given, with `napCountFits` false when its day cannot fit. A count of 0
 ("No naps", offered from 12 months), a baby past the table and a bedtime
 not after the wake time all give the same night-only plan.
 `SleepScheduleFit.check` asks whether the schedule can fit any count of the
-band: nil, or a `SleepScheduleMisfit` with the day the plan needs (the
+band (no check at all for a night-only plan, a parent's "No naps"
+included: the schedule's limits are all that applies there): nil, or a `SleepScheduleMisfit` with the day the plan needs (the
 nearest end of a fitting count's day range), the day the schedule has, the
 difference, the direction (the day too short or too long) and the bedtime
 that fixes it, rounded to 5 minutes toward fitting; that bedtime is nil
@@ -235,6 +236,42 @@ has been crossed (the highest, when several), with the fitting bedtime
 when today's row does not fit the schedule. That month is kept per baby in
 `SleepPlanDeviceSettings`: set at the first plan, moved only when the
 message was shown. `SleepDayEdgesTests` sweeps the limits over every month.
+
+**What the parent is told now is one reading of the records and the clock.**
+`SleepToday.read` (same module, pure) holds the records at `now` — a start
+after it is not there yet, an end after it still runs, of two running the
+earlier was stopped — and builds the day's facts, the running sleep and
+whether it tops up a night, and `joinsNight` (a sleep before the morning
+edge, or one the night join would take). `SleepNow.read` makes the day's
+plan from them and returns three things. The card's state (`SleepCard`):
+the first that holds of topping up a night, a sleep running, no record, a
+night waking, early morning, the night not logged, the day not started,
+night only (past the table or no naps), seems not logged, the first day,
+time to sleep, just woke (under 4 minutes), soon, next sleep. "Soon" holds
+from 20 % of the plan's window before the next start, at most 30 minutes,
+until that start; its line is the rounded time left, none under 5 minutes.
+The one notice, in a fixed order: the schedule does not fit, the caller's
+"check your schedule", a new age, "add the sleeps you missed" on an
+abandoned day (not while a sleep runs or the night goes on: a night timer
+is filed on tomorrow, so today's plan reads abandoned under it), then one hint (`SleepHint`, eight kinds in a fixed order:
+early bedtime, awake long, nap count misfit, short night, short nap, nap
+added or removed, sleeping longer, bedtime moved). Only the hint obeys the
+hints switch and the dismissals; a night-only day and an abandoned day show
+none. Two hints follow a value past a threshold with a lower clear value
+(sleeping longer 60/45 minutes, bedtime moved 30/20), so a value hovering
+at the line does not flicker; the side each is on, and the close of "add
+the sleeps you missed" (closed for the day, or by a sleep added since it
+showed), live in `SleepCardMemory`, which the reading takes and returns.
+`SleepQuestions` is what the entry asks: nap or night (only in the evening
+gap between the last planned nap and an hour before bedtime), "fell asleep
+earlier?" when a nap starts late, and on stopping a nap any of "confirm the
+wake", "woke early", "log as night". On the phone,
+`SleepPlanDeviceSettings.readNow` adds what the device keeps — the new-age
+reference, the day's dismissals, the `SleepCardMemory` kept per day in the
+App Group (a widget entry read for tomorrow never overwrites today's) — so
+Home and the widget read the same state and notice.
+`SleepCardTests` walks every seeded day minute by minute (one state, at
+most one notice, no hint back within 10 minutes of leaving).
 
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes

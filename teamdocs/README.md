@@ -12,7 +12,7 @@ to their owners; this file only points at them.
 | Weekly summary card | design | design/m1-weekly-summary.md | 2026-11-06 | 2026-11-18 | stale |
 | Doctor-visit report | design | design/m2-doctor-report.md | 2026-11-04 | 2026-11-18 | fresh |
 | Medications | design | design/m3-medications.md | 2026-11-13 | 2026-11-18 | fresh |
-| Day plan: Home with the next-sleep card, sleep logging, the question sheets, the record messages (§§ 1–11; the plan screen, the schedule, the reminder settings and the onboarding follow in the same note) | design | design/m6-day-plan.md | 2026-12-01 | — | unchecked |
+| Day plan: Home with the next-sleep card, sleep logging, the question sheets, the record messages (§§ 1–11); the plan screen, the sleep schedule screen, the sleep reminders screen, the onboarding (§§ 12–15, on main 995364e) | design | design/m6-day-plan.md | 2026-12-01 | — | unchecked |
 | Voice, terms, surface rules | content | content/voice.md | 2026-11-20 | 2026-10-28 | unchecked |
 | Paywall + Settings copy rules | content | content/paywall-and-settings.md | 2026-11-20 | 2026-10-28 | unchecked |
 | Free and Premium from 1.4.0 (the line every Premium string is checked against) | content | content/free-premium.md | 2026-11-20 | — | unchecked |

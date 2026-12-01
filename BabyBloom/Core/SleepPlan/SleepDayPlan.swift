@@ -214,7 +214,8 @@ struct SleepDayPlan: Equatable, Sendable {
         // With nothing logged at all the facts say nothing: the schedule's plan.
         if facts.history == .noRecord {
             return plain(base: SleepBasePlan.make(row: row, schedule: schedule), wakeMinutes: schedule.wakeMinutes,
-                         scheduleBedtime: scheduleBedtime, now: now, abandoned: false, seemsNotLogged: false)
+                         lastRealSleepEnd: schedule.wakeMinutes, scheduleBedtime: scheduleBedtime, now: now,
+                         abandoned: false, seemsNotLogged: false)
         }
         let wake = facts.wakeMinutes ?? schedule.wakeMinutes
         let base = morningPlan(row: row, schedule: schedule, wakeMinutes: wake)
@@ -243,8 +244,8 @@ struct SleepDayPlan: Equatable, Sendable {
            !isRunning,
            finished.count * 2 < base.napCount,
            now - lastFinished > row.windowCap + SleepDayRules.abandonedOverCapMinutes {
-            return plain(base: base, wakeMinutes: wake, scheduleBedtime: scheduleBedtime, now: now, abandoned: true,
-                         seemsNotLogged: now - lastFinished >= notLoggedAfter)
+            return plain(base: base, wakeMinutes: wake, lastRealSleepEnd: lastFinished, scheduleBedtime: scheduleBedtime,
+                         now: now, abandoned: true, seemsNotLogged: now - lastFinished >= notLoggedAfter)
         }
 
         // Yesterday's missing sleep ends today earlier, within the same limit
@@ -413,15 +414,16 @@ struct SleepDayPlan: Equatable, Sendable {
     }
 
     /// The base plan as it stands, every slot planned and nothing changed:
-    /// the next sleep is the first slot still ahead of `now`.
-    private static func plain(base: SleepBasePlan, wakeMinutes: Int, scheduleBedtime: Int, now: Int,
-                              abandoned: Bool, seemsNotLogged: Bool) -> SleepDayPlan {
+    /// the next sleep is the first slot still ahead of `now`. The last real
+    /// sleep stays the logged one, so "awake for" reads the record.
+    private static func plain(base: SleepBasePlan, wakeMinutes: Int, lastRealSleepEnd: Int, scheduleBedtime: Int,
+                              now: Int, abandoned: Bool, seemsNotLogged: Bool) -> SleepDayPlan {
         let naps = base.naps.map { Nap(start: $0.start, end: $0.end, plannedMinutes: $0.minutes, state: .planned) }
         let next: NextSleep = naps.first { $0.start >= now }.map { .nap(startMinutes: $0.start, overdue: false) }
             ?? .night(bedtimeMinutes: base.bedtimeMinutes)
         return SleepDayPlan(wakeMinutes: wakeMinutes, bedtimeMinutes: base.bedtimeMinutes,
                             scheduleBedtimeMinutes: scheduleBedtime, windows: base.windows, naps: naps, base: base,
-                            daySleepTargetMinutes: base.daySleepMinutes, lastRealSleepEndMinutes: wakeMinutes,
+                            daySleepTargetMinutes: base.daySleepMinutes, lastRealSleepEndMinutes: lastRealSleepEnd,
                             overdueMinutes: nil, overByMinutes: nil, seemsNotLogged: seemsNotLogged, changes: [],
                             carryOverMinutes: 0, addedDaySleepMinutes: 0, earlyBedtime: nil, abandoned: abandoned,
                             nextSleep: next)

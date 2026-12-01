@@ -1,0 +1,128 @@
+import Foundation
+
+/// The one hint the card may carry: why the plan moved, or what to watch.
+/// The first that holds wins; the parent can dismiss a kind for the day or
+/// for good, and the schedule's switch turns them all off.
+enum SleepHint: Equatable, Sendable {
+    /// Bedtime earlier for today's day sleep (applied, or offered only).
+    case earlyBedtime(SleepDayPlan.EarlyBedtime)
+    /// Yesterday's missing day sleep moves bedtime earlier.
+    case carryOver(minutes: Int, bedtimeMinutes: Int)
+    /// Awake longer than the age's cap.
+    case awakeLong(minutes: Int)
+    /// The parent's nap count does not fit the schedule's day.
+    case napCountMisfit
+    /// A short night: the day plans more sleep.
+    case shortNight(addedMinutes: Int)
+    case shortNap
+    case napAdded
+    case napRemoved
+    /// A nap past its plan; `napsLeft` false is the long sleep with no nap after it.
+    case sleepingLonger(overByMinutes: Int, napsLeft: Bool)
+    /// Today's bedtime well before the schedule's.
+    case bedtimeMoved(bedtimeMinutes: Int)
+
+    /// What a dismissal names: one kind covers the texts of one hint.
+    enum Kind: String, CaseIterable, Sendable {
+        case earlyBedtime, awakeLong, napCountMisfit, shortNight, shortNap, napCountChanged, sleepingLonger,
+             bedtimeMoved
+    }
+
+    var kind: Kind {
+        switch self {
+        case .earlyBedtime, .carryOver: return .earlyBedtime
+        case .awakeLong: return .awakeLong
+        case .napCountMisfit: return .napCountMisfit
+        case .shortNight: return .shortNight
+        case .shortNap: return .shortNap
+        case .napAdded, .napRemoved: return .napCountChanged
+        case .sleepingLonger: return .sleepingLonger
+        case .bedtimeMoved: return .bedtimeMoved
+        }
+    }
+
+    /// A hint with a threshold shows past `show` and goes only at or under
+    /// `clear`, so a value that wobbles around one line does not flicker.
+    static let sleepingLongerShow = 60, sleepingLongerClear = 45
+    static let bedtimeMovedShow = 30, bedtimeMovedClear = 20
+
+    /// The card states a hint may sit under: a plan to read, or a nap running.
+    static func allowed(in state: SleepCard.State, running: SleepToday.Running?) -> Bool {
+        switch state {
+        case .earlyMorning, .timeToSleep, .justWoke, .soon, .nextSleep, .gettingAcquainted: return true
+        case .sleepRunning: if case .nap? = running { return true } else { return false }
+        default: return false
+        }
+    }
+
+    static func latched(_ value: Int?, show: Int, clear: Int, wasShown: Bool) -> Bool {
+        guard let value else { return false }
+        return value > (wasShown ? clear : show)
+    }
+
+    /// - Parameters:
+    ///   - dismissed: the kinds the parent dismissed for today or for good.
+    ///   - memory: the threshold hints' sides, kept for the day; updated
+    ///     whether or not a hint shows, so the side follows the value even
+    ///     while another notice is on screen.
+    static func read(state: SleepCard.State, today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow?,
+                     schedule: SleepSchedule, dismissed: Set<Kind>, memory: inout SleepCardMemory) -> SleepHint? {
+        let overBy = plan.overByMinutes
+        memory.sleepingLonger = latched(overBy, show: sleepingLongerShow, clear: sleepingLongerClear,
+                                        wasShown: memory.sleepingLonger)
+        let movedBy = plan.scheduleBedtimeMinutes - plan.bedtimeMinutes
+        memory.bedtimeMoved = latched(movedBy, show: bedtimeMovedShow, clear: bedtimeMovedClear,
+                                      wasShown: memory.bedtimeMoved)
+
+        // A day the plan cannot read (no row, an abandoned record, no naps)
+        // has no reason to give.
+        guard let row, schedule.hintsOn, !plan.abandoned, !plan.base.isNightOnly,
+              allowed(in: state, running: today.running) else { return nil }
+        let now = today.nowMinutes
+        let napsLeft = plan.naps.contains { $0.state == .planned || $0.state == .overdue }
+        let (longer, moved) = (memory.sleepingLonger, memory.bedtimeMoved)
+
+        let candidates: [() -> SleepHint?] = [
+            {
+                if let early = plan.earlyBedtime { return .earlyBedtime(early) }
+                return plan.carryOverMinutes > 0
+                    ? .carryOver(minutes: plan.carryOverMinutes, bedtimeMinutes: plan.bedtimeMinutes) : nil
+            },
+            {
+                let awake = now - plan.lastRealSleepEndMinutes
+                return today.running == nil && awake > row.windowCap ? .awakeLong(minutes: awake) : nil
+            },
+            {
+                schedule.napCount != nil && !SleepBasePlan.make(row: row, schedule: schedule).napCountFits
+                    ? .napCountMisfit : nil
+            },
+            { plan.addedDaySleepMinutes > 0 ? .shortNight(addedMinutes: plan.addedDaySleepMinutes) : nil },
+            { plan.changes.contains(.shortNap) ? .shortNap : nil },
+            {
+                if plan.changes.contains(.napAdded) { return .napAdded }
+                return plan.changes.contains(.napRemoved) ? .napRemoved : nil
+            },
+            {
+                guard longer, let overBy else { return nil }
+                return .sleepingLonger(overByMinutes: overBy, napsLeft: napsLeft)
+            },
+            { moved ? .bedtimeMoved(bedtimeMinutes: plan.bedtimeMinutes) : nil },
+        ]
+        for candidate in candidates {
+            if let hint = candidate(), !dismissed.contains(hint.kind) { return hint }
+        }
+        return nil
+    }
+}
+
+/// What the card remembers through the day: the sides of the threshold
+/// hints and the accuracy notice's close. Kept on the phone per day, so Home
+/// and the widget read the same side, and a new day starts clean.
+struct SleepCardMemory: Codable, Equatable, Sendable {
+    var sleepingLonger = false
+    var bedtimeMoved = false
+    /// The parent closed "Add the sleeps you missed", or a sleep was added since.
+    var accuracyClosed = false
+    /// How many naps the day had when that notice was last shown.
+    var accuracyNapCount: Int?
+}

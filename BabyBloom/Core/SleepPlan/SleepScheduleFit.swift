@@ -36,6 +36,13 @@ struct SleepScheduleMisfit: Equatable, Sendable {
 }
 
 enum SleepScheduleFit {
+    /// The check for a schedule as the parent set it. "No naps" leaves no day
+    /// to fit: only the schedule's limits hold then, so there is no check.
+    static func check(row: SleepUsualRow?, schedule: SleepSchedule) -> SleepScheduleMisfit? {
+        guard schedule.napCount != 0 else { return nil }
+        return check(row: row, wakeMinutes: schedule.wakeMinutes, bedtimeMinutes: schedule.bedtimeMinutes)
+    }
+
     /// `nil` when the schedule fits some nap count of the age's band, or when
     /// the baby is past the table (a night-only plan has no day to fit).
     static func check(row: SleepUsualRow?, wakeMinutes: Int, bedtimeMinutes: Int) -> SleepScheduleMisfit? {

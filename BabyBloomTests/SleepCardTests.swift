@@ -1,0 +1,586 @@
+import XCTest
+@testable import BabyBloom
+
+/// What the Home card says at a moment: its one state, the one notice under
+/// it, and the questions a start or a stop raises. Days are built from
+/// records on a fixed UTC calendar, so a minute here is a minute on the card.
+final class SleepCardTests: XCTestCase {
+
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC")!
+        return calendar
+    }()
+    private static let today = calendar.date(from: DateComponents(year: 2026, month: 6, day: 15))!
+
+    private var suite: UserDefaults!
+    private var suiteName = ""
+
+    override func setUp() {
+        super.setUp()
+        suiteName = "SleepCardTests.\(UUID().uuidString)"
+        suite = UserDefaults(suiteName: suiteName)
+    }
+
+    override func tearDown() {
+        suite.removePersistentDomain(forName: suiteName)
+        super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    private func moment(_ day: Int, _ minutes: Int) -> Date {
+        Self.calendar.date(byAdding: .minute, value: day * 1440 + minutes, to: Self.today)!
+    }
+
+    private func nap(_ day: Int, _ start: Int, _ end: Int?) -> SleepPiece {
+        SleepPiece(start: moment(day, start), end: end.map { moment(day, $0) }, type: .nap)
+    }
+
+    private func night(_ day: Int, _ start: Int, _ end: Int?) -> SleepPiece {
+        SleepPiece(start: moment(day, start), end: end.map { moment(day, $0) }, type: .night)
+    }
+
+    /// Four usual days at 6 months (naps 09:30, 13:00, 16:45; nights 19:30
+    /// to 07:00), the last night ending this morning.
+    private func usualDays() -> [SleepPiece] {
+        var pieces = [night(-5, 1170, 1860)]
+        for day in -4 ... -1 {
+            pieces += [nap(day, 570, 645), nap(day, 780, 870), nap(day, 1005, 1035), night(day, 1170, 1860)]
+        }
+        return pieces
+    }
+
+    private struct Day {
+        let pieces: [SleepPiece]
+        let row: SleepUsualRow?
+        let schedule: SleepSchedule
+        let rule: SleepJoinRule
+        let expectedNaps: Int
+    }
+
+    private func day(_ pieces: [SleepPiece], month: Int = 6, wake: Int = 420, bedtime: Int = 1170,
+                     napCount: Int? = nil, hintsOn: Bool = true) -> Day {
+        let schedule = SleepSchedule(wakeMinutes: wake, bedtimeMinutes: bedtime, napCount: napCount,
+                                     hintsOn: hintsOn, wakeIsSet: true, bedtimeIsSet: true)
+        let row = SleepUsualTable.row(month: month)
+        return Day(pieces: pieces, row: row, schedule: schedule,
+                   rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
+                   expectedNaps: row.map { SleepBasePlan.make(row: $0, schedule: schedule).napCount } ?? 0)
+    }
+
+    private func today(_ day: Day, at minute: Int, putDown: Int? = nil) -> SleepToday {
+        SleepToday.read(pieces: day.pieces, rule: day.rule, expectedNaps: day.expectedNaps, putDownMinutes: putDown,
+                        now: moment(0, minute), calendar: Self.calendar)
+    }
+
+    private func read(_ day: Day, at minute: Int, putDown: Int? = nil, scheduleCheckDue: Bool = false,
+                      newAge: SleepNewAge? = nil, dismissed: Set<SleepHint.Kind> = [],
+                      memory: SleepCardMemory = SleepCardMemory()) -> SleepNow {
+        SleepNow.read(today: today(day, at: minute, putDown: putDown), row: day.row, schedule: day.schedule,
+                      scheduleCheckDue: scheduleCheckDue, newAge: newAge, dismissed: dismissed, memory: memory)
+    }
+
+    /// Every minute of the day, the memory carried from one to the next as
+    /// the phone keeps it.
+    private func walk(_ day: Day, _ body: (Int, SleepNow) -> Void) {
+        var memory = SleepCardMemory()
+        for minute in 0 ..< 1440 {
+            let now = read(day, at: minute, memory: memory)
+            memory = now.memory
+            body(minute, now)
+        }
+    }
+
+    private func hint(_ now: SleepNow) -> SleepHint? {
+        if case .hint(let hint)? = now.notice { return hint }
+        return nil
+    }
+
+    // MARK: States
+
+    func testNothingLoggedReadsEmptyOnTheSchedulesPlan() {
+        let now = read(day([]), at: 600)
+        XCTAssertEqual(now.card.state, .empty)
+        XCTAssertNil(now.card.line)
+        XCTAssertEqual(now.plan.lastRealSleepEndMinutes, 420, "with no record the day starts at the schedule's wake")
+    }
+
+    func testAWakingBeforeTheMorningEdgeReadsNightWakingNotUnlogged() {
+        // The night ended at 02:40; at 03:00 nothing else is logged.
+        var pieces = usualDays()
+        pieces[pieces.count - 1] = night(-1, 1170, 1440 + 160)
+        let now = read(day(pieces), at: 180)
+        XCTAssertEqual(now.card.state, .nightWaking)
+        XCTAssertNil(now.notice)
+    }
+
+    func testANightEndedBeforeTheSchedulesWakeReadsEarlyMorning() {
+        var pieces = usualDays()
+        pieces[pieces.count - 1] = night(-1, 1170, 1440 + 330)
+        XCTAssertEqual(read(day(pieces), at: 345).card.state, .nightWaking, "before the morning edge")
+        XCTAssertEqual(read(day(pieces), at: 390).card.state, .earlyMorning)
+        XCTAssertNotEqual(read(day(pieces), at: 420).card.state, .earlyMorning)
+    }
+
+    func testTheRowsWeakEvidenceReachesTheCard() {
+        XCTAssertTrue(read(day(usualDays(), month: 3), at: 480).card.weakEvidence)
+        XCTAssertFalse(read(day(usualDays()), at: 480).card.weakEvidence)
+    }
+
+    func testTheFirstDayWithAPutDownReadsGettingAcquainted() {
+        let first = day([nap(0, 570, 645)])
+        let now = read(first, at: 700, putDown: 690)
+        XCTAssertEqual(now.today.facts.history, .firstDay)
+        XCTAssertEqual(now.card.state, .gettingAcquainted)
+        XCTAssertFalse(now.plan.abandoned)
+        XCTAssertEqual(read(first, at: 700).card.state, .gettingAcquainted)
+    }
+
+    // MARK: The accuracy notice
+
+    /// One nap by 15:16 at 6 months: the day is past its cap with most naps
+    /// missing, so the plan stops reading the record.
+    private var abandonedDay: Day { day(usualDays() + [nap(0, 570, 645)]) }
+
+    func testAnAbandonedDayAsksForTheMissingSleepsWhateverTheSwitch() {
+        let on = read(abandonedDay, at: 916)
+        XCTAssertTrue(on.plan.abandoned)
+        XCTAssertEqual(on.notice, .addSleeps)
+        XCTAssertEqual(on.memory.accuracyNapCount, 1)
+        XCTAssertEqual(on.plan.lastRealSleepEndMinutes, 645, "the abandoned plan keeps the logged sleep's end")
+
+        let off = read(day(usualDays() + [nap(0, 570, 645)], hintsOn: false), at: 916)
+        XCTAssertEqual(off.notice, .addSleeps)
+    }
+
+    func testTheAccuracyNoticeClosesForTheDay() {
+        var memory = read(abandonedDay, at: 916).memory
+        memory.accuracyClosed = true
+        XCTAssertNotEqual(read(abandonedDay, at: 1000, memory: memory).notice, .addSleeps)
+    }
+
+    func testAnAddedSleepClosesTheAccuracyNotice() {
+        let shown = read(abandonedDay, at: 916)
+        let added = day(usualDays() + [nap(0, 570, 645), nap(0, 780, 800)])
+        let after = read(added, at: 917, memory: shown.memory)
+        XCTAssertTrue(after.memory.accuracyClosed)
+        XCTAssertNotEqual(after.notice, .addSleeps)
+    }
+
+    func testARunningNapOrAPutDownRulesTheAbandonedDayOut() {
+        let running = read(day(usualDays() + [nap(0, 570, 645), nap(0, 910, nil)]), at: 916)
+        XCTAssertFalse(running.plan.abandoned)
+        XCTAssertEqual(running.card.state, .sleepRunning)
+        XCTAssertFalse(read(abandonedDay, at: 916, putDown: 910).plan.abandoned)
+    }
+
+    func testAnAbandonedDayPastItsBedtimeSeemsNotLoggedAndHidesTheNotice() {
+        let now = read(abandonedDay, at: 1170)
+        XCTAssertTrue(now.plan.abandoned)
+        XCTAssertTrue(now.plan.seemsNotLogged)
+        XCTAssertEqual(now.card.state, .seemsNotLogged)
+        XCTAssertNil(now.notice)
+    }
+
+    /// Before the morning edge the night is still going: a day the plan gave
+    /// up on is not "left unlogged" yet.
+    func testNoAccuracyNoticeBeforeTheMorningEdge() {
+        var pieces = usualDays()
+        pieces[pieces.count - 1] = night(-1, 1170, 1440 + 30)
+        let now = read(day(pieces), at: 301)
+        XCTAssertTrue(now.plan.abandoned)
+        XCTAssertEqual(now.card.state, .nightWaking)
+        XCTAssertNil(now.notice)
+    }
+
+    /// A night timer is filed on tomorrow, so today's plan reads abandoned
+    /// under it; the card says a sleep runs and nothing else.
+    func testNoAccuracyNoticeWhileANightRuns() {
+        let now = read(day(usualDays() + [nap(0, 570, 645), night(0, 1170, nil)]), at: 1200)
+        XCTAssertTrue(now.plan.abandoned)
+        XCTAssertEqual(now.card.state, .sleepRunning)
+        XCTAssertNil(now.notice)
+    }
+
+    // MARK: More states
+
+    func testANightResumedAfterTheEdgeReadsToppingUp() {
+        var pieces = usualDays()
+        pieces[pieces.count - 1] = night(-1, 1170, 1440 + 370)
+        let now = read(day(pieces + [night(0, 390, nil)]), at: 400)
+        XCTAssertEqual(now.card.state, .toppingUp)
+        XCTAssertNil(now.card.line)
+    }
+
+    func testNoNightAndNothingSinceTheEdgeReadsNightNotLogged() {
+        let now = read(day(Array(usualDays().dropLast())), at: 600)
+        XCTAssertEqual(now.card.state, .nightNotLogged)
+        XCTAssertNil(now.notice)
+    }
+
+    func testANightLoggedAsANapReadsDayNotStarted() {
+        var pieces = usualDays()
+        pieces[pieces.count - 1] = nap(-1, 1170, 1860)
+        XCTAssertEqual(read(day(pieces), at: 480).card.state, .dayNotStarted)
+    }
+
+    func testAnOverdueNapReadsTimeToSleepWithTheMinutesPast() {
+        let missed = day(usualDays() + [nap(0, 570, 645)])
+        XCTAssertEqual(read(missed, at: 760).card.state, .soon)
+        XCTAssertEqual(read(missed, at: 780).card.state, .timeToSleep)
+        XCTAssertEqual(read(missed, at: 780).card.line, .pastPlan(5))
+        XCTAssertEqual(read(missed, at: 830).card.line, .pastPlan(55))
+    }
+
+    func testAWakeReadsJustWokeForItsFirstMinutes() {
+        XCTAssertEqual(plannedDay(at: 647).card.state, .justWoke)
+        XCTAssertEqual(plannedDay(at: 648).card.state, .justWoke)
+        XCTAssertEqual(plannedDay(at: 649).card.state, .nextSleep)
+    }
+
+    // MARK: Notice order
+
+    func testTheNoticesComeInTheirFixedOrder() throws {
+        // The fit beats the ask to check the schedule: 2 years, 07:00 to 23:00.
+        let long = day(usualDays(), month: 24, wake: 420, bedtime: 1380)
+        guard case .scheduleMisfit(let misfit)? = read(long, at: 600, scheduleCheckDue: true).notice else {
+            return XCTFail("the misfit comes first")
+        }
+        XCTAssertEqual(misfit.direction, .dayTooLong)
+
+        XCTAssertEqual(read(abandonedDay, at: 916, scheduleCheckDue: true).notice, .checkSchedule)
+        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 3, currentMonth: 6, schedule: abandonedDay.schedule))
+        XCTAssertTrue(step.changed)
+        XCTAssertEqual(read(abandonedDay, at: 916, newAge: step).notice, .newAge(step))
+        XCTAssertEqual(read(abandonedDay, at: 916, scheduleCheckDue: true, newAge: step).notice, .checkSchedule)
+    }
+
+    func testTheNoticesAboveTheHintIgnoreTheSwitch() throws {
+        let off = day(usualDays() + [nap(0, 570, 645)], hintsOn: false)
+        XCTAssertEqual(read(off, at: 916, scheduleCheckDue: true).notice, .checkSchedule)
+        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 3, currentMonth: 6, schedule: off.schedule))
+        XCTAssertEqual(read(off, at: 916, newAge: step).notice, .newAge(step))
+        let long = day(usualDays(), month: 24, wake: 420, bedtime: 1380, hintsOn: false)
+        guard case .scheduleMisfit? = read(long, at: 600).notice else { return XCTFail("the fit shows with hints off") }
+    }
+
+    // MARK: Hints
+
+    func testAThresholdHintShowsPastShowAndGoesOnlyAtClear() {
+        var shown = false
+        var sides: [Bool] = []
+        for over in [59, 61, 50, 46, 45, 44, 59, 61] {
+            shown = SleepHint.latched(over, show: SleepHint.sleepingLongerShow, clear: SleepHint.sleepingLongerClear,
+                                      wasShown: shown)
+            sides.append(shown)
+        }
+        XCTAssertEqual(sides, [false, true, true, true, false, false, false, true])
+        XCTAssertFalse(SleepHint.latched(nil, show: 60, clear: 45, wasShown: true))
+    }
+
+    func testANapPastItsPlanShowsSleepingLongerAnHourOver() {
+        // A nap from 09:30 still running; its plan ends 10:14.
+        let overlong = day(usualDays() + [nap(0, 570, nil)])
+        XCTAssertNil(hint(read(overlong, at: 674)))
+        XCTAssertEqual(hint(read(overlong, at: 675)), .sleepingLonger(overByMinutes: 61, napsLeft: true))
+    }
+
+    func testTheThresholdSidesAreKeptPerDayOnThePhone() {
+        let settings = SleepPlanDeviceSettings(defaults: suite)
+        let day = moment(0, 600), nextDay = moment(1, 600)
+        var memory = SleepCardMemory()
+        memory.sleepingLonger = true
+        settings.setCardMemory(memory, day: day, calendar: Self.calendar)
+        XCTAssertEqual(settings.cardMemory(on: moment(0, 1200), calendar: Self.calendar), memory)
+        XCTAssertEqual(settings.cardMemory(on: nextDay, calendar: Self.calendar), SleepCardMemory())
+
+        settings.closeAccuracyNotice(day: day, calendar: Self.calendar)
+        XCTAssertTrue(settings.cardMemory(on: day, calendar: Self.calendar).accuracyClosed)
+        XCTAssertTrue(settings.cardMemory(on: day, calendar: Self.calendar).sleepingLonger)
+    }
+
+    func testAReadingForTheNextDayKeepsTodaysMemory() {
+        let settings = SleepPlanDeviceSettings(defaults: suite)
+        var today = SleepCardMemory(), tomorrow = SleepCardMemory()
+        today.sleepingLonger = true
+        tomorrow.bedtimeMoved = true
+        settings.setCardMemory(today, day: moment(0, 600), calendar: Self.calendar)
+        settings.setCardMemory(tomorrow, day: moment(1, 10), calendar: Self.calendar)
+        XCTAssertEqual(settings.cardMemory(on: moment(0, 900), calendar: Self.calendar), today)
+        XCTAssertEqual(settings.cardMemory(on: moment(1, 900), calendar: Self.calendar), tomorrow)
+
+        settings.setCardMemory(SleepCardMemory(), day: moment(3, 600), calendar: Self.calendar)
+        XCTAssertEqual(settings.cardMemory(on: moment(0, 900), calendar: Self.calendar), SleepCardMemory(),
+                       "days far from the one written go")
+    }
+
+    func testReadNowStoresTheSideAndObeysADismissal() {
+        let settings = SleepPlanDeviceSettings(defaults: suite)
+        let overlong = day(usualDays() + [nap(0, 570, nil)])
+        let id = UUID()
+        func now(_ minute: Int) -> SleepNow {
+            settings.readNow(today: today(overlong, at: minute), row: overlong.row, schedule: overlong.schedule,
+                             babyID: id, correctedMonth: 6, scheduleCheckDue: false, calendar: Self.calendar)
+        }
+        XCTAssertNotNil(hint(now(700)))
+        XCTAssertTrue(settings.cardMemory(on: Self.today, calendar: Self.calendar).sleepingLonger)
+
+        settings.dismissUntilTomorrow(SleepHint.Kind.sleepingLonger.rawValue, day: Self.today, calendar: Self.calendar)
+        XCTAssertNil(hint(now(701)))
+    }
+
+    func testDismissingAKindHidesItsHintAndLetsTheNextShow() {
+        let overlong = day(usualDays() + [nap(0, 570, nil)])
+        XCTAssertNil(hint(read(overlong, at: 700, dismissed: [.sleepingLonger])))
+        let carry = read(day(carryOverDays()), at: 420)
+        guard case .carryOver? = hint(carry) else { return XCTFail("the carry-over is the first hint's second text") }
+        XCTAssertNil(hint(read(day(carryOverDays()), at: 420, dismissed: [.earlyBedtime])))
+    }
+
+    /// Yesterday's naps were half an hour each, two of three.
+    private func carryOverDays() -> [SleepPiece] {
+        let yesterday = Self.calendar.date(byAdding: .day, value: -1, to: Self.today)!
+        let start = Self.calendar.startOfDay(for: yesterday)
+        let kept = usualDays().filter { !($0.type == .nap && Self.calendar.startOfDay(for: $0.start) == start) }
+        return kept + [nap(-1, 570, 600), nap(-1, 780, 810), nap(0, 570, 645), nap(0, 780, 870), nap(0, 1005, 1035)]
+    }
+
+    // MARK: Night only
+
+    /// "No naps" at 6 months: only the night is planned, so a nap moves
+    /// nothing and no hint about the day can show.
+    func testANightOnlyDayAtNapCountZeroIgnoresALoggedNap() {
+        let bare = day(usualDays(), napCount: 0)
+        let withNap = day(usualDays() + [nap(0, 600, 690)], napCount: 0)
+        for minute in 420 ..< 1170 {
+            let a = read(bare, at: minute), b = read(withNap, at: minute)
+            XCTAssertEqual(a.card.state, .nightOnly, "\(minute)")
+            XCTAssertEqual(b.card.state, (600 ..< 690).contains(minute) ? .sleepRunning : .nightOnly, "\(minute)")
+            XCTAssertEqual(a.plan.bedtimeMinutes, b.plan.bedtimeMinutes, "\(minute)")
+            if !(600 ..< 690).contains(minute) { XCTAssertEqual(a.plan.nextSleep, b.plan.nextSleep, "\(minute)") }
+            XCTAssertNil(a.notice, "\(minute)")
+            XCTAssertNil(b.notice, "\(minute)")
+        }
+    }
+
+    func testNapCountZeroRunsNoFitCheck() {
+        let auto = day(usualDays(), month: 24, wake: 420, bedtime: 1380)
+        let none = day(usualDays(), month: 24, wake: 420, bedtime: 1380, napCount: 0)
+        XCTAssertNotNil(SleepScheduleFit.check(row: auto.row, schedule: auto.schedule))
+        XCTAssertNil(SleepScheduleFit.check(row: none.row, schedule: none.schedule))
+        XCTAssertNil(read(none, at: 600).notice)
+    }
+
+    // MARK: Questions
+
+    /// A usual morning: the first nap done, the plan's next nap ahead.
+    private func plannedDay(at minute: Int) -> SleepNow {
+        read(day(usualDays() + [nap(0, 570, 645), nap(0, 780, 870)].filter { $0.start <= moment(0, minute) }),
+             at: minute)
+    }
+
+    func testANapFarPastItsPlanAsksWhetherItBeganEarlier() throws {
+        let now = plannedDay(at: 700)
+        let row = try XCTUnwrap(now.plan.base.naps.isEmpty ? nil : SleepUsualTable.row(month: 6))
+        guard case .nap(let planned, false)? = now.plan.nextSleep else { return XCTFail("a nap is next") }
+        let late = planned + row.lateStart
+        XCTAssertEqual(SleepQuestions.atStart(startMinutes: late, plan: now.plan, row: row, viaEarlier: false), [])
+        XCTAssertEqual(SleepQuestions.atStart(startMinutes: late + 1, plan: now.plan, row: row, viaEarlier: false),
+                       [.fellAsleepEarlier(plannedStartMinutes: planned)])
+        XCTAssertEqual(SleepQuestions.atStart(startMinutes: late + 1, plan: now.plan, row: row, viaEarlier: true), [])
+    }
+
+    /// At 6 months a nap counts from 40 min and runs at most 2 h 30 min.
+    func testTheStopQuestions() throws {
+        let row = try XCTUnwrap(SleepUsualTable.row(month: 6))
+        func ask(_ start: Int, _ end: Int, _ planned: Int?) -> [SleepQuestions.Question] {
+            SleepQuestions.atStop(startMinutes: start, endMinutes: end, plannedMinutes: planned, row: row)
+        }
+        XCTAssertEqual(ask(600, 676, 62), [], "14 min over plan")
+        XCTAssertEqual(ask(600, 677, 62), [.confirmWake], "15 min over plan")
+        XCTAssertEqual(ask(600, 750, nil), [], "the longest nap")
+        XCTAssertEqual(ask(600, 751, nil), [.confirmWake], "past the longest nap")
+        XCTAssertEqual(ask(600, 656, 93), [], "0.6 of the plan")
+        XCTAssertEqual(ask(600, 655, 93), [.wokeEarly], "under 0.6 of the plan")
+        XCTAssertEqual(ask(600, 639, nil), [.wokeEarly], "under a nap that counts")
+        XCTAssertEqual(ask(600, 640, nil), [])
+        XCTAssertEqual(ask(1410, 1500, nil), [.logAsNight])
+        XCTAssertEqual(ask(1300, 1500, nil), [.confirmWake, .logAsNight], "two apply")
+        XCTAssertEqual(SleepQuestions.atStop(startMinutes: 1300, endMinutes: 1500, plannedMinutes: nil, row: nil),
+                       [.logAsNight])
+        XCTAssertEqual(SleepQuestions.atStop(startMinutes: 600, endMinutes: 900, plannedMinutes: nil, row: nil), [])
+    }
+
+    func testNapOrNightIsAskedOnlyInTheEveningGap() {
+        let now = plannedDay(at: 900)
+        let plan = now.plan
+        let lastEnd = plan.naps.map(\.end).max()!
+        let bedtime = plan.bedtimeMinutes
+        XCTAssertLessThan(lastEnd, bedtime - SleepQuestions.nightLeadMinutes)
+        func kind(_ start: Int) -> SleepQuestions.Kind {
+            SleepQuestions.kind(startMinutes: start, today: now.today, plan: plan)
+        }
+        XCTAssertEqual(kind(300), .night, "before the morning edge")
+        XCTAssertEqual(kind(lastEnd - 1), .nap, "inside the last nap's slot")
+        XCTAssertEqual(kind(lastEnd), .ask(napBedtimeMinutes: bedtime, nightBedtimeMinutes: lastEnd))
+        XCTAssertEqual(kind(bedtime - 61), .ask(napBedtimeMinutes: bedtime, nightBedtimeMinutes: bedtime - 61))
+        XCTAssertEqual(kind(bedtime - 60), .night)
+
+        let nightOnly = read(day(usualDays(), napCount: 0), at: 900)
+        for start in stride(from: 600, to: 1440, by: 5) {
+            if case .ask = SleepQuestions.kind(startMinutes: start, today: nightOnly.today, plan: nightOnly.plan) {
+                XCTFail("a night-only day never asks (\(start))")
+            }
+        }
+    }
+}
+
+#if targetEnvironment(simulator)
+/// The seeded days the app is looked at with, read minute by minute.
+extension SleepCardTests {
+
+    private func seeded(_ scenario: SeedScenario, hintsOn: Bool = true) -> Day {
+        let fixture = scenario.dayFixture
+        let month = fixture.extraDays < 0 ? fixture.ageMonths - 1 : fixture.ageMonths
+        let pieces = fixture.pieces.map { piece in
+            SleepPiece(start: moment(piece.day, piece.start), end: piece.end.map { moment(piece.day, $0) },
+                       type: piece.type)
+        }
+        return day(pieces, month: month, wake: fixture.wakeMinutes ?? 420,
+                   bedtime: fixture.bedtimeMinutes ?? (fixture.ageMonths < 15 ? 1170 : 1200), hintsOn: hintsOn)
+    }
+
+    private func start(of next: SleepDayPlan.NextSleep?) -> Int? {
+        switch next {
+        case .nap(let at, false)?: return at
+        case .night(let bedtime)?: return bedtime
+        default: return nil
+        }
+    }
+
+    private static let planless: Set<SleepCard.State> = [
+        .toppingUp, .sleepRunning, .empty, .nightWaking, .earlyMorning, .nightNotLogged, .dayNotStarted,
+        .nightOnly, .seemsNotLogged,
+    ]
+
+    func testEverySeededMinuteReadsOneConsistentStateAndNotice() {
+        for scenario in SeedScenario.dayPlanScenarios where scenario != .remindersFull {
+            var lastSeen: [SleepHint.Kind: Int] = [:]
+            var previous: SleepHint.Kind?
+            walk(seeded(scenario)) { minute, now in
+                let at = "\(scenario) \(minute)"
+                let state = now.card.state
+                if let hint = hint(now) {
+                    XCTAssertTrue(SleepHint.allowed(in: state, running: now.today.running), at)
+                    // A hint that went does not come back within ten minutes.
+                    if hint.kind != previous, let seen = lastSeen[hint.kind] {
+                        XCTAssertGreaterThan(minute - seen, 10, "\(at) \(hint.kind) flickers")
+                    }
+                    lastSeen[hint.kind] = minute
+                }
+                previous = hint(now)?.kind
+                if now.notice == .addSleeps { XCTAssertFalse(SleepNow.addSleepsHiddenIn.contains(state), at) }
+
+                switch state {
+                case _ where Self.planless.contains(state):
+                    XCTAssertNil(now.card.line, at)
+                case .soon:
+                    guard let start = start(of: now.card.next) else { return XCTFail(at) }
+                    let left = start - minute
+                    XCTAssertTrue((0 ... SleepCard.soonMostMinutes).contains(left), at)
+                    switch now.card.line {
+                    case .inMinutes?: XCTAssertGreaterThanOrEqual(left, 5, at)
+                    case nil: XCTAssertLessThan(left, 5, at)
+                    default: XCTFail(at)
+                    }
+                case .timeToSleep:
+                    if case .pastPlan(let over)? = now.card.line { XCTAssertGreaterThanOrEqual(over, 5, at) }
+                    else { XCTAssertNil(now.card.line, at) }
+                case .nextSleep, .justWoke:
+                    if case .pastPlan? = now.card.line { XCTFail(at) }
+                default:
+                    break
+                }
+            }
+        }
+    }
+
+    func testTheHintsSwitchChangesOnlyTheHint() {
+        for scenario in SeedScenario.dayPlanScenarios where scenario != .remindersFull {
+            var on: [SleepNow] = []
+            walk(seeded(scenario)) { _, now in on.append(now) }
+            walk(seeded(scenario, hintsOn: false)) { minute, off in
+                let at = "\(scenario) \(minute)"
+                XCTAssertEqual(off.plan, on[minute].plan, at)
+                XCTAssertEqual(off.card, on[minute].card, at)
+                XCTAssertNil(hint(off), at)
+                if hint(on[minute]) == nil { XCTAssertEqual(off.notice, on[minute].notice, at) }
+                else { XCTAssertNil(off.notice, at) }
+            }
+        }
+    }
+
+    func testAWakingAtThreeReadsNightWaking() {
+        XCTAssertEqual(read(seeded(.nightWaking0300), at: 180).card.state, .nightWaking)
+    }
+
+    /// The seed's first nap reads long, so the plan starts the second at
+    /// 12:53, after a 128-minute window: "soon" starts 25 minutes before it
+    /// (a fifth of the window), and "time to sleep" the minute after it.
+    func testSoonOnTheUsualDay() {
+        let usual = seeded(.dayOnPlan)
+        let plan = read(usual, at: 747).plan
+        XCTAssertEqual(plan.nextSleep, .nap(startMinutes: 773, overdue: false))
+        XCTAssertTrue(plan.windows.contains(SleepBasePlan.Slot(start: 645, end: 773)))
+        func card(_ minute: Int) -> SleepCard { read(usual, at: minute).card }
+        XCTAssertEqual(card(747).state, .nextSleep)
+        XCTAssertEqual(card(748).state, .soon)
+        XCTAssertEqual(card(748).line, .inMinutes(25))
+        XCTAssertEqual(card(765).line, .inMinutes(10))
+        XCTAssertEqual(card(769).state, .soon)
+        XCTAssertNil(card(769).line, "no number under 5 minutes")
+        XCTAssertEqual(card(773).state, .soon)
+        XCTAssertEqual(card(774).state, .timeToSleep)
+        XCTAssertNil(card(777).line, "no amount past the plan under 5 minutes")
+        XCTAssertEqual(card(778).line, .pastPlan(5))
+    }
+
+    func testAnEarlyBedtimeIsOfferedThenAppliedAndStays() {
+        let short = seeded(.bedtimeEarly)
+        guard case .earlyBedtime(let offered)? = hint(read(short, at: 916)) else { return XCTFail("offered") }
+        XCTAssertFalse(offered.applied)
+        XCTAssertEqual(offered.bedtimeMinutes, 1110)
+
+        var memory = SleepCardMemory()
+        for minute in 1026 ..< 1110 {
+            let now = read(short, at: minute, memory: memory)
+            memory = now.memory
+            guard case .earlyBedtime(let early)? = hint(now) else { return XCTFail("\(minute)") }
+            XCTAssertTrue(early.applied, "\(minute)")
+            XCTAssertEqual(now.plan.bedtimeMinutes, 1110, "\(minute)")
+            XCTAssertEqual(now.card.next, .night(bedtimeMinutes: 1110), "\(minute)")
+        }
+    }
+
+    /// An overlong nap changes the day's nap count, and that hint shows first;
+    /// once it is dismissed the next hint that holds takes its place.
+    func testDismissingTheShownHintLetsTheNextShow() {
+        let overlong = seeded(.napOverlong)
+        var memory = SleepCardMemory()
+        for minute in 0 ..< 776 { memory = read(overlong, at: minute, memory: memory).memory }
+        XCTAssertEqual(hint(read(overlong, at: 776, memory: memory))?.kind, .napCountChanged)
+        guard case .sleepingLonger? = hint(read(overlong, at: 776, dismissed: [.napCountChanged], memory: memory)) else {
+            return XCTFail("the next hint shows")
+        }
+    }
+
+    /// The usual day's first nap reads long, so by 16:30 the plan offers
+    /// bedtime at 18:30 without moving the day's own.
+    func testTheUsualDayOffersAnEarlyBedtimeAtHalfPastFour() {
+        guard case .earlyBedtime(let early)? = hint(read(seeded(.dayOnPlan), at: 990)) else { return XCTFail("offered") }
+        XCTAssertFalse(early.applied)
+        XCTAssertEqual(early.bedtimeMinutes, 1110)
+    }
+}
+#endif
