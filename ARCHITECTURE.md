@@ -76,8 +76,8 @@ never carries one phone's reminders to the other.
 
 **A night is read, not stored.** `Core/SleepDay/` (compiled into the app and
 the widget) turns sleep records into sleep days, with the time from
-`AppClock`. No screen reads it yet: the Sleep tab, the weekly card, the
-report and the widget still file each record on the day it starts. `SleepDays.split` walks the pieces in start order
+`AppClock`. With the day plan on, the readers that count sleep read it
+(below); the Sleep tab still lists records. `SleepDays.split` walks the pieces in start order
 and joins night-typed pieces into one `SleepNight`, filed on the date of its
 morning: a night begun before noon is its own date's, one begun from noon on
 the next date's. A waking before the morning edge (the earlier of 06:00 and
@@ -86,7 +86,9 @@ the edge a piece joins only when the gap before it is under
 `SleepJoinRule.joinGap` (half the age's shortest wake window, never under 25
 nor over 90 minutes) and it starts no later than the later of 07:00 and the
 wake time, and never after 09:30. A nap-typed piece never joins and ends the
-night it falls in; a night piece after it, still before the edge, opens a
+night it falls in, and so does a finished night-typed piece begun from noon
+on and ended before 17:00 (`readsAsAfternoonNap`: it reads as a nap, the
+record keeps its type; a running one stays a night piece); a night piece after it, still before the edge, opens a
 second night of the same morning, and `SleepDay.night` is the one with the
 most sleep. A night-typed piece at or after the edge that joins nothing,
 before noon, reads as a nap. Time asleep is the union of the pieces; wakings
@@ -105,6 +107,24 @@ day's date, so totals stay time asleep and the longest sleep stays the
 longest stretch. A period that starts after its first midnight cuts the
 sleep before its start, and a caller may leave running sleep out; the night
 is still joined from every piece. `SleepDayTests` pins the rules.
+
+**Every reader of sleep counts by the same reading.** `SleepDayReading`
+(`SleepDayReading+PeriodSummary.swift`, app only) is the pieces, the join
+rule and `now`; it builds the adapter's input with running sleep left out and
+every piece held at `now` (one begun later dropped, one ending later cut).
+Home's today (`total(day:)`), the weekly summary and its chart, the doctor
+report (`Input.sleepRule`), the PDF Summary card (`sleepSummary`; a night of
+several pieces is one sleep) and the offer cards' sleep figures all take an
+optional reading, so a day's total cannot differ between them. The store
+bridges fill it only with `DayPlanFlag` on (`SleepDayReading.current`); a
+reader given none counts records as 1.4.0 did. The report's longest sleep
+is the longest piece, the CSV stays one row a record, the offer cards' bars
+count records, and the Live Activity reads the running record. The widget
+shows a finished night as its whole time asleep (`SleepDays.lastSleep`,
+built into both targets) from 36 h of sleep it fetches with the flag on.
+Home's sleep target with the flag on is the table's usual night plus usual
+day (`SleepUsualTable.dailyTargetMinutes`; the night alone with "No naps").
+`SleepDayReadersTests` reads one seeded week through every reader.
 
 **The base plan of a day is computed from the age and the schedule.**
 `Core/SleepPlan/` (app and widget; no store, no UI, no clock of its own)
