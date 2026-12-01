@@ -876,3 +876,91 @@ It is the same `List`, heading, row heights and footers as § 13.1. Every change
 
 - **No working text yet:** the notice and button for "not asked yet", the footer's line for a plan with no naps, "Delete Reminder" with its question, the editor's titles for a new and a saved reminder, and VoiceOver's label for a lead time.
 - **Possible words, not final:** the screen's name, the three rows, "How long before", the footer on how far ahead reminders are set, "Your reminders", "Add Reminder", "Text" with its placeholder, "You can add up to five.", "Notifications are off" with its body, and the new name of the system settings row. "Time" and "Open Settings" already exist.
+
+## 15. Onboarding
+
+Ten pages with the new features on; the nine of 1.4.0 with them off. A parent who updates sees none of them and gets "Check your schedule" once on Home (§ 5). A new parent does not get that notice, having just seen the times. Nothing here sells anything or mentions Premium.
+
+| # | page | change |
+|---|---|---|
+| 1 | Welcome | **changed:** the promise, § 15.1 |
+| 2 | Name | none |
+| 3 | Birth | none in layout |
+| 4 | **Schedule** | **new**, § 15.2 |
+| 5 | Feeding | none |
+| 6 | Growth | none |
+| 7 | Fact | texts only; the first sentences, their numbers and the count-up stay |
+| 8 | Growth showcase | none |
+| 9 | Notifications | **changed:** texts and one icon, § 15.4 |
+| 10 | Widgets | texts only, § 15.5 |
+
+Schedule comes right after Birth because its defaults need the birth date and the weeks of pregnancy. Progress on the five question pages: name 0.18, birth 0.40, schedule 0.62, feeding 0.82, growth 1.0. The bar still starts ahead of an even share, and no step is longer than in 1.4.0. The other five pages have no bar. Schedule needs its own value in the recorded page views, so the pages after it must not be recorded under shifted numbers.
+
+### 15.1 Welcome
+
+- **The promise names sleep and feeding.** It takes the tagline's place: headline (18 medium, BBTextPrimary; line 21.2 at Large, 38.8 at AX2), then the body sm 8 below (text, BBTextPrimary), then the age note sm 8 below (label, BBTextSecondary). All three are centred, lg 24 from the sides, and wrap with no forced line breaks and no line limit.
+- **The age note stays.** The page comes before the birth date, so every parent sees the same promise, but the feeding line on Home stops at 12 months.
+- The brand, the three feature cards, the entrance motion and "Start" do not change. The top block's height of 320 is a minimum, so the promise makes it taller. The whole page scrolls, "Start" included.
+
+### 15.2 Schedule
+
+```
+┌────────────────────────────────┐   The times don't fit:
+│ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬──────────│  ┌────────────────────────────┐
+│ ‹ Back                         │  │ Wake time          7:00 AM │
+│              (bed)             │  │ Bedtime            8:00 PM │
+│    What are your usual wake    │  └────────────────────────────┘
+│       time and bedtime?        │  (the limits, in words)      †
+│    The day plan starts from    │  ┌────────────────────────────┐
+│          these times.          │  │ The day plan doesn't fit   │
+│ ┌────────────────────────────┐ │  │ this schedule              │
+│ │ Wake time          7:00 AM │ │  │ (sentence, three values)   │
+│ │ Bedtime            7:30 PM │ │  │ Move Bedtime to 8:30 PM    │
+│ └────────────────────────────┘ │  └────────────────────────────┘
+│ (the limits, in words)       † │  (no preview)
+│ Preview                      † │
+│ ┌────────────────────────────┐ │
+│ │ Naps                     3 │ │
+│ │ First nap                  │ │
+│ │ ≈ 9:05 AM – ≈ 10:20 AM     │ │
+│ │ Night Sleep                │ │
+│ │ ≈ 7:30 PM                  │ │
+│ └────────────────────────────┘ │
+│ [           Next  →          ] │   Next is disabled
+└────────────────────────────────┘
+```
+
+- **Frame:** as on Birth, with the progress bar, Back, a scroll view, and Next below it, not over it. The content is `onboardingHeroIcon("bed.double.fill")` in the sleep colour, title and hint in Birth's types, then the cards, xl 32 apart. Cards are full width with lg 24 at the sides.
+- **Times:** one `bbCard()` with § 13.3's two rows, picker limits, stacking and limits line (text, BBTextSecondary, sm 8 below the card). The defaults come from the age, so a parent who agrees only taps Next.
+- **The nap count is not asked.** It stays on Auto and can be changed in settings (§ 13.5).
+- **Fit check:** § 13.4's parts, words and three cases, in a `bbCard()` md 16 below the limits line. There is no "Not saved until it fits.", as nothing is saved yet. In the last case the line says what to change. There is no "Open Schedule" here.
+- **Next waits until the times fit and are inside the limits.** Until then it is disabled, drawn as on the name page. The fit check is its visible reason; if only the limits are broken, the limits line is. VoiceOver gets a hint on Next: "Available once the times fit."† Back always works.
+- **When the fit check appears**, the page scrolls until its last line or button is fully visible above Next. If the card is taller than the space, its top is shown first and the button can be scrolled to. With Reduce Motion the scroll has no animation. VoiceOver announces the title once, and focus stays on the picker.
+- **After the one-tap fix** the card leaves, Next works, and VoiceOver focus goes to "Bedtime", which reads its new time.
+
+### 15.3 Preview, defaults and saving
+
+- **Preview:** three stacked value rows from the base plan for the times on screen, with the real engine: "Naps" (the number Auto picked), "First nap"† (its planned start and end) and "Night Sleep" (its planned start, with no end). Planned times have "≈". It has only three rows because a newborn's seven naps would push everything else off the page; the full day is on the plan screen. The same label and footer as § 13.6 apply, with § 12.4's extra line first at the weak-evidence ages.
+- **Past the table's range** there is no fit check. The preview has "Night Sleep" only, with "The plan shows only the night."
+- **While the fit check shows, the preview is hidden**, so the reason and its fix are the next thing on the page.
+- **Back, then a different birth date or number of weeks:** a time the parent has not touched takes the new age's default. One they changed stays. The check runs again, and Next follows it.
+- **The times are held until the last page** and saved with the baby when it is created there. Only a time the parent changed, by hand or with the fix, is marked as theirs. Until then nothing about the schedule is stored.
+- **After the last page**, Home's card already shows the next slot of the base plan. There is no separate "your plan" page, because the preview has already shown what the times give.
+
+### 15.4 Notifications
+
+- The layout, the one system request, "Turn on notifications" and "Not now" do not change. Refusing or skipping leaves the plan and the card as they are; § 14.4 says what the reminders screen then shows.
+- **The title and all three points get new texts** that match the new reminders: a feeding reminder up to 12 months, sleep reminders from the plan, and what can come through Do Not Disturb.
+- **The first point's icon becomes `heart.fill`**, the feeding symbol on the welcome page, in place of `waveform.path.ecg`. A heart trace went with "learns your rhythm". Beside the new text, which makes no such claim, it would look like a medical reading. `moon.zzz.fill` and `bell.slash.fill` still fit. The tint and the badge stay.
+
+### 15.5 Facts and the last page
+
+- **Facts:** the second sentences of the newborn and infant facts change, because they spoke of the old tracking. The page's layout does not.
+- **Last page:** the button, the title and the list of free features name the day plan. The button grows with its text and is never cut. The list wraps in full, with no price and no lock.
+
+### 15.6 AX2, identifiers, texts
+
+- **AX2 on a 320 pt phone:** the schedule page scrolls in full above Next, and rows and value rows stack. "Move Bedtime to …" can always be scrolled fully clear of Next. The widths here are not measured.
+- **Identifiers:** `onboarding.page.schedule`; `onboarding.schedule.wake`, `.bedtime`, `.fit`, `.fit.move`, `.preview`; `onboarding.next` as on the other question pages.
+- **No working text yet:** "First nap" and VoiceOver's hint on Next. The limits line, "Change the wake time too.", "Preview" and its footer are the same texts as in § 13.9.
+- **Possible words, not final:** the promise's headline, body and age note; the schedule's title and hint; the notifications title and three points; both facts' second sentences; and the last page's button, title and list. "Wake time" and "Bedtime" are the same texts as in § 13.
