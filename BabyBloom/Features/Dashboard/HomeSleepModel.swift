@@ -72,6 +72,16 @@ final class HomeSleepModel {
         if new != reading { reading = new }
     }
 
+    /// For a refresh nobody asked for: the clock, or a save made elsewhere.
+    /// Returns the title to announce when the card's state has changed.
+    func refreshByItself(now: Date = AppClock.now) -> String? {
+        let before = reading
+        refresh(now: now)
+        guard let before, let reading, before.babyID == reading.babyID,
+              before.now.card.state != reading.now.card.state else { return nil }
+        return reading.card.title
+    }
+
     // MARK: The notice
 
     // Each takes the notice it was drawn with: another can be due by the tap.

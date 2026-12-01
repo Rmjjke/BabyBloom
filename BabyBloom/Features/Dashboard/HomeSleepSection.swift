@@ -1,0 +1,138 @@
+import SwiftData
+import SwiftUI
+
+/// Home's day group: the sleep card and at most one notice under it. Empty,
+/// with no gap, while there is no baby to plan for.
+struct HomeSleepSection: View {
+    let screen: HomeSleepScreen
+    let log: SleepLogModel
+    let deleter: SleepRecordDeleter
+    /// Nothing covers Home.
+    let isInFront: Bool
+
+    @Environment(\.modelContext) private var modelContext
+    @AccessibilityFocusState private var isTitleFocused: Bool
+    @AccessibilityFocusState private var isNoticeFocused: Bool
+
+    private var home: HomeSleepModel { .shared }
+
+    var body: some View {
+        if let reading = home.reading {
+            VStack(spacing: BBTheme.Spacing.md) {
+                card(reading)
+                if let notice = reading.now.notice, let content = reading.notice {
+                    self.notice(notice, content)
+                        .id(content.id)
+                        .transition(.opacity)
+                }
+            }
+            .sleepTitleFocus(log, $isTitleFocused)
+            .task(id: screen.focus) { await moveFocus() }
+            .onChange(of: seen(reading), initial: true) { _, notice in
+                if let notice { home.wasOnScreen(notice) }
+            }
+        }
+    }
+
+    // MARK: The card
+
+    private func card(_ reading: HomeSleepModel.Reading) -> some View {
+        // The actions keep this copy: a menu can stay open after its sleep
+        // has been stopped or deleted.
+        let running = reading.running
+        return BBNextSleepCard(
+            card: reading.card, progress: reading.now.figures.progress, running: running,
+            isTitleFocused: $isTitleFocused,
+            onTypeChange: { type in
+                guard let running else { return }
+                TimerActions.setType(type, ofRunning: running.id, in: modelContext)
+                home.refresh()
+            },
+            onAction: act
+        ) {
+            // Read at once, so the title and the button change together.
+            SleepLogControls(running: running, model: log, deleter: deleter) { home.refresh() }
+        }
+    }
+
+    private func act(_ action: SleepCardContent.Action) {
+        switch action {
+        case .addSleep(let type):
+            screen.sheet = .add(type)
+        case .changeToNight(let id):
+            screen.changeToNight(id, in: home)
+        case .putDown:
+            home.putDown()
+            screen.focus = .title
+        }
+    }
+
+    // MARK: The notice
+
+    private func notice(_ notice: SleepNotice, _ content: SleepNoticeContent) -> some View {
+        BBNoticeCard(
+            notice: content, isFocused: $isNoticeFocused,
+            onAction: { act($0, on: notice) },
+            onClose: {
+                home.close(notice)
+                screen.focus = .notice
+            },
+            onHideForToday: { kind in
+                home.hideForToday(kind)
+                screen.focus = .notice
+            },
+            onTurnOff: { kind in
+                home.turnOff(kind)
+                screen.focus = .notice
+            }
+        )
+        .onGeometryChange(for: Bool.self) { proxy in
+            guard let viewport = proxy.bounds(of: .scrollView) else { return false }
+            let visible = viewport.intersection(CGRect(origin: .zero, size: proxy.size))
+            return SeenOnScreen.isSeen(height: proxy.size.height, visible: visible.height,
+                                       viewport: viewport.height)
+        } action: { isInView in
+            screen.notice(content.id, isInView: isInView)
+        }
+    }
+
+    /// The action also answers a notice that is shown once, except "Add
+    /// Sleep": that notice goes when a sleep has been added.
+    private func act(_ action: SleepNoticeContent.Action, on notice: SleepNotice) {
+        switch action {
+        case .moveBedtime(let minutes):
+            home.moveBedtime(to: minutes)
+            home.close(notice)
+            screen.focus = .notice
+        case .openSchedule:
+            screen.showsSchedule = true
+            home.close(notice)
+        case .addSleep:
+            screen.sheet = .add(.nap)
+        }
+    }
+
+    private func seen(_ reading: HomeSleepModel.Reading) -> SleepNotice? {
+        isInFront && screen.seenNotice == reading.notice?.id ? reading.now.notice : nil
+    }
+
+    // MARK: VoiceOver
+
+    /// The tapped button is gone, so VoiceOver moves by itself first and
+    /// would override a focus set at once. With no notice left it goes to
+    /// the card's title.
+    private func moveFocus() async {
+        guard let target = screen.focus else { return }
+        try? await Task.sleep(for: .seconds(SavedRowCueModel.focusDelay))
+        if !Task.isCancelled {
+            if target == .notice, home.reading?.notice != nil {
+                isNoticeFocused = true
+            } else {
+                isTitleFocused = true
+            }
+        }
+        // Kept, it would move the focus again when Home comes back; a newer
+        // one stays.
+        if screen.focus == target { screen.focus = nil }
+    }
+}

@@ -54,7 +54,9 @@ struct DashboardView: View {
     /// back while Home has stayed on screen.
     @State private var returningFromBackground = false
     @AppStorage("weekly.hiddenWeek") private var hiddenWeek = ""
-    @State private var sleepLog = SleepLogModel()
+    @State private var sleepLog = SleepLogModel(hasAwakeTitle: true)
+    /// The sleep card's and its notice's own sheets and push.
+    @State private var sleepScreen = HomeSleepScreen()
     /// Cancels the running sleep; Home deletes no finished one.
     @State private var sleepDeleter = SleepRecordDeleter()
     @Environment(\.modelContext) private var modelContext
@@ -116,7 +118,7 @@ struct DashboardView: View {
         sleeps.first(where: { $0.isActive })
     }
 
-    /// With the day plan on, a running sleep is in the log card alone.
+    /// With the day plan on, a running sleep is in the sleep card alone.
     private var sleepTimerRow: SleepEntry? {
         DayPlanFlag.isOn ? nil : activeSleep
     }
@@ -131,7 +133,8 @@ struct DashboardView: View {
                         activeTimersSection
                     }
                     if DayPlanFlag.isOn {
-                        SleepLogCard(place: .home, active: activeSleep, model: sleepLog, deleter: sleepDeleter)
+                        HomeSleepSection(screen: sleepScreen, log: sleepLog, deleter: sleepDeleter,
+                                         isInFront: isInFront)
                     }
                     // Under the timers, above last week.
                     MedicationHomeSection()
@@ -161,7 +164,9 @@ struct DashboardView: View {
                 }
                 .padding(.horizontal, BBTheme.Spacing.md)
                 .padding(.bottom, BBTheme.Spacing.xl)
+                .homeSleepMotion()
             }
+            .homeSleepUpdates(sleepScreen, isInFront: isInFront)
             // On the always-drawn scroll view, not in the section: the section
             // is absent on a day with no event, and a save dated yesterday
             // still pushes Events.
@@ -207,6 +212,7 @@ struct DashboardView: View {
         }
         .entrySheet(isPresented: $showQuickGrowthSheet)  { AddGrowthSheet() }
         .sleepLogPresentations(sleepLog)
+        .homeSleepPresentations(sleepScreen)
         .sleepDeletionAlerts(sleepDeleter, in: modelContext)
         .sheet(item: $paywallSource) { source in
             PaywallView(source: source, offer: source == .offer ? offerForPaywall : nil)
@@ -272,7 +278,13 @@ struct DashboardView: View {
     private var anySheetOpen: Bool {
         showQuickFeedingSheet || showQuickSleepSheet || showQuickDiaperSheet || showQuickEventSheet
             || showQuickGrowthSheet || showProfileEdit || paywallSource != nil
-            || sleepLog.isPresenting || sleepDeleter.isAsking
+            || sleepLog.isPresenting || sleepDeleter.isAsking || sleepScreen.isPresenting
+    }
+
+    /// Home itself is what the parent sees: no other tab, pushed screen,
+    /// sheet or alert.
+    private var isInFront: Bool {
+        homeVisible && sleepScreen.isShown && scenePhase == .active && !anySheetOpen
     }
 
     private var offerSituation: OfferRule.Situation {
