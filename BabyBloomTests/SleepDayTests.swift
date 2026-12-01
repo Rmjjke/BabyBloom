@@ -303,4 +303,52 @@ final class SleepDayTests: XCTestCase {
         XCTAssertEqual(PeriodSummary.make(start: start, end: end, input: finished, calendar: calendar).sleepByDay,
                        [TimeInterval(4 * 3600)])
     }
+
+    // MARK: An afternoon piece typed night
+
+    func testAFinishedAfternoonPieceTypedNightReadsAsANapAndKeepsItsType() {
+        let result = split([night(at(2, 13), at(2, 15))])
+        XCTAssertTrue(result.nights.isEmpty)
+        XCTAssertEqual(result.naps.count, 1)
+        XCTAssertEqual(result.naps.first?.type, .night, "the record keeps its type")
+    }
+
+    func testTheAfternoonRuleRunsFromNoonToBeforeFive() {
+        XCTAssertEqual(split([night(at(2, 12), at(2, 16, 59))]).naps.count, 1, "from 12:00, to 16:59")
+        XCTAssertEqual(split([night(at(2, 13), at(2, 17))]).nights.count, 1, "ending at 17:00 is a night")
+        // Begun before noon the afternoon rule leaves it be (a lone morning
+        // piece may still read as a top-up nap by the morning rule).
+        XCTAssertFalse(SleepDays.readsAsAfternoonNap(night(at(2, 11, 59), at(2, 14)), calendar: calendar),
+                       "begun before noon")
+        XCTAssertFalse(SleepDays.readsAsAfternoonNap(nap(at(2, 13), at(2, 15)), calendar: calendar))
+    }
+
+    func testARunningAfternoonPieceStaysANightPiece() {
+        let result = split([night(at(2, 13), nil)], now: at(2, 14))
+        XCTAssertEqual(result.nights.count, 1)
+        XCTAssertTrue(result.naps.isEmpty)
+    }
+
+    func testAnAfternoonPieceNoLongerSwallowsTheEveningsBedtime() {
+        let result = split([night(at(2, 13), at(2, 14, 30)), night(at(2, 19, 30), at(3, 6))], now: at(3, 12))
+        XCTAssertEqual(result.naps.count, 1)
+        XCTAssertEqual(result.nights.count, 1)
+        XCTAssertEqual(result.nights.first?.start, at(2, 19, 30))
+        XCTAssertEqual(result.nights.first?.date, at(3, 0))
+    }
+
+    // MARK: The last sleep
+
+    func testTheLastSleepOfANightIsTheWholeNightAsleep() {
+        let pieces = [night(at(1, 20), at(2, 1)), night(at(2, 1, 30), at(2, 6, 30))]
+        XCTAssertEqual(SleepDays.lastSleep(pieces, rule: fourMonths, now: at(2, 7), calendar: calendar),
+                       TimeInterval(600 * 60), "5 h + 5 h, the waking left out")
+    }
+
+    func testTheLastSleepOfANapIsItsOwnLength() {
+        let pieces = [night(at(1, 20), at(2, 6)), nap(at(2, 9), at(2, 10, 15))]
+        XCTAssertEqual(SleepDays.lastSleep(pieces, rule: fourMonths, now: at(2, 11), calendar: calendar),
+                       TimeInterval(75 * 60))
+        XCTAssertNil(SleepDays.lastSleep([], rule: fourMonths, now: at(2, 11), calendar: calendar))
+    }
 }
