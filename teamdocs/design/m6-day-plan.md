@@ -568,7 +568,7 @@ The screen reads the plan and the card's state, and **computes nothing**. Its st
 │ └────────────────────────────┘ │  │ │ Time awake                 │ │
 │ Next                           │  │ │ 9 h 48 min                 │ │
 │ ┌────────────────────────────┐ │  │ └────────────────────────────┘ │
-│ │ Nap     ≈ 4:25 – ≈ 5:10 PM │ │  │ Now                            │
+│ │ Nap ≈ 4:25 PM – ≈ 5:10 PM  │ │  │ Now                            │
 │ │ ≈ 45 min                   │ │  │ ┌────────────────────────────┐ │
 │ │ ────────────────────────── │ │  │ │ Night Sleep                │ │
 │ │ Time awake    ≈ 2 h 50 min │ │  │ │ Fell asleep              † │ │
@@ -685,3 +685,116 @@ Off by default. The switch is on the schedule screen (§ 13). When on, it is a s
 - **No working text yet:** "Day Summary", "Planned time awake", "Fell asleep" as a label, "Counted from the logged sleeps.", "Day Balance", "Usual at this age", the three balance sentences. "Woke up" is in § 11.
 - **Possible words, not final:** "Now", "Next", "Done", "Time awake", "Naps", "Day sleep", the under-4-months line, "Add sleeps for accuracy", and all of "How This Plan Works".
 - **Reused as they are:** the card's titles, lines, hero labels and actions, and "In your schedule" from the notice. Each must have the same words in both places.
+
+## 13. Sleep schedule screen
+
+Settings → the baby section → "Sleep Schedule", a navigation row under the baby's own row. Home's "Open Schedule" (§ 5) pushes the same screen inside Home's stack. Nothing on it is locked.
+
+### 13.1 Order
+
+```
+┌────────────────────────────────┐   Fit check, under the times:
+│ ‹         Sleep Schedule       │  ┌────────────────────────────┐
+│ ┌────────────────────────────┐ │  │ The day plan doesn't fit   │
+│ │ Wake time          7:00 AM │ │  │ this schedule              │
+│ │ Bedtime            8:00 PM │ │  │ The plan needs more time   │
+│ └────────────────────────────┘ │  │ between wake and bedtime.  │
+│ (the limits, in words)       † │  │ For the plan               │
+│ (the fit check, when needed)   │  │ 11 h                       │
+│ ┌────────────────────────────┐ │  │ In your schedule           │
+│ │ Naps               (−) (+) │ │  │ 10 h 30 min                │
+│ │ 2                          │ │  │ Difference                 │
+│ │ Set by you               † │ │  │ 30 min                     │
+│ │ Back to Auto               │ │  │ Not saved until it fits. † │
+│ └────────────────────────────┘ │  │ Move Bedtime to 8:30 PM    │
+│ Preview                      † │  └────────────────────────────┘
+│ ┌────────────────────────────┐ │
+│ │ (wake, naps, time awake,   │ │
+│ │  night)                    │ │
+│ └────────────────────────────┘ │
+│ (what the preview shows)     † │
+│ ┌────────────────────────────┐ │
+│ │ Plan hints            (on) │ │
+│ │ Hidden hints           2 › │ │
+│ └────────────────────────────┘ │
+│ ┌────────────────────────────┐ │
+│ │ Day balance          (off) │ │
+│ │ "Earlier…" times  5, 10  › │ │
+│ └────────────────────────────┘ │
+└────────────────────────────────┘
+```
+
+The same `List` as Settings, with the same background, insets and surfaces. Its first row is `BBScreenListHeading(title:)`. Rows are min height 44. A footer is text type in BBTextSecondary and wraps. Times, fit check, naps and preview come in that order, so each change and its result are next to each other. Where a row holds more than one button, each button has `.buttonStyle(.borderless)`; otherwise the List row takes every tap.
+
+### 13.2 What saves, and when
+
+- **Everything applies at once**, as elsewhere in Settings. There is no Save button, so switches and times behave the same way.
+- **A change of wake time or bedtime that fits** is saved as soon as it is made. Only the time the parent changed becomes their own; the other may still move with age.
+- **A change that does not fit is held, not saved.** The pickers, the fit check and the preview show the held times. The fit check adds "Not saved until it fits."† Home and the reminders keep the saved schedule. Once the held times fit, by hand or with the one-tap fix, they are saved together. This lets a parent change both times even when the first change alone does not fit. Leaving the screen drops the held times; the line has already said they are not saved.
+- **A saved schedule can stop fitting**, for example at a new age. The fit check then shows on opening **without** that line, because these are the saved times. The other controls still work.
+- **The nap count and the switches never wait for the times.** The fit check does not depend on the nap count: it asks whether any usual count for the age fits the day. A saved change to the times or the count updates the plan, Home and the reminders together.
+
+### 13.3 Wake time and bedtime
+
+- Two rows: label in field type, BBTextPrimary, and a compact `DatePicker` (hour and minute, to the minute). They stack sm 8 apart when they do not fit side by side, and always at accessibility sizes. The time is exact.
+- **The pickers stay inside the limits**, so no impossible time can be picked and no value moves by itself:
+  - **Wake:** from 5:00 to 9:30 AM, and from 10 to 17 h before the bedtime shown.
+  - **Bedtime:** from 10 to 17 h after the wake shown, and no later than 11:30 PM.
+- **A footer gives the limits in words**†: the wake hours, the latest bedtime, and a night of 7 to 14 h. Otherwise a parent would only find that the picker stops.
+
+### 13.4 The fit check
+
+It is a section of its own between the times and "Naps", present only when the times shown do not fit. Its parts come in this order, sm 8 apart: the notice's title (title type, `BBSteppedText`), the sentence for the direction (text), three stacked value rows, "Not saved until it fits."† when the times are held (text, BBTextPrimary), and the fix. These are § 5's words and rows, and the numbers come from the same check.
+
+| case | sentence | fix |
+|---|---|---|
+| the day is too short | "The plan needs more time between wake and bedtime." | "Move Bedtime to 8:30 PM", later |
+| the day is too long | "The plan needs less time between wake and bedtime." | "Move Bedtime to 7:30 PM", earlier |
+| either, and no bedtime inside the limits fits | the same sentence | no button. A line instead: "Change the wake time too."† |
+
+- **The last case:** Home's notice has "Open Schedule" in place of the move. On this screen that button would lead nowhere, so a line says what to change.
+- The fix is action type in BBPrimary, at least 44 × 44, leading. It changes the bedtime only, to the exact time it names.
+- There is no red, icon, close or menu. It shows with hints off, and with "No naps" too: the limits and the check do not change with the count.
+
+### 13.5 Naps
+
+- **Row:** "Naps" (field type, BBTextPrimary), then the value (figure, BBTextPrimary) xs 4 below. Trailing, at least sm 8 from them: two buttons sm 8 apart, each 44 × 44, `minus.circle` and `plus.circle`, 22 regular, BBPrimary (5.62 / 6.16 on BBSurface). At accessibility sizes the buttons go under the value, leading, sm 8 below. Buttons keep their places as the value changes.
+- **Under the value, sm 8 below:**
+  - **Auto:** the line "Auto" (text, BBTextSecondary), and the value is the number the plan picked. There is no "Back to Auto".
+  - **By hand:** the line "Set by you"† (text, BBTextSecondary) and the button "Back to Auto" (action, BBPrimary, at least 44 × 44). They sit on one line if they fit, at least sm 8 apart, else stacked; always stacked at accessibility sizes.
+- **The first tap on − or +** starts from the number on screen, changes it by one and turns Auto off. The line and button appear right there. Choosing the number Auto had picked is still by hand.
+- **Range:** from 1, or from **0 at 12 months and over**, up to 2 above the usual range for the age. The age is the one the plan uses. At 0 the value is the words "No naps". Auto never picks 0. At either end that button is disabled.
+- **A saved number now outside the range**, for example after a birthday, is shown as it is. It can only move toward the range.
+- **One note at most**, under that line (text, BBTextSecondary, no colour change). The first that holds is shown: the number does not fit this schedule, "This number doesn't fit this schedule."†; or the number is outside the usual range, "Usual at this age: 1–2"†. A count of 0 has neither. A note never blocks anything, and the plan keeps the parent's number.
+- **Past the table's range** there is no Naps section and no fit check. The preview shows the night only.
+
+### 13.6 Preview
+
+- **What it is:** the plan Home shows on a day with no change from logged sleeps, from the same engine and the times and count on screen. A footer says so.† Today's Home can differ, because logged sleeps move what is ahead.
+- **Rows:** "Wake time", exact, as a time-awake row (§ 12.2); then § 12.2's planned rows in order, ending with "Night Sleep". Each planned time has "≈". At the weak-evidence ages, § 12.4's extra line comes first in this footer.
+- **"No naps", or past the table's range:** "Wake time" and "Night Sleep" only, with the footer "The plan shows only the night." There are no nap or time-awake rows.
+- It updates after every change, with `easeInOut(0.25)` or, with Reduce Motion, no animation. While the fit check shows, the preview stays and still follows the times on screen.
+
+### 13.7 Hints, balance and the "Earlier…" times
+
+| row | default | spec |
+|---|---|---|
+| "Plan hints" | **on** | `SettingsSwitchRow`, `lightbulb.fill`; its line says what hints do. The section's footer says that messages about the schedule, a new age and missing sleeps do not depend on this switch |
+| "Hidden hints" | — | navigation row, `eye.slash.fill`, trailing a plain count, "0" included. It is there with hints off too, so it is always in the same place |
+| "Day balance" | **off** | `SettingsSwitchRow`, `equal.circle.fill`; the line says it compares day sleep with the usual range on the plan screen† |
+| "Earlier…" times† | **5 and 10 min** | navigation row, `clock.arrow.circlepath`, trailing the chosen numbers, shortest first; below the label if they do not fit, and always below it at accessibility sizes |
+
+- **Hidden hints**, a pushed list: one row for each kind hidden with "Don't show such", in the order of the hints. The name is field type and wraps; "Turn Back On" is action type in BBPrimary, at least 44 × 44, always under the name, because most languages would not fit both on one line. The button removes the row, and that kind can show again when it next applies. VoiceOver reads the button with the hint's name; focus goes to the next row, or to the empty text. Empty: "No hidden hints."† (text, BBTextSecondary). "Until tomorrow" is not listed, as it ends by itself. With hints off, a footer says that a hint turned back on shows only when "Plan hints" is on.†
+- **"Earlier…" times**, a pushed list: 5, 10, 15, 20, 30, 45, 60 and 90 min, each from a plural family. Each row is a whole-row button with a trailing `checkmark` (17 semibold, BBPrimary), and VoiceOver says selected. Any number can be chosen, none included; the "Earlier…" sheet then has "Exact Time" only (§ 3.2). A footer says so.†
+
+### 13.8 Row in Settings, AX2, VoiceOver, identifiers
+
+- **The row in Settings** is in the same section as the baby's row: "Sleep Schedule", `bed.double.fill`, drawn like the other navigation rows in Settings. It is there only when there is a baby, and the new features are on.
+- **AX2 on a 320 pt phone:** everything wraps or stacks as above, and nothing is cut or scaled. The widths here are not measured.
+- **VoiceOver:** the value and its line are one element ("Naps, 2, Set by you"). The buttons say "Decrease number of naps" and "Increase number of naps", and after a tap the new value is announced. When the fit check appears, its title is announced once and focus stays on the picker. After the fix, focus goes to "Bedtime" and its new time is read. After "Back to Auto", focus goes to the value.
+- **Identifiers:** `settings.sleep_schedule`; `schedule.wake`, `schedule.bedtime`, `schedule.fit`, `schedule.fit.move`, `schedule.naps.value`, `schedule.naps.decrease`, `schedule.naps.increase`, `schedule.naps.auto`, `schedule.naps.note`, `schedule.preview`, `schedule.hints`, `schedule.hidden`, `schedule.balance`, `schedule.earlier`; `schedule.hidden.<hint>`, `schedule.earlier.<minutes>`.
+
+### 13.9 Texts
+
+- **No working text yet:** the limits footer, "Not saved until it fits.", "Change the wake time too.", "Set by you", both nap notes, "Preview" and its footer, the balance switch's line, the "Earlier…" times row with its list title and footer, the empty Hidden hints text, and that list's footer with hints off.
+- **Possible words, not final:** "Sleep Schedule", "Wake time", "Bedtime", "Naps", "No naps", "Auto", "Back to Auto", "Plan hints" with its line and footer, "Hidden hints", "Turn Back On", the eight names of hints, and the buttons' VoiceOver labels. "Day balance" also needs final words, the same as § 12.6's header.
