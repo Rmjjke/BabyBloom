@@ -1,0 +1,67 @@
+import Foundation
+
+/// The card's reading with what this phone keeps: the new-age reference,
+/// the dismissed hints, the day's memory. Home and the widget both call
+/// `readNow`, so they show the same state and notice.
+extension SleepPlanDeviceSettings {
+    /// The card's memory for `day`; another day's reads empty.
+    func cardMemory(on day: Date, calendar: Calendar = .current) -> SleepCardMemory {
+        storedCardMemories()[Self.dayKey(day, calendar: calendar)] ?? SleepCardMemory()
+    }
+
+    /// Kept per day, so a reading for another day (a widget entry past
+    /// midnight) never overwrites today's; only the days next to `day` stay.
+    func setCardMemory(_ memory: SleepCardMemory, day: Date, calendar: Calendar = .current) {
+        let start = calendar.startOfDay(for: day)
+        let near = Set((-1 ... 1).compactMap { calendar.date(byAdding: .day, value: $0, to: start) }
+            .map { Self.dayKey($0, calendar: calendar) })
+        var stored = storedCardMemories().filter { near.contains($0.key) }
+        stored[Self.dayKey(start, calendar: calendar)] = memory
+        guard let data = try? JSONEncoder().encode(stored) else { return }
+        defaults.set(data, forKey: Self.cardMemoryKey)
+    }
+
+    /// The close on "Add the sleeps you missed": until the next morning.
+    func closeAccuracyNotice(day: Date, calendar: Calendar = .current) {
+        var memory = cardMemory(on: day, calendar: calendar)
+        memory.accuracyClosed = true
+        setCardMemory(memory, day: day, calendar: calendar)
+    }
+
+    /// - Parameters:
+    ///   - correctedMonth: the baby's corrected age in months today.
+    ///   - scheduleCheckDue: the caller's "check your schedule" ask is due.
+    func readNow(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule, babyID: UUID, correctedMonth: Int,
+                 scheduleCheckDue: Bool, calendar: Calendar = .current) -> SleepNow {
+        // The first plan this phone shows sets the reference age.
+        startNewAgeReference(babyID: babyID, month: correctedMonth)
+        var newAge = SleepNewAge.step(referenceMonth: newAgeReference(babyID: babyID), currentMonth: correctedMonth,
+                                      schedule: schedule)
+        // An age crossed with nothing to tell moves the reference quietly; a
+        // message with something to tell waits for the screen to mark it shown.
+        if let step = newAge, !step.changed, step.moveBedtimeTo == nil {
+            markNewAgeShown(babyID: babyID, month: step.month)
+            newAge = nil
+        }
+        let dismissed = Set(SleepHint.Kind.allCases.filter { isDismissed($0.rawValue, on: today.day, calendar: calendar) })
+        let memory = cardMemory(on: today.day, calendar: calendar)
+        let now = SleepNow.read(today: today, row: row, schedule: schedule, scheduleCheckDue: scheduleCheckDue,
+                                newAge: newAge, dismissed: dismissed, memory: memory)
+        if now.memory != memory { setCardMemory(now.memory, day: today.day, calendar: calendar) }
+        return now
+    }
+
+    private func storedCardMemories() -> [String: SleepCardMemory] {
+        guard let data = defaults.data(forKey: Self.cardMemoryKey),
+              let stored = try? JSONDecoder().decode([String: SleepCardMemory].self, from: data) else { return [:] }
+        return stored
+    }
+
+    /// The calendar day as "yyyy-MM-dd" in the given calendar's time zone.
+    private static func dayKey(_ day: Date, calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: day)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    private static var cardMemoryKey: String { keyPrefix + "card.memory" }
+}

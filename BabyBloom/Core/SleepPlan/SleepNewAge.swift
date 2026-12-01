@@ -33,8 +33,7 @@ struct SleepNewAge: Equatable, Sendable {
               let referenceRow = SleepUsualTable.row(month: reference) else { return nil }
         let before = summary(row: referenceRow, schedule: schedule)
         let now = summary(row: todayRow, schedule: schedule)
-        let misfit = SleepScheduleFit.check(row: todayRow, wakeMinutes: schedule.wakeMinutes,
-                                            bedtimeMinutes: schedule.bedtimeMinutes)
+        let misfit = SleepScheduleFit.check(row: todayRow, schedule: schedule)
         return SleepNewAge(month: month, before: before, now: now, changed: before != now,
                            moveBedtimeTo: misfit?.fixBedtimeMinutes)
     }
