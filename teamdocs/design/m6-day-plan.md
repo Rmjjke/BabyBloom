@@ -1,10 +1,10 @@
-# M6 — Day plan: Home with the next-sleep card, sleep logging, question sheets, record messages (design note)
+# M6 — Day plan: Home and sleep logging, the plan, schedule and reminders screens, onboarding (design note)
 
-status: working, 2026-12-01; §§ 1–11 cover Home and logging. The plan screen, the schedule screen, the reminder settings and the onboarding follow in the same note
+status: working, 2026-12-01; §§ 1–11 cover Home and logging, § 12 the plan screen, § 13 the schedule screen, § 14 the sleep reminders, § 15 the onboarding
 decisions: the card reads the plan and computes nothing; one state and at most one notice at a time; a planned time carries "≈" and is rounded to 5 min, a fact is exact; no text tells a parent to wake a baby; no colour, icon or motion is the only cue; nothing here is locked or marked Premium
 reference: `teamdocs/design/design-system.md`
-triggers: a card state or notice added, removed or reordered; a question's condition or button changed; a control added to the logging block; `ActiveTimerCard`, `SleepTimerCard`, `AddSleepSheet`, `SwipeToDeleteRow` or `WeeklyHiddenLine` restyled
-check: `grep -rnE 'struct BB(NextSleepCard|SleepLogBlock|NoticeCard|PlanRow|SleepQuestionSheet|UndoLine)' BabyBloom` → six components once built; with the flag off, Home, the Sleep tab and the add sheet are those of 1.4.0
+triggers: a card state or notice added, removed or reordered; a question's condition or button changed; a control added to the logging block; `ActiveTimerCard`, `SleepTimerCard`, `AddSleepSheet`, `SwipeToDeleteRow` or `WeeklyHiddenLine` restyled; a row, switch, default or choice on the schedule or reminders screen changed; an onboarding page added, removed or moved
+check: `grep -rnE 'struct BB(NextSleepCard|SleepLogBlock|NoticeCard|PlanRow|SleepQuestionSheet|UndoLine|ScheduleTimes|ScheduleFit|NapCountRow)' BabyBloom` → nine components once built; with the flag off, Home, the Sleep tab and the add sheet are those of 1.4.0
 
 Drawn by hand. Sizes are targets, checked on the first render.
 
@@ -521,17 +521,20 @@ Titles on the card, sentences, value labels and alert texts have no budget: they
 | `BBNoticeCard` | Home, one notice (§ 5) | `bbCard()`, `BBOfferCard`'s close button, `Menu` |
 | `BBSleepQuestionSheet` | the five questions (§ 6) | `BBSheetHeading`, `BBPrimaryButton`, `BBSecondaryButton`, `BBLabeledDateTimePicker` |
 | `BBUndoLine` | deleted sleep rows (§ 8.1) | `WeeklyHiddenLine`'s geometry; the weekly line keeps its own strings and behaviour |
-| `BBPlanRow` | the plan screen's list | below |
+| `BBPlanRow` | the plan screen's list (§ 12.2), the schedule screen's preview (§ 13.6) | below |
+| `BBScheduleTimes` | wake time, bedtime and the limits line (§§ 13.3, 15.2) | compact `DatePicker` |
+| `BBScheduleFit` | the fit check on the schedule screen and in onboarding (§§ 13.4, 15.2) | `BBSteppedText`, `BBValueRow` |
+| `BBNapCountRow` | the nap count (§ 13.5) | two 44 × 44 buttons |
 
 This note is the source for these components until they are built. After that, the design system has a row for each, checked against the built app.
 
 `BBPlanRow`, its base box; its states belong to the plan screen. `bbBareRow()` (vertical padding sm 8 only), min height 44, on a surface, rows separated by `Divider()`, leading. The type ("Nap", "Night Sleep") is action type in BBTextPrimary. The time range is figure in BBTextPrimary. The duration is text in BBTextSecondary. Below accessibility sizes: type and duration stacked 2 apart on the leading side, the range trailing, with at least sm 8 between them; if they do not all fit, type, range and duration go on three lines, 2 apart. At accessibility sizes it is always three lines, in that order. A planned range carries "≈" on each time, rounded to 5 min; a logged one is exact. A range breaks only after its dash. VoiceOver reads the row as one element: type, range, duration.
 
-No new colour, type size, radius, spacing step, shadow, motion value or asset. Every glyph is an SF Symbol: `ellipsis.circle`, `xmark`, `chevron.right`, `chevron.down`, `chevron.up.chevron.down`.
+No new colour, type size, radius, spacing step, shadow, motion value or asset. Every glyph is an SF Symbol: `ellipsis.circle`, `xmark`, `chevron.right`, `chevron.down`, `chevron.up.chevron.down`; and in §§ 12–15 also `checkmark`, `minus.circle`, `plus.circle`, `plus.circle.fill`, `bed.double.fill`, `moon.zzz.fill`, `alarm.fill`, `lightbulb.fill`, `eye.slash.fill`, `equal.circle.fill`, `clock.arrow.circlepath`, `heart.fill`, `bell.slash.fill`. The nap count's `minus.circle` and `plus.circle` stand without words, so each needs a spoken label.
 
 ## 11. Texts still to be written
 
-The layout is settled. These are the texts this note needs beyond the working strings. Each goes in the place named here.
+The layout is settled. These are the texts §§ 1–8 need beyond the working strings; §§ 12.9, 13.9, 14.6 and 15.6 list their own. Each goes in the place named here.
 
 - **No working text yet** (marked † above):
   - **Explanation lines** on the card: states 3, 5, 10, 12 and 13.
@@ -700,9 +703,9 @@ Settings → the baby section → "Sleep Schedule", a navigation row under the b
 │ │ Bedtime            8:00 PM │ │  │ The plan needs more time   │
 │ └────────────────────────────┘ │  │ between wake and bedtime.  │
 │ (the limits, in words)       † │  │ For the plan               │
-│ (the fit check, when needed)   │  │ 11 h                       │
+│ (the fit check, when needed)   │  │ 13 h 30 min                │
 │ ┌────────────────────────────┐ │  │ In your schedule           │
-│ │ Naps               (−) (+) │ │  │ 10 h 30 min                │
+│ │ Naps               (−) (+) │ │  │ 13 h                       │
 │ │ 2                          │ │  │ Difference                 │
 │ │ Set by you               † │ │  │ 30 min                     │
 │ │ Back to Auto               │ │  │ Not saved until it fits. † │
@@ -741,6 +744,7 @@ The same `List` as Settings, with the same background, insets and surfaces. Its 
   - **Wake:** from 5:00 to 9:30 AM, and from 10 to 17 h before the bedtime shown.
   - **Bedtime:** from 10 to 17 h after the wake shown, and no later than 11:30 PM.
 - **A footer gives the limits in words**†: the wake hours, the latest bedtime, and a night of 7 to 14 h. Otherwise a parent would only find that the picker stops.
+- **A pair can still end up outside the limits** when one time is the parent's and the other is the age's default. For example, wake is set to 5:00 AM, the birth date is then corrected, and the default bedtime becomes 10:30 PM: a day of 17 h 30 min. Both times are shown as they are, so each picker's range also takes in the time it shows; otherwise the picker would move it. A change can only bring the pair nearer the limits. It is held like one that does not fit (§ 13.2) until the pair is inside the limits and fits. If the fit check is absent, "Not saved until it fits." comes under the footer instead.
 
 ### 13.4 The fit check
 
@@ -894,7 +898,7 @@ Ten pages with the new features on; the nine of 1.4.0 with them off. A parent wh
 | 9 | Notifications | **changed:** texts and one icon, § 15.4 |
 | 10 | Widgets | texts only, § 15.5 |
 
-Schedule comes right after Birth because its defaults need the birth date and the weeks of pregnancy. Progress on the five question pages: name 0.18, birth 0.40, schedule 0.62, feeding 0.82, growth 1.0. The bar still starts ahead of an even share, and no step is longer than in 1.4.0. The other five pages have no bar. Schedule needs its own value in the recorded page views, so the pages after it must not be recorded under shifted numbers.
+Schedule comes right after Birth because its defaults need the birth date and the weeks of pregnancy. Progress on the five question pages: name 0.18, birth 0.40, schedule 0.62, feeding 0.82, growth 1.0. With one more page the bar starts a little lower than in 1.4.0 (0.22), and no step is longer than the longest there (0.28). The other five pages have no bar. Schedule needs its own value in the recorded page views, so the pages after it must not be recorded under shifted numbers.
 
 ### 15.1 Welcome
 
@@ -908,14 +912,14 @@ Schedule comes right after Birth because its defaults need the birth date and th
 ┌────────────────────────────────┐   The times don't fit:
 │ ▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬──────────│  ┌────────────────────────────┐
 │ ‹ Back                         │  │ Wake time          7:00 AM │
-│              (bed)             │  │ Bedtime            8:00 PM │
+│              (bed)             │  │ Bedtime            9:30 PM │
 │    What are your usual wake    │  └────────────────────────────┘
 │       time and bedtime?        │  (the limits, in words)      †
 │    The day plan starts from    │  ┌────────────────────────────┐
 │          these times.          │  │ The day plan doesn't fit   │
 │ ┌────────────────────────────┐ │  │ this schedule              │
 │ │ Wake time          7:00 AM │ │  │ (sentence, three values)   │
-│ │ Bedtime            7:30 PM │ │  │ Move Bedtime to 8:30 PM    │
+│ │ Bedtime            7:30 PM │ │  │ Move Bedtime to 8:45 PM    │
 │ └────────────────────────────┘ │  └────────────────────────────┘
 │ (the limits, in words)       † │  (no preview)
 │ Preview                      † │
@@ -930,6 +934,7 @@ Schedule comes right after Birth because its defaults need the birth date and th
 └────────────────────────────────┘
 ```
 
+- **The times, durations and counts in the drawings of §§ 12–15 are examples** that show the layout. They are not results from the engine. A "day" in the fit check is the time from wake to bedtime.
 - **Frame:** as on Birth, with the progress bar, Back, a scroll view, and Next below it, not over it. The content is `onboardingHeroIcon("bed.double.fill")` in the sleep colour, title and hint in Birth's types, then the cards, xl 32 apart. Cards are full width with lg 24 at the sides.
 - **Times:** one `bbCard()` with § 13.3's two rows, picker limits, stacking and limits line (text, BBTextSecondary, sm 8 below the card). The defaults come from the age, so a parent who agrees only taps Next.
 - **The nap count is not asked.** It stays on Auto and can be changed in settings (§ 13.5).
