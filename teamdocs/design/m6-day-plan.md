@@ -678,7 +678,7 @@ Off by default. The switch is on the schedule screen (§ 13). When on, it is a s
 
 ### 12.8 AX2, motion, VoiceOver, identifiers
 
-- **AX2 on a 320 pt phone:** the content is 256 pt wide. Sleep rows take three lines and a range breaks only after its dash. **Estimated, not measured:** the widest measured time, es "≈ 12:45 p. m.", is 284.8 pt in hero type (47), so about 188 in figure type (31), and about 220 with the dash. A state title uses `BBSteppedText`. Everything else wraps, and nothing scales down.
+- **AX2 on a 320 pt phone:** the content is 256 pt wide. Sleep rows take three lines and a range breaks only after its dash. Measured with font metrics, not in the app: of the en, es, ru and fi ranges, the widest first part is es "≈ 12:45 p. m. –", 208.7 pt in figure type at AX2. At Large that whole range is 226.1, on one line. A state title uses `BBSteppedText`. Everything else wraps, and nothing scales down.
 - **Motion:** a row moving between sections and a section coming or going use `easeInOut(0.25)`; with Reduce Motion there is no animation. The scroll position never jumps by itself.
 - **VoiceOver** reads in the order on screen. Section headers are headers. A plan row and a value row are one element each, and "≈" is read as "about". A minute passing is not announced. After an action, focus goes to the top section's header. If that section is gone, it goes to the first header on the screen. An action that opens a sheet gives the focus to the sheet.
 - **Identifiers:** `dayplan.screen`, `dayplan.note.reason`, `dayplan.note.soft`, `dayplan.summary`, `dayplan.now`, `dayplan.action`, `dayplan.next.<index>`, `dayplan.done.<index>`, `dayplan.balance`, `dayplan.how`, `dayplan.how.close`. The header "Time to sleep" keeps `dayplan.now`. An index counts every row in its section, time-awake rows included, from 0.
@@ -744,7 +744,7 @@ The same `List` as Settings, with the same background, insets and surfaces. Its 
   - **Wake:** from 5:00 to 9:30 AM, and from 10 to 17 h before the bedtime shown.
   - **Bedtime:** from 10 to 17 h after the wake shown, and no later than 11:30 PM.
 - **A footer gives the limits in words**†: the wake hours, the latest bedtime, and a night of 7 to 14 h. Otherwise a parent would only find that the picker stops.
-- **A pair can still end up outside the limits** when one time is the parent's and the other is the age's default. For example, wake is set to 5:00 AM, the birth date is then corrected, and the default bedtime becomes 10:30 PM: a day of 17 h 30 min. Both times are shown as they are, so each picker's range also takes in the time it shows; otherwise the picker would move it. A change can only bring the pair nearer the limits. It is held like one that does not fit (§ 13.2) until the pair is inside the limits and fits. If the fit check is absent, "Not saved until it fits." comes under the footer instead.
+- **A pair can still end up outside the limits** when one time is the parent's and the other is the age's default. For example, in the onboarding (§ 15.3) wake is set to 5:00 AM, the parent goes back and corrects the birth date, and the default bedtime becomes 10:30 PM: a day of 17 h 30 min. Both times are shown as they are, so each picker's range also takes in the time it shows; otherwise the picker would move it. A change can only bring the pair nearer the limits. It is held like one that does not fit (§ 13.2) until the pair is inside the limits and fits. If the fit check is absent, "Not saved until it fits." comes under the footer instead.
 
 ### 13.4 The fit check
 
@@ -794,7 +794,7 @@ It is a section of its own between the times and "Naps", present only when the t
 ### 13.8 Row in Settings, AX2, VoiceOver, identifiers
 
 - **The row in Settings** is in the same section as the baby's row: "Sleep Schedule", `bed.double.fill`, drawn like the other navigation rows in Settings. It is there only when there is a baby, and the new features are on.
-- **AX2 on a 320 pt phone:** everything wraps or stacks as above, and nothing is cut or scaled. The widths here are not measured.
+- **AX2 on a 320 pt phone:** everything wraps or stacks as above, and nothing is cut or scaled. **Font metrics, not renders, some en and ru strings only:** beside the nap buttons the value has 152 pt. Russian "No naps", «Без дневного сна», takes 143.9 of them at Large, so it can wrap at larger sizes. At AX2, with the buttons under it, it takes two lines of 256. The picker rows, the preview, and rows with an icon or a switch beside the words are not measured.
 - **VoiceOver:** the value and its line are one element ("Naps, 2, Set by you"). The buttons say "Decrease number of naps" and "Increase number of naps", and after a tap the new value is announced. When the fit check appears, its title is announced once and focus stays on the picker. After the fix, focus goes to "Bedtime" and its new time is read. After "Back to Auto", focus goes to the value.
 - **Identifiers:** `settings.sleep_schedule`; `schedule.wake`, `schedule.bedtime`, `schedule.fit`, `schedule.fit.move`, `schedule.naps.value`, `schedule.naps.decrease`, `schedule.naps.increase`, `schedule.naps.auto`, `schedule.naps.note`, `schedule.preview`, `schedule.hints`, `schedule.hidden`, `schedule.balance`, `schedule.earlier`; `schedule.hidden.<hint>`, `schedule.earlier.<minutes>`.
 
@@ -871,7 +871,7 @@ It is the same `List`, heading, row heights and footers as § 13.1. Every change
 
 ### 14.5 AX2, motion, VoiceOver, identifiers
 
-- **AX2 on a 320 pt phone:** names, the parent's text, labels and buttons wrap in full. Nothing is cut or scaled. The widths here are not measured.
+- **AX2 on a 320 pt phone:** names, the parent's text, labels and buttons wrap in full. Nothing is cut or scaled. **Font metrics, not renders, en and ru only, at the row's full 256 pt:** the longest switch name is Russian and takes two lines at Large and three at AX2. The notice's text takes up to four lines at Large and seven at AX2. An icon or a switch beside the words leaves less room; that is not measured.
 - **Motion:** a lead-time row and the notice come and go with `easeInOut(0.25)`, or with no animation under Reduce Motion.
 - **VoiceOver:** a parent's reminder is two elements: its text and time as a button, and a switch with the same text as its label. Deleting moves focus to the next row, or to "Add Reminder". After the request is answered, focus goes to the notice if notifications are refused, otherwise to the first switch.
 - **Identifiers:** `settings.sleep_reminders`; `sleepreminders.before_nap`, `.before_bedtime`, `.before_wake`, each with `.lead`; `sleepreminders.own.<index>` with `.switch`; `sleepreminders.add`, `sleepreminders.allow`, `sleepreminders.open_settings`; `sleepreminders.edit.text`, `.time`, `.save`, `.delete`.
@@ -965,7 +965,7 @@ Schedule comes right after Birth because its defaults need the birth date and th
 
 ### 15.6 AX2, identifiers, texts
 
-- **AX2 on a 320 pt phone:** the schedule page scrolls in full above Next, and rows and value rows stack. "Move Bedtime to …" can always be scrolled fully clear of Next. The widths here are not measured.
+- **AX2 on a 320 pt phone:** the schedule page scrolls in full above Next, and rows and value rows stack. "Move Bedtime to …" can always be scrolled fully clear of Next. **Font metrics, not renders, en and ru only, 272 pt:** at AX2 the promise takes up to 2 + 5 + 4 lines (headline, body, age note), the schedule title four at its first step, and its hint up to four. The title's own steps, the cards and § 15.4's texts are not measured.
 - **Identifiers:** `onboarding.page.schedule`; `onboarding.schedule.wake`, `.bedtime`, `.fit`, `.fit.move`, `.preview`; `onboarding.next` as on the other question pages.
 - **No working text yet:** "First nap" and VoiceOver's hint on Next. The limits line, "Change the wake time too.", "Preview" and its footer are the same texts as in § 13.9.
 - **Possible words, not final:** the promise's headline, body and age note; the schedule's title and hint; the notifications title and three points; both facts' second sentences; and the last page's button, title and list. "Wake time" and "Bedtime" are the same texts as in § 13.
