@@ -19,17 +19,22 @@ final class LiveActivityPlannerTests: XCTestCase {
     }
 
     private func activity(for t: RunningTimer, id: String = "A", title: TimerTitle? = nil,
-                          phase: ActivitySnapshot.Phase = .live,
+                          startTime: Date? = nil, phase: ActivitySnapshot.Phase = .live,
                           showsSaved: Bool = false) -> ActivitySnapshot {
         ActivitySnapshot(activityID: id, entryID: t.entryID, kind: t.kind,
-                         title: title ?? t.title, phase: phase, showsSaved: showsSaved)
+                         title: title ?? t.title, startTime: startTime ?? t.startTime,
+                         phase: phase, showsSaved: showsSaved)
     }
 
     private func plan(running: [RunningTimer] = [], stopped: [UUID: StoppedTimer] = [:],
                       activities: [ActivitySnapshot] = [], alreadyStarted: Set<UUID> = [],
-                      gate: LiveActivityGate? = nil) -> [LiveActivityAction] {
-        LiveActivityPlanner.plan(running: running, stopped: stopped, activities: activities,
-                                 alreadyStarted: alreadyStarted, gate: gate ?? open, now: now)
+                      owed: Set<UUID> = [], gate: LiveActivityGate? = nil) -> [LiveActivityAction] {
+        // Both steps, as a reconcile takes them.
+        let owed = LiveActivityPlanner.owed(owed, running: running, activities: activities,
+                                            started: alreadyStarted)
+        return LiveActivityPlanner.plan(running: running, stopped: stopped, activities: activities,
+                                        alreadyStarted: alreadyStarted, owed: owed,
+                                        gate: gate ?? open, now: now)
     }
 
     func testStartsOneActivityPerKindForAFreshTimer() {
@@ -210,6 +215,114 @@ final class LiveActivityPlannerTests: XCTestCase {
         XCTAssertEqual(started, [])
         XCTAssertEqual(plan(running: [nap], activities: [ended], alreadyStarted: started),
                        [.endImmediately(activityID: "old"), .start(nap)])
+    }
+
+    // MARK: A changed start
+
+    /// An activity's start is fixed, so a new one takes over, though the
+    /// entry has used up its start.
+    func testAChangedStartReplacesTheActivity() {
+        let nap = timer(.sleep, .nap, minutesAgo: 30)
+        for old in [nap.startTime.addingTimeInterval(600), nap.startTime.addingTimeInterval(-600)] {
+            XCTAssertEqual(plan(running: [nap], activities: [activity(for: nap, startTime: old)],
+                                alreadyStarted: [nap.entryID]),
+                           [.endImmediately(activityID: "A"), .start(nap)])
+        }
+    }
+
+    func testARoundedStartIsTheSameStart() {
+        let nap = timer(.sleep, .nap, minutesAgo: 30)
+        let rounded = activity(for: nap, startTime: nap.startTime.addingTimeInterval(0.9))
+        XCTAssertEqual(plan(running: [nap], activities: [rounded], alreadyStarted: [nap.entryID]), [])
+    }
+
+    /// A type change alone keeps the activity.
+    func testAChangedTypeUpdatesTheActivityInPlace() {
+        let night = timer(.sleep, .night, minutesAgo: 30)
+        XCTAssertEqual(plan(running: [night], activities: [activity(for: night, title: .nap)],
+                            alreadyStarted: [night.entryID]),
+                       [.update(activityID: "A", title: .night)])
+    }
+
+    /// Its end is asynchronous: the next reconcile can still see it as live.
+    func testTheReplacedActivityBesideTheNewOneStartsNoThird() {
+        let nap = timer(.sleep, .nap, minutesAgo: 30)
+        let old = activity(for: nap, id: "old", startTime: nap.startTime.addingTimeInterval(600))
+        XCTAssertEqual(plan(running: [nap], activities: [old, activity(for: nap, id: "new")],
+                            alreadyStarted: [nap.entryID]),
+                       [.endImmediately(activityID: "old")])
+    }
+
+    func testASwipedAwayActivityStaysAwayAfterAChangedStart() {
+        let nap = timer(.sleep, .nap, minutesAgo: 30)
+        let gone = activity(for: nap, startTime: nap.startTime.addingTimeInterval(600), phase: .gone)
+        XCTAssertEqual(plan(running: [nap], activities: [gone], alreadyStarted: [nap.entryID]), [])
+    }
+
+    func testAStartMovedEightHoursBackEndsTheActivity() {
+        let night = timer(.sleep, .night, minutesAgo: 8 * 60)
+        let old = night.startTime.addingTimeInterval(3600)
+        XCTAssertEqual(plan(running: [night], activities: [activity(for: night, startTime: old)],
+                            alreadyStarted: [night.entryID]),
+                       [.endImmediately(activityID: "A")])
+    }
+
+    /// Ended by iOS at its eight hours; the start then moved to a later time.
+    func testAnEndedCardIsReplacedOnceItsStartHasMoved() {
+        let nap = timer(.sleep, .nap, minutesAgo: 30)
+        let ended = activity(for: nap, startTime: nap.startTime.addingTimeInterval(-8 * 3600), phase: .ended)
+        XCTAssertEqual(plan(running: [nap], activities: [ended], alreadyStarted: [nap.entryID]),
+                       [.endImmediately(activityID: "A"), .start(nap)])
+    }
+
+    /// Moved 8 h back by mistake, the timer loses its activity; corrected, it
+    /// gets one again, with the old one dismissed or no longer listed.
+    func testAStartMovedEightHoursBackAndCorrectedGetsAnActivity() {
+        let mistaken = timer(.sleep, .night, minutesAgo: 9 * 60)
+        let id = mistaken.entryID
+        let old = activity(for: mistaken, startTime: now.addingTimeInterval(-1800))
+        var owed = LiveActivityPlanner.owed([], running: [mistaken], activities: [old], started: [id])
+        XCTAssertEqual(owed, [id])
+        owed = LiveActivityPlanner.owed(owed, running: [mistaken], activities: [], started: [id])
+        XCTAssertEqual(owed, [id])
+        XCTAssertEqual(plan(running: [mistaken], alreadyStarted: [id], owed: owed), [])
+
+        let corrected = timer(.sleep, .night, minutesAgo: 30, id: id)
+        for left in [[], [activity(for: corrected, phase: .gone)]] {
+            XCTAssertEqual(plan(running: [corrected], activities: left, alreadyStarted: [id], owed: owed),
+                           [.start(corrected)])
+        }
+    }
+
+    /// The request failed: by the next reconcile the old activity is gone.
+    func testAFailedReplacementIsTriedAgain() {
+        let nap = timer(.sleep, .nap, minutesAgo: 30)
+        XCTAssertEqual(plan(running: [nap], alreadyStarted: [nap.entryID], owed: [nap.entryID]), [.start(nap)])
+    }
+
+    func testNothingIsOwedOnceTheRightActivityIsLive() {
+        let nap = timer(.sleep, .nap, minutesAgo: 30)
+        let old = activity(for: nap, id: "old", startTime: nap.startTime.addingTimeInterval(600))
+        let new = activity(for: nap, id: "new")
+        for activities in [[new], [old, new]] {
+            XCTAssertEqual(LiveActivityPlanner.owed([nap.entryID], running: [nap], activities: activities,
+                                                    started: [nap.entryID]), [])
+        }
+        // The new one is then swiped away.
+        XCTAssertEqual(plan(running: [nap], activities: [activity(for: nap, phase: .gone)],
+                            alreadyStarted: [nap.entryID]), [])
+    }
+
+    func testOnlyATimerThatUsedItsStartIsOwedOne() {
+        let nap = timer(.sleep, .nap, minutesAgo: 30)
+        let moved = nap.startTime.addingTimeInterval(600)
+        XCTAssertEqual(LiveActivityPlanner.owed([], running: [nap],
+                                                activities: [activity(for: nap, startTime: moved, phase: .gone)],
+                                                started: [nap.entryID]), [], "swiped away")
+        // A closed gate and a stopped timer both leave no start behind.
+        XCTAssertEqual(LiveActivityPlanner.owed([nap.entryID], running: [nap],
+                                                activities: [activity(for: nap, startTime: moved)],
+                                                started: []), [])
     }
 
     func testTitleMapping() {

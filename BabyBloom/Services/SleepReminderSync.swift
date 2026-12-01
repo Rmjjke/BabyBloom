@@ -160,33 +160,17 @@ final class SleepReminderSync {
     /// Today's plan for the first baby, as the screens read it.
     static func input(in context: ModelContext, settings: SleepPlanDeviceSettings, now: Date,
                       calendar: Calendar) -> SleepReminderPlan.Input? {
-        var first = FetchDescriptor<Baby>(sortBy: [SortDescriptor(\.createdAt)])
-        first.fetchLimit = 1
-        guard let baby = (try? context.fetch(first))?.first else { return nil }
-
-        let since = calendar.startOfDay(for: now).addingTimeInterval(-SleepDays.lookBack)
-        let recent = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.startTime >= since || $0.endTime == nil })
-        // Every sleep, as the screens count them: the app keeps one baby.
-        let entries = (try? context.fetch(recent)) ?? []
-        // The oldest record tells a first day from a day with history.
-        var oldest = FetchDescriptor<SleepEntry>(sortBy: [SortDescriptor(\.startTime)])
-        oldest.fetchLimit = 1
-        let earliest = (try? context.fetch(oldest))?.first.map(SleepPiece.init)
-
-        let row = SleepUsualTable.row(birthDate: baby.birthDate, gestationalWeeks: baby.gestationalWeeks, now: now)
-        let schedule = baby.sleepSchedule
-        let base = SleepBasePlan.make(row: row, schedule: schedule)
+        guard let reading = SleepPlanReading(in: context, now: now, calendar: calendar) else { return nil }
+        let baby = reading.baby
         // Tomorrow may be a month birthday: its chain reads its own row.
         let tomorrowNoon = calendar.date(byAdding: .hour, value: 36, to: calendar.startOfDay(for: now)) ?? now
         let tomorrow = SleepBasePlan.make(
             row: SleepUsualTable.row(birthDate: baby.birthDate, gestationalWeeks: baby.gestationalWeeks, now: tomorrowNoon),
-            schedule: schedule)
-        let today = SleepToday.read(pieces: entries.map(SleepPiece.init), earliest: earliest,
-                                    rule: baby.sleepJoinRule, expectedNaps: base.napCount, now: now, calendar: calendar)
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
+            schedule: reading.schedule)
         var kinds: [SleepPlanDeviceSettings.ReminderKind: SleepPlanDeviceSettings.Reminder] = [:]
         for kind in SleepPlanDeviceSettings.ReminderKind.allCases { kinds[kind] = settings.reminder(kind) }
-        return SleepReminderPlan.Input(today: today, plan: plan, tomorrow: tomorrow, row: row, schedule: schedule,
+        return SleepReminderPlan.Input(today: reading.today, plan: reading.plan, tomorrow: tomorrow,
+                                       row: reading.row, schedule: reading.schedule,
                                        settings: kinds, own: settings.ownReminders, now: now, calendar: calendar)
     }
 

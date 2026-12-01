@@ -22,7 +22,7 @@ extension SeedScenario {
         .dataThin, .firstDay, .dayAbandoned, .dayNotStarted, .nightNotLogged,
         .age3m, .age4m, .age6m, .age12m, .age18m, .age24m, .age37m,
         .napOrNightAsk, .napLateStart, .napOverlong, .napWokeEarly, .napCrossedMidnight, .overlap,
-        .updatedFromPrevious, .scheduleUnfittable, .remindersFull,
+        .twoTimers, .updatedFromPrevious, .scheduleUnfittable, .remindersFull,
     ]
 
     /// One sleep record: the day it starts on (0 is the day of `now`, -1 the
@@ -59,6 +59,8 @@ extension SeedScenario {
         var wakeMinutes: Int?
         var bedtimeMinutes: Int?
         var fillsReminders = false
+        /// Leaves every open piece running, as 1.4.0 could.
+        var keepsEveryTimer = false
     }
 
     /// The nap times of a usual day at an age: three naps until 9 months,
@@ -146,6 +148,9 @@ extension SeedScenario {
         case .napCrossedMidnight:
             return DayFixture(ageMonths: 6, pieces: Self.history(lastNight: [DayPiece(-1, 1410, nil)]))
         case .overlap: return DayFixture(ageMonths: 6, pieces: usual + [DayPiece(0, 570, 645), DayPiece(0, 630, 700)])
+        case .twoTimers:
+            return DayFixture(ageMonths: 6, pieces: usual + [DayPiece(0, 570, nil), DayPiece(0, 590, nil)],
+                              keepsEveryTimer: true)
         case .updatedFromPrevious:
             return DayFixture(ageMonths: 6, pieces: Self.history(days: 14) + today, addedDaysAgo: 120)
         case .scheduleUnfittable:
@@ -230,9 +235,11 @@ extension SeedScenario {
 
         // The app runs one sleep timer: where two pieces overlap now, the
         // earlier one was stopped when the later one started.
-        for entry in running.sorted(by: { $0.startTime < $1.startTime }).dropLast() {
-            entry.endTime = now
-            entry.createdAt = now
+        if !fixture.keepsEveryTimer {
+            for entry in running.sorted(by: { $0.startTime < $1.startTime }).dropLast() {
+                entry.endTime = now
+                entry.createdAt = now
+            }
         }
 
         if fixture.fillsReminders { fillReminders(for: baby, in: context, now: now) }

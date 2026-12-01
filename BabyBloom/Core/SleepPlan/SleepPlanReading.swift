@@ -1,0 +1,56 @@
+import Foundation
+import SwiftData
+
+/// The day's plan for the first baby, read from the store at one moment. The
+/// reminders, the type a new sleep gets and the running sleep's title all
+/// read it here, so they cannot disagree.
+struct SleepPlanReading {
+    let baby: Baby
+    let row: SleepUsualRow?
+    let schedule: SleepSchedule
+    let today: SleepToday
+    let plan: SleepDayPlan
+
+    /// nil before there is a baby.
+    init?(in context: ModelContext, now: Date, calendar: Calendar = .current) {
+        var first = FetchDescriptor<Baby>(sortBy: [SortDescriptor(\.createdAt)])
+        first.fetchLimit = 1
+        guard let baby = (try? context.fetch(first))?.first else { return nil }
+
+        let since = calendar.startOfDay(for: now).addingTimeInterval(-SleepDays.lookBack)
+        let recent = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.startTime >= since || $0.endTime == nil })
+        // Every sleep, as the screens count them: the app keeps one baby.
+        let entries = (try? context.fetch(recent)) ?? []
+        // The oldest record tells a first day from a day with history.
+        var oldest = FetchDescriptor<SleepEntry>(sortBy: [SortDescriptor(\.startTime)])
+        oldest.fetchLimit = 1
+        let earliest = (try? context.fetch(oldest))?.first.map(SleepPiece.init)
+
+        self.baby = baby
+        row = SleepUsualTable.row(birthDate: baby.birthDate, gestationalWeeks: baby.gestationalWeeks, now: now)
+        schedule = baby.sleepSchedule
+        let base = SleepBasePlan.make(row: row, schedule: schedule)
+        today = SleepToday.read(pieces: entries.map(SleepPiece.init), earliest: earliest,
+                                rule: baby.sleepJoinRule, expectedNaps: base.napCount, now: now, calendar: calendar)
+        plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
+    }
+
+    /// What a sleep that begins at `start` is logged as. The plan is read as
+    /// it stood then: by now's, any time before this morning's edge is the
+    /// night, yesterday afternoon's too. Where neither type is clear, a nap.
+    static func startType(at start: Date, in context: ModelContext,
+                          calendar: Calendar = .current) -> SleepEntry.SleepType {
+        guard let reading = SleepPlanReading(in: context, now: start, calendar: calendar) else { return .nap }
+        switch SleepQuestions.kind(startMinutes: reading.today.nowMinutes, today: reading.today,
+                                   plan: reading.plan) {
+        case .night: return .night
+        case .nap, .ask: return .nap
+        }
+    }
+
+    /// The running sleep is a piece the night joined after its morning edge.
+    var isNightContinuing: Bool {
+        if case .night(_, let topUp)? = today.running { return topUp }
+        return false
+    }
+}

@@ -92,9 +92,15 @@ final class DayPlanTestHooksTests: XCTestCase {
             "BabyBloom/Core/SleepPlan/SleepUsualTable.swift",
             "BabyBloom/Core/SleepPlan/SleepBasePlan.swift",
             "BabyBloom/Core/SleepPlan/SleepScheduleFit.swift",
+            "BabyBloom/Core/SleepPlan/SleepPlanReading.swift",
+            "BabyBloom/Core/SleepRecords/SleepEarlier.swift",
             "BabyBloom/Core/SleepRecords/SleepWallTime.swift",
             "BabyBloom/Core/SleepRecords/SleepFormTimes.swift",
             "BabyBloom/Core/SleepRecords/SleepRecordCheck.swift",
+            "BabyBloom/Features/Sleep/SleepLogCard.swift",
+            "BabyBloom/Features/Sleep/SleepLogModel.swift",
+            "BabyBloom/Features/Sleep/SleepLogTimeSheet.swift",
+            "BabyBloom/Features/Sleep/SleepTimeField.swift",
             "BabyBloom/Features/Sleep/SleepRecordDeleter.swift",
             "BabyBloom/Features/Sleep/SleepRecordMessage.swift",
             "BabyBloom/Features/Sleep/SleepRecordRow.swift",
@@ -161,7 +167,7 @@ final class DayPlanSeedTests: XCTestCase {
 
     /// The plan's own seeds, wired into the launch argument's dispatch.
     func testEveryDayPlanScenarioIsALaunchName() {
-        XCTAssertEqual(SeedScenario.dayPlanScenarios.count, 41)
+        XCTAssertEqual(SeedScenario.dayPlanScenarios.count, 42)
         for scenario in SeedScenario.dayPlanScenarios {
             XCTAssertEqual(SeedScenario(rawValue: scenario.rawValue), scenario)
         }
@@ -180,8 +186,9 @@ final class DayPlanSeedTests: XCTestCase {
                     XCTAssertLessThanOrEqual(sleep.startTime, sleep.endTime ?? now, "\(scenario) @ \(time)")
                     XCTAssertLessThanOrEqual(sleep.createdAt, now, "\(scenario) @ \(time)")
                 }
-                XCTAssertLessThanOrEqual(sleeps.filter { $0.endTime == nil }.count, 1, "\(scenario) @ \(time)")
-                // 41 seeds a day of hours: free each store before the next.
+                XCTAssertLessThanOrEqual(sleeps.filter { $0.endTime == nil }.count,
+                                         scenario == .twoTimers ? 2 : 1, "\(scenario) @ \(time)")
+                // 42 seeds a day of hours: free each store before the next.
                 containers.removeAll()
             }
         }
@@ -235,6 +242,12 @@ final class DayPlanSeedTests: XCTestCase {
         let open = sleeps.filter { $0.endTime == nil }
         XCTAssertEqual(open.map { clock($0.startTime) }, ["30 10:30"])
         XCTAssertEqual(sleeps.first { clock($0.startTime) == "30 09:30" }?.endTime, now)
+    }
+
+    func testTwoTimersStayRunning() throws {
+        let (_, sleeps, _) = try seeded(.twoTimers, at: "2026-11-30T10:20:00")
+        let open = sleeps.filter { $0.endTime == nil }
+        XCTAssertEqual(open.map { clock($0.startTime) }, ["30 09:30", "30 09:50"])
     }
 
     /// A month birthday that a short month cannot hold has no eve.

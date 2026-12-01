@@ -107,7 +107,7 @@ final class LiveActivitySync {
         let snapshots = Activity<TimerActivityAttributes>.activities.map {
             ActivitySnapshot(activityID: $0.id, entryID: $0.attributes.entryID,
                              kind: $0.attributes.kind, title: $0.content.state.title,
-                             phase: Self.phase($0.activityState),
+                             startTime: $0.attributes.startTime, phase: Self.phase($0.activityState),
                              showsSaved: $0.content.state.endedAt != nil)
         }
         let runningIDs = Set(running.map(\.entryID))
@@ -124,13 +124,21 @@ final class LiveActivitySync {
                                                      running: running, activities: snapshots, gate: gate,
                                                      startedBuild: LiveActivitySettings.startedBuild,
                                                      currentBuild: build)
+        var owed = LiveActivityPlanner.owed(LiveActivitySettings.owedEntryIDs, running: running,
+                                            activities: snapshots, started: started)
         let actions = LiveActivityPlanner.plan(running: running, stopped: stopped,
                                                activities: snapshots, alreadyStarted: started,
-                                               gate: gate, now: Date())
+                                               owed: owed, gate: gate, now: Date())
         for action in actions {
             switch action {
             case .start(let timer):
-                if request(timer) { started.insert(timer.entryID) }
+                // One owed by a changed start is not a new timer to count. A
+                // failed request changes nothing, so the next reconcile tries
+                // again.
+                if request(timer, isCounted: !started.contains(timer.entryID)) {
+                    started.insert(timer.entryID)
+                    owed.remove(timer.entryID)
+                }
             case .update(let id, let title):
                 Self.log.debug("Live Activity action: \(String(describing: action), privacy: .public)")
                 enqueue { await Self.update(id, title: title) }
@@ -143,6 +151,7 @@ final class LiveActivitySync {
             }
         }
         LiveActivitySettings.startedEntryIDs = started
+        LiveActivitySettings.owedEntryIDs = owed
         LiveActivitySettings.startedBuild = build
     }
 
@@ -169,7 +178,7 @@ final class LiveActivitySync {
 
     /// Records a start only when iOS accepted it: a request made from a
     /// background launch throws, and must not use up the entry's one start.
-    private func request(_ timer: RunningTimer) -> Bool {
+    private func request(_ timer: RunningTimer, isCounted: Bool) -> Bool {
         let attributes = TimerActivityAttributes(entryID: timer.entryID, kind: timer.kind,
                                                  startTime: timer.startTime)
         let content = ActivityContent(
@@ -178,7 +187,7 @@ final class LiveActivitySync {
             relevanceScore: Self.runningRelevance)
         do {
             _ = try Activity.request(attributes: attributes, content: content, pushType: nil)
-            _ = Analytics.shared.track(.liveActivityStarted)
+            if isCounted { _ = Analytics.shared.track(.liveActivityStarted) }
             Self.log.info("Live Activity started: \(timer.kind.rawValue, privacy: .public)")
             return true
         } catch {

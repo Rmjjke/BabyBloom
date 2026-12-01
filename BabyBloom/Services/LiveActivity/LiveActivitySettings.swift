@@ -5,6 +5,7 @@ import Foundation
 enum LiveActivitySettings {
     static let enabledKey = "liveActivity.enabled"
     static let startedKey = "liveActivity.startedEntryIDs"
+    static let owedKey = "liveActivity.owedEntryIDs"
     static let startedBuildKey = "liveActivity.startedBuild"
 
     /// ON by default: an unset key means the user never turned it off.
@@ -16,11 +17,19 @@ enum LiveActivitySettings {
     /// activity the user swiped away does not come back on the next foreground;
     /// turning the switch on (or iOS re-enabling) clears it.
     static var startedEntryIDs: Set<UUID> {
-        get {
-            Set((UserDefaults.standard.stringArray(forKey: startedKey) ?? [])
-                .compactMap(UUID.init(uuidString:)))
-        }
+        get { ids(forKey: startedKey) }
         set { UserDefaults.standard.set(newValue.map(\.uuidString), forKey: startedKey) }
+    }
+
+    /// Started entries still waiting for the activity a changed start earned
+    /// them (`LiveActivityPlanner.owed`).
+    static var owedEntryIDs: Set<UUID> {
+        get { ids(forKey: owedKey) }
+        set { UserDefaults.standard.set(newValue.map(\.uuidString), forKey: owedKey) }
+    }
+
+    private static func ids(forKey key: String) -> Set<UUID> {
+        Set((UserDefaults.standard.stringArray(forKey: key) ?? []).compactMap(UUID.init(uuidString:)))
     }
 
     /// The build `startedEntryIDs` was written under. Unset in 1.3.0 and

@@ -14,6 +14,52 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — The sleep button pauses after a save, a start takes the type of its own time, and a changed start restarts the Live Activity
+
+**The block takes no second save for 0.6 s.** "Fell Asleep" becomes "Woke Up"
+under the same finger, so the second tap of a double tap would end the sleep
+the first one began and leave a record with no length. It is longer than a
+double tap and too short to wait for. A refused save does not pause it:
+nothing has changed there.
+
+**The type is read from the plan as it stood at the start.** Read at the time
+of logging, a start before this morning's edge is always the night, so a nap
+from yesterday afternoon logged after midnight would be stored as a night.
+Where the plan cannot tell (the evening, between the last nap and an hour
+before bedtime), the sleep is a nap: a nap stored as a night would begin the
+night there, and the day's plan is built on when the night began. The type can
+be changed on the card while the sleep runs. A changed start keeps the type:
+by then the parent has seen it there, and may have chosen it.
+
+**A sleep stopped elsewhere is left as it is.** A sheet can be open while the
+Lock Screen stops the sleep. A save from the sheet then writes nothing and
+closes it: the sheet was opened for a running sleep, and its time would
+replace a wake that is already saved, unseen. A finished sleep is edited from
+its history row, which shows both its times.
+
+**A stop refused over its start opens Change Start Time.** The sleep began
+inside another record, so no wake time can be saved, and "Change the Time"
+opening the wake picker would lead nowhere.
+
+**A stop does not count another running sleep as an overlap.** 1.4.0's start
+had no guard, so a store can hold two running timers. Every wake time of one
+overlaps the other, which has no end, so the parent could not record that the
+baby woke. The stop did not make that overlap. Until the other timer is
+cancelled, or ended before the saved sleep, the store holds a finished sleep
+that overlaps a running one, like the overlapping pairs 1.4.0 could store. A
+finished record still refuses a stop, and starts, changed starts and the
+forms still count every sleep.
+
+**A changed start ends the activity and requests a new one.** The start is an
+attribute, fixed when the activity is requested. Moving it into the content
+would change what is drawn for activities already on the Lock Screen when the
+app is updated. The replacement ignores the rule of one start per timer,
+because that rule is there for an activity the parent swiped away, and a
+swiped-away one still stays away. What the timer is owed is saved, not read
+from the activities: by the next reconcile the old one is gone and looks
+like a swiped-away one, and a request that failed, or waited while the start
+was 8 h back, would never be made again.
+
 ## 2026-12-01 — A sleep's times are wall-clock values, compared in whole minutes, and Undo follows a real delete
 
 **The form holds a wall time, not a `Date`.** A `Date` cannot be 02:30 on the

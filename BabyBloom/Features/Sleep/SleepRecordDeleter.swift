@@ -1,11 +1,11 @@
 import SwiftData
 import SwiftUI
 
-/// Deleting one sleep record from a list: the question first where there is
-/// one, the Undo line after, and Undo itself. The Sleep screen (and Home's
-/// sheet around it) and Recent activity share it, so a delete behaves the
-/// same from each. With the day plan off a delete is 1.4.0's: at once, with
-/// nothing after it.
+/// Deleting one sleep record: the question first where there is one, the
+/// Undo line after, and Undo itself. The Sleep screen (and Home's sheet around
+/// it) and Recent activity delete from their lists with it, and the logging
+/// block cancels the running sleep with it on Home and on the Sleep screen.
+/// With the day plan off a delete is 1.4.0's: at once, with nothing after it.
 @MainActor
 @Observable
 final class SleepRecordDeleter {
@@ -41,6 +41,13 @@ final class SleepRecordDeleter {
         case .asks: ask(.delete(piece))
         case .immediate: delete(piece.id, in: context)
         }
+    }
+
+    /// The block's "Cancel Sleep". Its menu can stay open while the sleep is
+    /// stopped elsewhere, and a finished record is not deleted from there.
+    func requestCancel(_ id: UUID, in context: ModelContext) {
+        guard let entry = TimerActions.sleep(id: id, in: context), entry.isActive else { return }
+        ask(.cancelTimer(SleepPiece(entry)))
     }
 
     /// The answer to the question on screen. By id: the record can have been

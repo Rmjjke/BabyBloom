@@ -54,6 +54,9 @@ struct DashboardView: View {
     /// back while Home has stayed on screen.
     @State private var returningFromBackground = false
     @AppStorage("weekly.hiddenWeek") private var hiddenWeek = ""
+    @State private var sleepLog = SleepLogModel()
+    /// Cancels the running sleep; Home deletes no finished one.
+    @State private var sleepDeleter = SleepRecordDeleter()
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -113,14 +116,22 @@ struct DashboardView: View {
         sleeps.first(where: { $0.isActive })
     }
 
+    /// With the day plan on, a running sleep is in the log card alone.
+    private var sleepTimerRow: SleepEntry? {
+        DayPlanFlag.isOn ? nil : activeSleep
+    }
+
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: BBTheme.Spacing.xl) {
                     headerSection
-                    if activeFeeding != nil || activeSleep != nil {
+                    if activeFeeding != nil || sleepTimerRow != nil {
                         activeTimersSection
+                    }
+                    if DayPlanFlag.isOn {
+                        SleepLogCard(place: .home, active: activeSleep, model: sleepLog, deleter: sleepDeleter)
                     }
                     // Under the timers, above last week.
                     MedicationHomeSection()
@@ -195,6 +206,8 @@ struct DashboardView: View {
             AddEventSheet(onSaved: { pendingSave = $0 })
         }
         .entrySheet(isPresented: $showQuickGrowthSheet)  { AddGrowthSheet() }
+        .sleepLogPresentations(sleepLog)
+        .sleepDeletionAlerts(sleepDeleter, in: modelContext)
         .sheet(item: $paywallSource) { source in
             PaywallView(source: source, offer: source == .offer ? offerForPaywall : nil)
         }
@@ -259,6 +272,7 @@ struct DashboardView: View {
     private var anySheetOpen: Bool {
         showQuickFeedingSheet || showQuickSleepSheet || showQuickDiaperSheet || showQuickEventSheet
             || showQuickGrowthSheet || showProfileEdit || paywallSource != nil
+            || sleepLog.isPresenting || sleepDeleter.isAsking
     }
 
     private var offerSituation: OfferRule.Situation {
@@ -339,7 +353,7 @@ struct DashboardView: View {
                     startTime: feeding.startTime
                 ) { selectedTab = .feeding }
             }
-            if let sleep = activeSleep {
+            if let sleep = sleepTimerRow {
                 ActiveTimerCard(
                     icon: "moon.fill",
                     color: BBTheme.Colors.sleep,

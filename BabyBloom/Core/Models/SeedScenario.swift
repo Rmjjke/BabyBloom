@@ -131,7 +131,8 @@ enum SeedScenario: String, CaseIterable {
     /// moment of the day. A usual 6-month day, its naps short, long or
     /// missed, early and late mornings, broken nights and their top-ups,
     /// yesterday's naps carried over, thin data, the day before each new
-    /// age, the logging questions, an overlap and the reminder budget.
+    /// age, the logging questions, an overlap, two running timers and the
+    /// reminder budget.
     case dayOnPlan, napShort, napLong, napMissed
     case morningEarly0500, morningEarly0530, morningLate0930, morningLate1000
     case nightBroken3, nightBroken3TopUp0700, nightBroken3TopUp0930, nightBroken3DayPiece
@@ -140,6 +141,7 @@ enum SeedScenario: String, CaseIterable {
     case dataThin, firstDay, dayAbandoned, dayNotStarted, nightNotLogged
     case age3m, age4m, age6m, age12m, age18m, age24m, age37m
     case napOrNightAsk, napLateStart, napOverlong, napWokeEarly, napCrossedMidnight, overlap
+    case twoTimers
     case updatedFromPrevious, scheduleUnfittable, remindersFull
 
     #if targetEnvironment(simulator)
