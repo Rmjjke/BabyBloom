@@ -206,11 +206,15 @@ overdue. "Put down now" starts no sleep: its moment becomes that nap's
 planned start, the rest of the day is planned from it, and the nap is overdue
 again from that minute (0 minutes late in it). `napStillFits` says whether a
 nap begun now still leaves the shortest window before the day's latest
-bedtime (a short nap is counted); the button needs it, or a tap would move
-bedtime later. Once the nap's planned length has passed since the tap and no
-nap fits any more, the plan is made as if there had been no tap, so bedtime
-can move up to 60 minutes earlier at once. The numbers that do not change
-with the age sit in `SleepDayRules`;
+bedtime (a short nap is counted); the button needs it. A tap just past that
+limit would leave a last window under the shortest; one so late that a short
+nap would end after that bedtime would move bedtime itself. The plan is made
+as if there had been no tap when: a sleep ended after it; no nap is left; its
+nap does not fit the day as it is now (the schedule or the records changed
+after the tap); or the nap's planned length has passed since the tap and no
+nap fits any more. Bedtime can then move up to 60 minutes earlier at once.
+"Seems not logged" counts from the last logged sleep, whether or not a tap
+counts. The numbers that do not change with the age sit in `SleepDayRules`;
 every age-dependent length is read from the row. `SleepDayPlanTests` sweeps
 every month and fitting schedule against these lines.
 
@@ -226,13 +230,13 @@ than 30 minutes under the row's low end adds 40 % of the gap to the day's
 sleep target (at most 20 minutes, never past the day range's top;
 `addedDaySleepMinutes`) before the morning re-plan, so the windows give
 way and the sleep stays. In the evening (no real nap left to plan, or the
-next nap overdue and the last one), with no nap running and no "Put down
-now", four rules may end the day early, the first that holds naming the
-reason: the day's sleep done, three short naps, little day sleep, or, from
-4 months, a long window, each comparing the time from the last real
-sleep's end to the latest bedtime with the cap plus a margin. The early
-bedtime is that end plus the cap (the shortest window after a short last
-nap), held between the limits. With only bridge naps left the day is
+next nap overdue and the last one), with no nap running and no tap of "Put down
+now" that still counts, four rules may end the day early, the first that holds
+naming the reason: the day's sleep done, three short naps, little day sleep,
+or, from 4 months, a long window, each comparing the time from the last real
+sleep's end to the latest bedtime with the cap plus a margin. The early bedtime
+is that end plus the cap (the shortest window after a short last nap), held
+between the limits. With only bridge naps left the day is
 re-planned to end there (a bridge still added where one fits) and it is
 applied, unless that leaves a window over the cap the plan before it did
 not have: then that plan stands and the early bedtime is only offered. An
@@ -260,30 +264,34 @@ earlier was stopped — and builds the day's facts, the running sleep and
 whether it tops up a night, and `joinsNight` (a sleep before the morning
 edge, or one the night join would take). `SleepNow.read` makes the day's
 plan from them and returns the plan, the card, the notice and the card's
-memory. The card's state (`SleepCard`) is the first that holds of topping up
-a night, a sleep running, no record, a night waking, early morning, the night not logged, the day not started,
-night only (past the table or no naps), seems not logged, the first day,
-time to sleep, just woke (under 4 minutes), soon, next sleep. "Soon" holds
-from 20 % of the plan's window before the next start, at most 30 minutes,
-until that start; its line is the rounded time left, none under 5 minutes.
-`offersPutDown` goes with the "past the plan" line of an overdue nap (from 5
-minutes) and needs `napStillFits`, so the line can show without the button;
-with only bedtime left there is no button. `SleepCardFigures` adds the bar's
-share and the running sleep's planned end, so the card computes nothing. The
-one notice, in a fixed order: the schedule does not fit, the caller's
-"check your schedule", a new age, "add the sleeps you missed" on an
-abandoned day (not while a sleep runs or the night goes on: a night timer
+memory. The card's state (`SleepCard`) is the first that holds of topping up a
+night, a sleep running, no record, a night waking, early morning, the night not
+logged, the day not started, night only (past the table or no naps), seems not
+logged, the first day, time to sleep, just woke (under 4 minutes), soon, next
+sleep. "Soon" holds from 20 % of the plan's window before the next start, at
+most 30 minutes, until that start; its line is the rounded time left, none
+under 5 minutes. `offersPutDown` goes with the "past the plan" line of an
+overdue nap (from 5 minutes) and needs `napStillFits`, so the line can show
+without the button; with only bedtime left there is no button. Under 4 months
+the softer texts leave that line out on screen and keep the button. "Seems
+not logged" is checked first, so it can cover a tap that still counts: the
+card asks for the sleep, the plan and the reminders keep the tap.
+`SleepCardFigures` adds the bar's share and the running sleep's planned end,
+so the card computes nothing. The one notice, in a fixed order: the schedule
+does not fit, the caller's "check your schedule", a new age, "add the sleeps
+you missed" on an abandoned day (not while a sleep runs or the night goes on: a night timer
 is filed on tomorrow, so today's plan reads abandoned under it; nor where the
 card itself asks for the sleeps), then one hint (`SleepHint`, eight kinds in
-a fixed order: early bedtime, awake long, nap count misfit, short night, short nap, nap
-added or removed, sleeping longer, bedtime moved). Only the hint obeys the
-hints switch and the dismissals; a night-only day and an abandoned day show
+a fixed order: early bedtime, awake long, nap count misfit, short night, short
+nap, nap added or removed, sleeping longer, bedtime moved). Only the hint obeys
+the hints switch and the dismissals; a night-only day and an abandoned day show
 none. "Short night" needs an addition that is not rounded to 0. Two hints
-follow a value past a threshold with a lower clear value
-(sleeping longer 60/45 minutes, bedtime moved 30/20), so a value hovering
-at the line does not flicker; the side each is on, and the close of "add
-the sleeps you missed" (closed for the day, or by a sleep added since it
-showed), live in `SleepCardMemory`, which the reading takes and returns.
+follow a value past a threshold with a lower clear value (sleeping longer 60/45
+minutes, bedtime moved 30/20), so a value hovering at the line does not
+flicker; the side each is on, and the close of "add the sleeps you missed"
+(closed for the day, or by a sleep added after it became due, on screen or
+under another notice; counted by the records that ended today, which the
+plan may join), live in `SleepCardMemory`, which the reading takes and returns.
 `SleepQuestions` is what the entry asks: nap or night (only in the evening
 gap between the last planned nap and an hour before bedtime), "fell asleep
 earlier?" when a nap starts late, and on stopping a nap any of "confirm the
@@ -291,16 +299,19 @@ wake", "woke early", "log as night". On the phone,
 `SleepPlanDeviceSettings.readNow` adds what the device keeps — the new-age
 reference, whether "check your schedule" is done, the day's dismissals, the
 `SleepCardMemory` kept per day in the App Group (a widget entry read for
-tomorrow never overwrites today's) — and `SleepPlanReading` the moment of the
-last "Put down now" (today's only, compared by the minute), which the
-reminders read too. `readNow` is compiled into the widget as well; today only
-Home calls it. "Check your schedule" is for a parent who updated: onboarding
-with the day plan on marks it done, and it is not due once the parent has set
-a time. It and the new-age message are shown once:
-each is marked when it is first on screen, and what the mark replaced
-(`SleepNoticesKept`) stays in Home's model, so the message stays until it is
-answered or the process ends. A caller that passes no copy stops showing it
-at the mark.
+tomorrow never overwrites today's) — and `SleepPlanReading` the last "Put down
+now" (`SleepPutDown`, today's only), which the reminders read too. It is stored
+with the end of the sleep that had ended last, as logged, and `SleepToday.read`
+passes it on only while that end is in the same minute. A sleep that ended
+last since then makes another nap the next one; a corrected end looks the same
+and drops the tap too. Nothing clears a stored tap: each reading checks it
+again. `readNow` is compiled into the widget as well; today only Home calls
+it. "Check your schedule" is for a parent who updated: onboarding with the day
+plan on marks it done, and it is not due once the parent has set a time. It
+and the new-age message are shown once: each is marked when it is first on screen, and what the
+mark replaced (`SleepNoticesKept`) stays in Home's model, so the message stays
+until it is answered or the process ends. A caller that passes no copy stops
+showing it at the mark.
 `SleepCardTests` walks every seeded day minute by minute (one state, at
 most one notice, no hint back within 10 minutes of leaving).
 
@@ -308,14 +319,17 @@ most one notice, no hint back within 10 minutes of leaving).
 plan on, Home's day group is `HomeSleepSection`: `BBNextSleepCard` (the
 state, the logging block, the state's own action) and under it at most one
 `BBNoticeCard`. Both draw ready texts: `SleepCardContent` and
-`SleepNoticeContent` (pure) turn the reading into words and compute nothing.
+`SleepNoticeContent` turn the reading into words and compute nothing.
 `HomeSleepModel.shared` holds the reading (the day, the schedule, the age and
 the running sleep of one moment) and runs the buttons. A reading writes to
 this phone's settings, so it is made on an event, never while a view is
 drawn, and never with the flag off. `homeSleepUpdates` makes one on every
 minute, local save, remote store change (debounced 0.5 s), significant time
-change, return to the foreground and appearance of Home; the card's own
-actions make theirs at once. Only the minute, a remote change and a time
+change, return to the foreground and appearance of Home. One-tap logging, a
+type change, "Put Down Now", "Change to Night Sleep" and the notice's close,
+menu and "Move Bedtime" also make theirs at once; what a sheet saves comes with
+its save. "Put Down Now" reads before it stores too, and stores nothing when
+the button is no longer offered. Only the minute, a remote change and a time
 change may announce a new state, and only while Home is in front. What is
 open (`HomeSleepScreen`) belongs to the screen, not to the shared model: the
 add sheet, the alert of a refused "Change to Night Sleep" (its "Change the
@@ -323,9 +337,11 @@ Time" opens that record with night chosen) and the push to the schedule. Its
 sheets and alert are on the stack's root and count in `anySheetOpen`. A
 notice is marked as shown when all of it, or as much as fills half of the
 scroll view, is in view (`SeenOnScreen`) and nothing covers Home. "Move
-Bedtime" saves the time its button names, through `SleepScheduleStore`. After
-a tap that takes its button away, VoiceOver's focus goes to the next notice,
-or to the card's title where there is none.
+Bedtime" saves the time its button names, through `SleepScheduleStore`.
+VoiceOver's focus goes to the card's title after "Put Down Now" and a saved
+"Change to Night Sleep", and to the next notice (the title where there is none)
+after a notice's close, a menu choice or "Move Bedtime". "Open Schedule" sets
+none: the new screen has it.
 
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
@@ -422,10 +438,11 @@ not. They count only over the stored schedule they were changed on
 (`SleepScheduleEdit.Held`), so a change made elsewhere, such as Home's "Move
 Bedtime", wins. The nap count is saved at once; "No naps" has no
 fit check, so it saves the held times too.
-`SleepScheduleStore.save` is the one writer, for this screen and Home. It
-writes only the fields that changed: an untouched time stays nil and moves
-with the age. Each save refreshes the widget, whose night depends on the wake
-time. What a picker offers is `SleepSchedule.choices(for:)`:
+`SleepScheduleStore.save` is the one writer of the times and the nap count, for
+this screen and Home (the hints switch is stored on its own). It writes only
+the fields that changed: an untouched time stays nil and moves with the age.
+Each save refreshes the widget, whose night depends on the wake time. What a
+picker offers is `SleepSchedule.choices(for:)`:
 only a time the parent set limits the other one, and the time shown is always
 in the range. `BBScheduleTimes` and `BBScheduleFit` draw the times and the
 check; `BBPlanRow` and `BBPlanAwakeRow` draw the plan. For the screens,
@@ -2149,8 +2166,8 @@ backgrounding (the last and a save made in the background, such as a stop
 from the Live Activity, hold a background task; `StopTimerIntent` also
 starts a pass itself and awaits it, since a background launch may not
 deliver the save to the observer), and every "Put down now" (`putDownNow`
-stores the moment and then runs the pass, since nothing is saved to the
-store); passes are serialized. A pass reads the same stored moment as the
+stores the tap and then runs the pass, since nothing is saved to the
+store); passes are serialized. A pass reads the same stored tap as the
 card, so the pending reminders match the card's day. Time passing alone
 starts no pass. During a night
 waking, before the morning edge, today's chain follows the schedule like

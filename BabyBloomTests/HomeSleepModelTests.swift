@@ -47,6 +47,10 @@ final class HomeSleepModelTests: XCTestCase {
         try XCTUnwrap(AppClock.parse("2026-11-30T\(time):00"))
     }
 
+    private func nextDay(_ date: Date) throws -> Date {
+        try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 1, to: date))
+    }
+
     @discardableResult
     private func seed(_ scenario: SeedScenario, at time: String) throws -> (baby: Baby, now: Date) {
         let now = try at(time)
@@ -187,7 +191,7 @@ final class HomeSleepModelTests: XCTestCase {
         var told: [Int] = []
         for scenario in Self.eves {
             let (baby, eve) = try seed(scenario, at: "11:00")
-            let day = eve.addingTimeInterval(86_400)
+            let day = try nextDay(eve)
             let first = launch()
             let before = try read(first, at: eve)
             if case .newAge? = before.now.notice { XCTFail("\(scenario): the eve") }
@@ -224,7 +228,7 @@ final class HomeSleepModelTests: XCTestCase {
         let (baby, eve) = try seed(.age4m, at: "11:00")
         let model = launch()
         _ = try read(model, at: eve)
-        let day = eve.addingTimeInterval(86_400)
+        let day = try nextDay(eve)
         guard case .newAge(let four)? = try read(model, at: day).now.notice else { return XCTFail("no message") }
         model.wasOnScreen(.newAge(four))
         let later = try XCTUnwrap(Calendar.current.date(byAdding: .day, value: 70, to: day))
@@ -326,8 +330,8 @@ final class HomeSleepModelTests: XCTestCase {
         model.hideForToday(.sleepingLonger, now: now)
         XCTAssertNotEqual(model.reading?.notice?.id, SleepHint.Kind.sleepingLonger.rawValue)
         XCTAssertTrue(settings.isDismissed(SleepHint.Kind.sleepingLonger.rawValue, on: now))
-        XCTAssertFalse(settings.isDismissed(SleepHint.Kind.sleepingLonger.rawValue,
-                                            on: now.addingTimeInterval(86_400)))
+        XCTAssertFalse(try settings.isDismissed(SleepHint.Kind.sleepingLonger.rawValue,
+                                                on: nextDay(now)))
         XCTAssertEqual(settings.hiddenHints, [])
 
         model.turnOff(.sleepingLonger, now: now)
@@ -335,25 +339,17 @@ final class HomeSleepModelTests: XCTestCase {
     }
 
     func testTheMissingSleepsNoticeStaysClosedForTheDay() throws {
-        let start = try at("12:00")
-        var shown: (model: HomeSleepModel, now: Date)?
-        for step in 0..<60 {
-            let now = start.addingTimeInterval(Double(step) * 600)
-            try empty()
-            SeedScenario.dayAbandoned.seedDayPlan(into: context, now: now)
-            let model = launch()
-            if try read(model, at: now).now.notice == .addSleeps {
-                shown = (model, now)
-                break
-            }
-        }
-        let (model, now) = try XCTUnwrap(shown)
+        // The nap ended at 10:45: past 15:15 the day is abandoned, and the
+        // card asks for the sleep itself only from 19:30.
+        let (_, now) = try seed(.dayAbandoned, at: "16:00")
+        let model = launch()
+        XCTAssertEqual(try read(model, at: now).now.notice, .addSleeps)
         XCTAssertEqual(model.reading?.notice?.action, .addSleep)
         model.close(.addSleeps, now: now)
         XCTAssertNotEqual(model.reading?.now.notice, .addSleeps)
         XCTAssertNotEqual(try read(launch(), at: now.addingTimeInterval(600)).now.notice, .addSleeps)
         XCTAssertTrue(settings.cardMemory(on: now).accuracyClosed)
-        XCTAssertFalse(settings.cardMemory(on: now.addingTimeInterval(86_400)).accuracyClosed)
+        XCTAssertFalse(try settings.cardMemory(on: nextDay(now)).accuracyClosed)
     }
 
     // MARK: The card's buttons
@@ -367,6 +363,31 @@ final class HomeSleepModelTests: XCTestCase {
         XCTAssertEqual(reading.now.card.next, .nap(startMinutes: 660, overdue: true))
         XCTAssertNil(reading.card.action)
         XCTAssertNil(reading.card.line)
+        XCTAssertEqual(settings.putDown(at: now),
+                       SleepPutDown(at: now, lastSleepEnd: reading.now.today.lastFinished?.end))
+        XCTAssertNotNil(reading.now.today.lastFinished?.end)
+    }
+
+    /// The button on screen can be older than what the tap finds.
+    func testATapWithNoButtonToOfferStoresNothing() throws {
+        let (baby, now) = try seed(.napMissed, at: "11:00")
+        let model = launch()
+        XCTAssertEqual(try read(model, at: now).card.action, .putDown)
+        let nap = SleepEntry(startTime: now, type: .nap)
+        nap.baby = baby
+        context.insert(nap)
+        try context.save()
+        model.putDown(now: now)
+        XCTAssertNil(settings.putDown(at: now))
+        XCTAssertEqual(model.reading?.now.card.state, .sleepRunning, "read again")
+
+        context.delete(nap)
+        try context.save()
+        model.putDown(now: now)
+        model.putDown(now: now.addingTimeInterval(120))
+        XCTAssertEqual(settings.putDown(at: now.addingTimeInterval(120))?.at, now, "2 minutes late is no offer")
+        model.putDown(now: now.addingTimeInterval(300))
+        XCTAssertEqual(settings.putDown(at: now.addingTimeInterval(300))?.at, now.addingTimeInterval(300))
     }
 
     func testChangeToNightChangesOnlyTheNamedSleep() throws {

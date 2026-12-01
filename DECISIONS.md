@@ -26,9 +26,10 @@ cost: a baby who takes 20 minutes to fall asleep after a tap reads as about
 20 minutes past the planned time.
 
 **The button needs a nap that still fits before the day's latest bedtime.**
-A nap put down later leaves less than the shortest window before bedtime, so
-the plan would move bedtime later, and bedtime is never later than the
-schedule's. The engine's result carries the yes or no, so every screen
+A nap put down later leaves less than the shortest window before bedtime.
+Later still, when not even a short nap ends by bedtime, the plan would move
+bedtime itself, and bedtime is never later than the schedule's. One limit
+keeps both. The engine's result carries the yes or no, so every screen
 that offers the button agrees. When a nap does not fit, the "past the plan"
 line stays and the button goes: the line is a fact, the button would be a
 wrong offer. The button starts with that line's 5 minutes, not before: a tap
@@ -39,6 +40,38 @@ only bedtime left there is nothing to re-plan, so there is no button.
 then the planned sleep did not happen, and a plan still built on it would
 hold bedtime for a nap that cannot come. The day is planned as if there had
 been no tap. The cost: bedtime can move up to 60 minutes earlier at once.
+
+**It also stops as soon as its nap no longer fits the day as it is now.** The
+schedule or the records can change after the tap. A limit checked only at the
+tap would hold only until then, and the tap would still put bedtime later than
+the schedule set after it. The cost: the card goes back to the nap's original
+start, or to bedtime.
+
+**A tap belongs to the nap it was made for.** A sleep added or corrected after
+the tap can make another nap the next one, and the tap would move that nap to
+a moment the parent never meant for it. So the end of the last sleep is stored
+with the tap, and another end drops it. The end stands for "which nap" without
+storing one: a planned nap has no identity, and its number changes when the
+plan gains or loses a nap. The cost: correcting that end by one minute also
+drops the tap; the parent can tap again while the button is offered. A sleep
+added before the one that ended last leaves that end as it was: the tap still
+counts, for the nap that is next now. While its nap is logged the tap counts
+for nothing, the abandoned-day check included.
+
+**A dropped tap is not deleted.** Each reading checks it against the records
+and the schedule as they are, as the whole plan is made, and storing the drop
+would make a reading's result depend on which readings came before it. So
+undoing the change (the nap deleted, bedtime set back) makes the tap count
+again, on its own day only.
+
+**"Seems not logged" comes before a tap.** It counts from the last logged
+sleep: a tap is not a sleep, and the question is whether the record is
+complete. A tap made just before that state starts is soon covered by it. The
+card then asks for the missing sleep and has no button, while the plan and
+the reminders keep the tap.
+
+**The offer is checked again at the tap.** The button on screen can be up to a
+minute old. If it is no longer offered at the tap, nothing is stored.
 
 **Known limits.** At 0 to 3 months the plan can keep an overdue nap past
 bedtime with no tap; the button's rule does not change that. The pending
@@ -55,6 +88,14 @@ as it has been seen cannot be read or answered. What the mark replaced is kept
 in memory, in one model for the app, so that a change of language, which
 builds Home again, does not take the message away. The next launch does not
 show it.
+
+**"Add the sleeps you missed" is the exception.** It goes when a sleep is added
+after it became due, seen or not. It asks for one thing, and the parent has
+done it; shown after that, it would ask again for what is already there. So
+the count of sleeps is kept whenever it is due, under another notice too. It
+is the count of the records that ended that day: the plan joins naps that
+touch, and a sleep added next to another would not show in its count. A
+running sleep is not counted until it ends, because it can be cancelled.
 
 **"Check your schedule" is not due after onboarding or once a time is set.**
 It is for a parent who updated and has a default schedule they never saw.

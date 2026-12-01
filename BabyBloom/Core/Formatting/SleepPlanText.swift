@@ -54,6 +54,16 @@ enum SleepPlanText {
                                          "\(range.lowerBound)", "\(range.upperBound)"))
     }
 
+    /// The running sleep's title.
+    static func sleepingTitle(nightContinues: Bool) -> String {
+        (nightContinues ? "nextsleep.night_continues" : "status.sleeping_now").l
+    }
+
+    /// The button that saves this bedtime.
+    static func moveBedtime(to minutes: Int) -> String {
+        ReportFormat.sentence("schedule.move_bedtime_fmt".l, value: clock(minutes))
+    }
+
     private static func approximate(_ text: String) -> SpokenText {
         SpokenText(String(format: "dayplan.approx_fmt".l, text),
                    spoken: String(format: "dayplan.a11y_approx_fmt".l, text))
@@ -62,5 +72,16 @@ enum SleepPlanText {
     private static func timeRange(from start: SpokenText, to end: SpokenText) -> SpokenText {
         SpokenText(String(format: "dayplan.range_fmt".l, start.shown, end.shown),
                    spoken: String(format: "dayplan.a11y_range_fmt".l, start.spoken, end.spoken))
+    }
+}
+
+/// The fit check in words: the same on Home and beside the schedule's times.
+extension SleepScheduleMisfit {
+    var reason: String { (direction == .dayTooShort ? "schedule.fit_more" : "schedule.fit_less").l }
+
+    var rows: [(label: String, value: String)] {
+        [("schedule.fit_row_plan".l, DurationText.minutes(neededDayMinutes)),
+         ("schedule.fit_row_schedule".l, DurationText.minutes(scheduledDayMinutes)),
+         ("dayplan.row_difference".l, DurationText.minutes(differenceMinutes))]
     }
 }

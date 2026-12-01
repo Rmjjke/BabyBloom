@@ -176,19 +176,21 @@ final class SleepReminderSyncTests: XCTestCase {
         XCTAssertFalse(center.ids.contains("bb.sleep.active"))
     }
 
-    /// Times as well as ids: the ids stay the same when the day moves.
+    /// Today's plan reminders and their times: the ids stay the same when
+    /// the day moves.
+    private func pendingToday() throws -> [String: Int] {
+        try center.requests.filter { $0.key.hasPrefix("bb.sleep.plan.today.") }.mapValues {
+            let parts = try XCTUnwrap($0.trigger as? UNCalendarNotificationTrigger).dateComponents
+            XCTAssertEqual(parts.day, Self.calendar.component(.day, from: Self.today))
+            return try XCTUnwrap(parts.hour) * 60 + XCTUnwrap(parts.minute)
+        }
+    }
+
     func testEachPutDownNowMovesThePendingRemindersToTheReplannedDay() async throws {
         let sync = makeSync()
         func reading(at minute: Int) throws -> SleepPlanReading {
             try XCTUnwrap(SleepPlanReading(in: context, settings: settings, now: moment(0, minute),
                                            calendar: Self.calendar))
-        }
-        func pendingToday() throws -> [String: Int] {
-            try center.requests.filter { $0.key.hasPrefix("bb.sleep.plan.today.") }.mapValues {
-                let parts = try XCTUnwrap($0.trigger as? UNCalendarNotificationTrigger).dateComponents
-                XCTAssertEqual(parts.day, Self.calendar.component(.day, from: Self.today))
-                return try XCTUnwrap(parts.hour) * 60 + XCTUnwrap(parts.minute)
-            }
         }
         let morning = try reading(at: 480)
         guard case .nap(let start, false)? = morning.plan.nextSleep else { return XCTFail("a nap is next") }
@@ -197,7 +199,8 @@ final class SleepReminderSyncTests: XCTestCase {
 
         for tap in [start + 10, start + 30] {
             // With the seconds a real tap has.
-            await sync.putDownNow(at: moment(0, tap).addingTimeInterval(40)).value
+            await sync.putDownNow(SleepPutDown(at: moment(0, tap).addingTimeInterval(40),
+                                               lastSleepEnd: morning.today.lastFinished?.end)).value
             // The plan, made by hand from the morning's facts and the tap.
             var facts = morning.today.facts
             facts.putDownMinutes = tap
@@ -219,6 +222,36 @@ final class SleepReminderSyncTests: XCTestCase {
         // A pass that something else starts later keeps the tap.
         await sync.rebuild(now: moment(0, start + 31)).value
         XCTAssertEqual(try pendingToday(), before)
+    }
+
+    /// A sleep added before the tap takes its nap, so the reminders are
+    /// those of the day with no tap.
+    func testADroppedTapLeavesTheRemindersOfTheDayWithoutIt() async throws {
+        let sync = makeSync()
+        let morning = try XCTUnwrap(SleepPlanReading(in: context, settings: settings, now: moment(0, 480),
+                                                     calendar: Self.calendar))
+        guard case .nap(let start, false)? = morning.plan.nextSleep else { return XCTFail("a nap is next") }
+        let tap = start + 30
+        let stored = SleepPutDown(at: moment(0, tap), lastSleepEnd: morning.today.lastFinished?.end)
+        await sync.putDownNow(stored).value
+        let tapped = try pendingToday()
+
+        log(.nap, from: moment(0, start), to: moment(0, start + 20))
+        try context.save()
+        await sync.rebuild(now: moment(0, tap + 1)).value
+        let dropped = try pendingToday()
+        XCTAssertEqual(settings.putDown(at: moment(0, tap + 1), calendar: Self.calendar), stored, "still stored")
+
+        let other = try XCTUnwrap(UserDefaults(suiteName: suiteName + ".untapped"))
+        defer { other.removePersistentDomain(forName: suiteName + ".untapped") }
+        let untapped = try XCTUnwrap(SleepPlanReading(in: context, settings: SleepPlanDeviceSettings(defaults: other),
+                                                      now: moment(0, tap + 1), calendar: Self.calendar))
+        var planned = ["bb.sleep.plan.today.bedtime": untapped.plan.bedtimeMinutes - 20]
+        for (index, nap) in untapped.plan.naps.enumerated() where nap.state == .planned {
+            planned["bb.sleep.plan.today.nap.\(index)"] = nap.start - 20
+        }
+        XCTAssertEqual(dropped, planned)
+        XCTAssertNotEqual(dropped, tapped)
     }
 
     func testAScheduleChangeMovesTheBedtimeReminder() async throws {

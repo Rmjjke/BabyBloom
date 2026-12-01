@@ -21,7 +21,8 @@ struct BBNoticeCard: View {
     }
 
     private var content: some View {
-        BBCornerClearStack(spacing: BBTheme.Spacing.sm, clearance: notice.control == nil ? 0 : 36) {
+        BBCornerClearStack(spacing: BBTheme.Spacing.sm,
+                           clearance: notice.control == nil ? 0 : BBCardCorner.clearance) {
             if let title = notice.title {
                 Text(title)
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
@@ -115,11 +116,7 @@ struct BBNoticeCard: View {
                 Button("planhint.hide_today".l) { onHideForToday(kind) }
                 Button("planhint.turn_off_kind".l) { onTurnOff(kind) }
             } label: {
-                Image(systemName: "ellipsis.circle")
-                    .font(.system(size: 22))
-                    .foregroundStyle(BBTheme.Colors.primary)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+                BBMoreIcon()
             }
             .accessibilityLabel("planhint.a11y_options".l)
             .accessibilityIdentifier("home.notice.menu")

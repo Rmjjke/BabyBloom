@@ -14,12 +14,8 @@ struct SleepCardContent: Equatable {
         case empty
     }
 
-    struct Hero: Equatable {
-        let label: String
-        let value: SpokenText
-    }
-
-    struct Row: Equatable {
+    /// A value under its label: the large one, or a row's.
+    struct Value: Equatable {
         let label: String
         let value: SpokenText
     }
@@ -47,9 +43,9 @@ struct SleepCardContent: Equatable {
 
     let layout: Layout
     let title: String
-    var hero: Hero?
+    var hero: Value?
     var line: SpokenText?
-    var rows: [Row] = []
+    var rows: [Value] = []
     var action: Action?
 
     init(_ now: SleepNow, schedule: SleepSchedule) {
@@ -60,7 +56,7 @@ struct SleepCardContent: Equatable {
         switch card.state {
         case .sleepRunning, .toppingUp:
             layout = .asleep
-            title = (card.state == .toppingUp ? "nextsleep.night_continues" : "status.sleeping_now").l
+            title = SleepPlanText.sleepingTitle(nightContinues: card.state == .toppingUp)
             switch now.figures.asleep {
             case .plannedEnd(let minutes)?:
                 line = Self.line("nextsleep.planned_end_fmt", SleepPlanText.plannedTime(minutes))
@@ -78,8 +74,8 @@ struct SleepCardContent: Equatable {
             layout = .settle
             title = "nextsleep.early_wake".l
             rows = Self.wake("nextsleep.row_woke_up", last)
-                + [Row(label: "dayplan.row_in_schedule".l,
-                       value: SpokenText(SleepPlanText.clock(schedule.wakeMinutes)))]
+                + [Value(label: "dayplan.row_in_schedule".l,
+                         value: SpokenText(SleepPlanText.clock(schedule.wakeMinutes)))]
         case .seemsNotLogged:
             layout = .settle
             title = "nextsleep.sleep_missing".l
@@ -92,8 +88,8 @@ struct SleepCardContent: Equatable {
             line = SpokenText("nextsleep.day_not_started_body".l)
             if let last {
                 if let end = last.end {
-                    rows = [Row(label: "nextsleep.row_last_sleep".l,
-                                value: SleepPlanText.clockRange(from: last.start, to: end))]
+                    rows = [Value(label: "nextsleep.row_last_sleep".l,
+                                  value: SleepPlanText.clockRange(from: last.start, to: end))]
                 }
                 action = .changeToNight(last.id)
             }
@@ -137,12 +133,12 @@ struct SleepCardContent: Equatable {
         if card.offersPutDown { action = .putDown }
     }
 
-    private static func hero(_ next: SleepDayPlan.NextSleep?, label: String? = nil) -> Hero? {
+    private static func hero(_ next: SleepDayPlan.NextSleep?, label: String? = nil) -> Value? {
         switch next {
         case .nap(let start, _)?:
-            return Hero(label: (label ?? "nextsleep.planned_nap").l, value: SleepPlanText.plannedTime(start))
+            return Value(label: (label ?? "nextsleep.planned_nap").l, value: SleepPlanText.plannedTime(start))
         case .night(let bedtime)?:
-            return Hero(label: (label ?? "nextsleep.planned_bedtime").l, value: SleepPlanText.plannedTime(bedtime))
+            return Value(label: (label ?? "nextsleep.planned_bedtime").l, value: SleepPlanText.plannedTime(bedtime))
         case nil:
             return nil
         }
@@ -166,8 +162,8 @@ struct SleepCardContent: Equatable {
                    spoken: ReportFormat.sentence(key.l, value: value.spoken))
     }
 
-    private static func wake(_ label: String, _ last: SleepPiece?) -> [Row] {
+    private static func wake(_ label: String, _ last: SleepPiece?) -> [Value] {
         guard let end = last?.end else { return [] }
-        return [Row(label: label.l, value: SpokenText(SleepPlanText.clock(end)))]
+        return [Value(label: label.l, value: SpokenText(SleepPlanText.clock(end)))]
     }
 }

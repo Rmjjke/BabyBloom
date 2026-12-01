@@ -143,7 +143,7 @@ private struct HomeSleepUpdates: ViewModifier {
         .publisher(for: ModelContext.didSave)
         .map { _ in }
         .receive(on: DispatchQueue.main)
-    /// A widget's or a Live Activity's save. The store sends several for one.
+    /// A save from another process. The store can send several for one.
     private static let remoteSaves = NotificationCenter.default
         .publisher(for: .NSPersistentStoreRemoteChange)
         .map { _ in }
@@ -197,6 +197,6 @@ private struct HomeSleepMotion: ViewModifier {
         // nil for good with the day plan off.
         let reading = HomeSleepModel.shared.reading
         content.animation(reduceMotion ? nil : .easeInOut(duration: 0.25),
-                          value: Shown(state: reading?.now.card.state, notice: reading?.notice?.id))
+                          value: Shown(state: reading?.now.card.state, notice: reading?.now.notice?.id))
     }
 }

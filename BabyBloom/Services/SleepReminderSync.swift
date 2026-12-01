@@ -126,11 +126,11 @@ final class SleepReminderSync {
     }
 
     /// "Put down now": the rest of the day, its reminders included, is
-    /// planned from `moment`.
+    /// planned from the tap.
     @discardableResult
-    func putDownNow(at moment: Date) -> Task<Void, Never> {
-        settings.setPutDown(moment)
-        return rebuild(now: moment)
+    func putDownNow(_ tap: SleepPutDown) -> Task<Void, Never> {
+        settings.setPutDown(tap)
+        return rebuild(now: tap.at)
     }
 
     /// A pass held open by a background task: the app may be suspended right

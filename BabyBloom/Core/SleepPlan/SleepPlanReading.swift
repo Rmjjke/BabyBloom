@@ -2,8 +2,9 @@ import Foundation
 import SwiftData
 
 /// The day's plan for the first baby, read at one moment from the store and
-/// this phone's "Put down now". The reminders, the type a new sleep gets and
-/// the running sleep's title all read it here, so they cannot disagree.
+/// this phone's "Put down now". Home's card and notice, the reminders, the
+/// type a new sleep gets and the running sleep's title all read it here, so
+/// they cannot disagree.
 struct SleepPlanReading {
     let baby: Baby
     /// The corrected age in months at that moment.
@@ -44,7 +45,7 @@ struct SleepPlanReading {
         today = SleepToday.read(pieces: entries.map(SleepPiece.init), earliest: earliest,
                                 rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
                                 expectedNaps: base.napCount,
-                                putDownMinutes: settings.putDownMinutes(at: now, calendar: calendar),
+                                putDown: settings.putDown(at: now, calendar: calendar),
                                 now: now, calendar: calendar)
         plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
     }

@@ -44,7 +44,8 @@ struct SleepCardFigures: Equatable, Sendable {
             case nil:
                 progress = nil
             }
-        default:
+        case .toppingUp, .empty, .nightWaking, .earlyMorning, .nightNotLogged, .dayNotStarted, .nightOnly,
+             .seemsNotLogged, .gettingAcquainted:
             (progress, asleep) = (nil, nil)
         }
     }

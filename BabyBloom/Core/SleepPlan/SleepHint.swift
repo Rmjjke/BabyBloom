@@ -53,7 +53,8 @@ enum SleepHint: Equatable, Sendable {
         switch state {
         case .earlyMorning, .timeToSleep, .justWoke, .soon, .nextSleep, .gettingAcquainted: return true
         case .sleepRunning: if case .nap? = running { return true } else { return false }
-        default: return false
+        case .toppingUp, .empty, .nightWaking, .nightNotLogged, .dayNotStarted, .nightOnly, .seemsNotLogged:
+            return false
         }
     }
 
@@ -152,8 +153,9 @@ enum SleepHint: Equatable, Sendable {
 struct SleepCardMemory: Codable, Equatable, Sendable {
     var sleepingLonger = false
     var bedtimeMoved = false
-    /// The parent closed "Add the sleeps you missed", or a sleep was added since.
+    /// The parent closed "Add the sleeps you missed", or a sleep was added
+    /// after it became due.
     var accuracyClosed = false
-    /// How many naps the day had when that notice was last shown.
-    var accuracyNapCount: Int?
+    /// How many sleeps had ended that day when that notice was last due.
+    var accuracySleepCount: Int?
 }

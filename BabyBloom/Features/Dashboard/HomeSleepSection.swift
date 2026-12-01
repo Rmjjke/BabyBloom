@@ -113,7 +113,7 @@ struct HomeSleepSection: View {
     }
 
     private func seen(_ reading: HomeSleepModel.Reading) -> SleepNotice? {
-        isInFront && screen.seenNotice == reading.notice?.id ? reading.now.notice : nil
+        isInFront && screen.seenNotice == reading.now.notice?.id ? reading.now.notice : nil
     }
 
     // MARK: VoiceOver
@@ -125,7 +125,7 @@ struct HomeSleepSection: View {
         guard let target = screen.focus else { return }
         try? await Task.sleep(for: .seconds(SavedRowCueModel.focusDelay))
         if !Task.isCancelled {
-            if target == .notice, home.reading?.notice != nil {
+            if target == .notice, home.reading?.now.notice != nil {
                 isNoticeFocused = true
             } else {
                 isTitleFocused = true

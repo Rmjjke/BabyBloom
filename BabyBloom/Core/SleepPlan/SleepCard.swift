@@ -61,9 +61,9 @@ struct SleepCard: Equatable, Sendable {
 
     /// "Put down now" is offered with the "past the plan" line of an overdue
     /// nap that still fits: sooner it would move the day by minutes, too late
-    /// it would move bedtime past the schedule's, and with only bedtime left
-    /// there is nothing to re-plan. The softer texts do not show that line;
-    /// the button does not depend on them.
+    /// it would leave less than the shortest window before bedtime, and with
+    /// only bedtime left there is nothing to re-plan. The softer texts do not
+    /// show that line; the button does not depend on them.
     let offersPutDown: Bool
 
     static func read(today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow?, schedule: SleepSchedule) -> SleepCard {

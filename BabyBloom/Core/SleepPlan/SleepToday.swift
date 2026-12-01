@@ -1,5 +1,13 @@
 import Foundation
 
+/// One tap of "Put down now" and the nap it was for: the next one after the
+/// sleep that had ended last.
+struct SleepPutDown: Codable, Equatable, Sendable {
+    let at: Date
+    /// When that sleep had ended, as logged; nil when none had.
+    let lastSleepEnd: Date?
+}
+
 /// Today as the records have it, read for the plan and the Home card: the
 /// facts the day's plan takes, the sleep that runs and what the night left.
 ///
@@ -49,6 +57,9 @@ struct SleepToday: Equatable, Sendable {
     /// The record of the sleep that ended last, as logged: the screens state
     /// its times as facts. The plan's last sleep can be the schedule's wake.
     let lastFinished: SleepPiece?
+    /// How many logged sleeps ended today, by record: the plan joins naps
+    /// that touch, and a running one can still be cancelled.
+    let endedTodayCount: Int
 
     /// The night today's plan reads may still take a new piece: its end and
     /// the join rule, for `joinsNight(startMinutes:)`.
@@ -61,9 +72,10 @@ struct SleepToday: Equatable, Sendable {
     ///   - earliest: the oldest record the baby has, for the first day; `nil`
     ///     takes the oldest of `pieces`.
     ///   - expectedNaps: the base plan's count, for yesterday's "full day".
-    ///   - putDownMinutes: "Put down now", when the parent tapped it today.
+    ///   - putDown: "Put down now", when the parent tapped it today. It
+    ///     counts only while the sleep that ended last ends when it did then.
     static func read(pieces: [SleepPiece], earliest: SleepPiece? = nil, rule: SleepJoinRule, expectedNaps: Int,
-                     putDownMinutes: Int? = nil, now: Date, calendar: Calendar) -> SleepToday {
+                     putDown: SleepPutDown? = nil, now: Date, calendar: Calendar) -> SleepToday {
         let held = hold(pieces, at: now)
         let today = calendar.startOfDay(for: now)
         let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
@@ -105,8 +117,14 @@ struct SleepToday: Equatable, Sendable {
             history = .noRecord
         }
 
+        let lastFinished = held.filter { !$0.isRunning }.max { $0.resolvedEnd(now: now) < $1.resolvedEnd(now: now) }
+        // A sleep that now ended last makes another nap the next one. A
+        // corrected end looks the same here, so it drops the tap as well. By
+        // the minute, as the plan counts.
+        let tap = putDown.flatMap { $0.lastSleepEnd.map(minutes) == lastFinished?.end.map(minutes) ? $0.at : nil }
+
         let facts = SleepDayFacts(
-            wakeMinutes: wake, naps: naps, putDownMinutes: putDownMinutes,
+            wakeMinutes: wake, naps: naps, putDownMinutes: tap.map(minutes),
             yesterday: .init(daySleepMinutes: Int(before.napAsleep(now: now) / 60), isFull: before.isFull),
             nightMinutes: current.night.flatMap { $0.isRunning ? nil : Int($0.asleep / 60) },
             history: history)
@@ -125,7 +143,6 @@ struct SleepToday: Equatable, Sendable {
         }
 
         let newest = nights.max { $0.start < $1.start }
-        let lastFinished = held.filter { !$0.isRunning }.max { $0.resolvedEnd(now: now) < $1.resolvedEnd(now: now) }
         let todayNight = current.nights.max { $0.start < $1.start }
         let isNightWaking = newest.map { !$0.isRunning && now < SleepDays.clockTime(edge, on: $0.date, calendar: calendar) }
             ?? false
@@ -143,6 +160,7 @@ struct SleepToday: Equatable, Sendable {
                           nightEndedLast: nightEndedLast, nightLoggedAsNap: loggedAsNap,
                           napCrossedIntoToday: !crossing.isEmpty,
                           startedSinceEdge: held.contains { $0.start >= edgeDate }, lastFinished: lastFinished,
+                          endedTodayCount: held.filter { $0.end.map { $0 >= today } ?? false }.count,
                           nightEndMinutes: todayNight.map { minutes($0.end) }, rule: rule)
     }
 

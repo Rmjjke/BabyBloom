@@ -2,7 +2,7 @@ import Foundation
 
 /// A notice shown once is marked as seen the first time it is on screen, so
 /// the next launch does not show it. Until it is closed, this launch still
-/// does: what its mark replaced is kept here, by the screen.
+/// does: what its mark replaced is kept here, in Home's model.
 struct SleepNoticesKept: Equatable, Sendable {
     var scheduleCheck = false
     /// The age the new-age message compares with.
@@ -10,8 +10,9 @@ struct SleepNoticesKept: Equatable, Sendable {
 }
 
 /// The card's reading with what this phone keeps: the new-age reference,
-/// the dismissed hints, the day's memory. Home and the widget both call
-/// `readNow`, so they show the same state and notice.
+/// the dismissed hints, the day's memory. `readNow` is the one way to read
+/// the card, so every screen that shows it shows one state. Only its notice
+/// can differ: without `kept`, one shown once goes as soon as it is marked.
 extension SleepPlanDeviceSettings {
     /// The card's memory for `day`; another day's reads empty.
     func cardMemory(on day: Date, calendar: Calendar = .current) -> SleepCardMemory {
@@ -37,23 +38,25 @@ extension SleepPlanDeviceSettings {
         setCardMemory(memory, day: day, calendar: calendar)
     }
 
-    /// The last "Put down now" as `now` sees it, in minutes from its
-    /// midnight; nil when none was tapped that day by then: a sleep logged
-    /// for a past time is read by the plan of that time. Compared by the
-    /// minute, as the plan counts: a screen that reads whole minutes would
-    /// not see a tap's seconds until the next one.
-    func putDownMinutes(at now: Date, calendar: Calendar = .current) -> Int? {
-        guard let tapped = defaults.object(forKey: Self.putDownKey) as? Date,
-              calendar.isDate(tapped, inSameDayAs: now) else { return nil }
+    /// The last "Put down now" as `now` sees it; nil when none was tapped
+    /// that day by then: a sleep logged for a past time is read by the plan
+    /// of that time. Compared by the minute, as the plan counts: a screen
+    /// that reads whole minutes would not see a tap's seconds until the next
+    /// one.
+    func putDown(at now: Date, calendar: Calendar = .current) -> SleepPutDown? {
+        guard let data = defaults.data(forKey: Self.putDownKey),
+              let tap = try? JSONDecoder().decode(SleepPutDown.self, from: data),
+              calendar.isDate(tap.at, inSameDayAs: now) else { return nil }
         let day = calendar.startOfDay(for: now)
-        let minutes = SleepToday.minutes(tapped, from: day, calendar: calendar)
-        return minutes <= SleepToday.minutes(now, from: day, calendar: calendar) ? minutes : nil
+        let minutes = SleepToday.minutes(tap.at, from: day, calendar: calendar)
+        return minutes <= SleepToday.minutes(now, from: day, calendar: calendar) ? tap : nil
     }
 
     /// Stores the tap only. `SleepReminderSync.putDownNow` is the action: it
     /// re-plans the reminders too, which a change here does not start.
-    func setPutDown(_ moment: Date) {
-        defaults.set(moment, forKey: Self.putDownKey)
+    func setPutDown(_ tap: SleepPutDown) {
+        guard let data = try? JSONEncoder().encode(tap) else { return }
+        defaults.set(data, forKey: Self.putDownKey)
     }
 
     /// The parent has seen "check your schedule", or has no need of it:
@@ -68,7 +71,7 @@ extension SleepPlanDeviceSettings {
     ///   - correctedMonth: the baby's corrected age in months today; the
     ///     row and the schedule are taken at it here, so they cannot differ.
     ///   - schedule: the baby's schedule at an age.
-    ///   - kept: the notices marked as seen that the screen still shows.
+    ///   - kept: the notices marked as seen that are still to be shown.
     func readNow(today: SleepToday, babyID: UUID, correctedMonth: Int, schedule: (_ month: Int) -> SleepSchedule,
                  kept: SleepNoticesKept = SleepNoticesKept(), calendar: Calendar = .current) -> SleepNow {
         let current = schedule(correctedMonth)

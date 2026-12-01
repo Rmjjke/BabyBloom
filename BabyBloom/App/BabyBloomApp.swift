@@ -65,7 +65,7 @@ struct BabyBloomApp: App {
                     OnboardingView(onComplete: {
                         // The line the offer rule counts the app's own days from.
                         OnboardingEnd.record(now: AppClock.now)
-                        // Only a parent who updated is asked to check it.
+                        // Only a parent who updated is asked to check the schedule.
                         if DayPlanFlag.isOn { SleepPlanDeviceSettings().markScheduleCheckDone() }
                         hasCompletedOnboarding = true
                     })

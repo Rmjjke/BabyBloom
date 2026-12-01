@@ -73,7 +73,7 @@ struct BBNextSleepCard<Block: View>: View {
     /// Where no large time says it, the line is what there is to read.
     private var isLineMain: Bool { card.layout == .asleep || card.layout == .settle }
 
-    private func hero(_ hero: SleepCardContent.Hero) -> some View {
+    private func hero(_ hero: SleepCardContent.Value) -> some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
             Text(hero.label)
                 .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .medium, design: .rounded))

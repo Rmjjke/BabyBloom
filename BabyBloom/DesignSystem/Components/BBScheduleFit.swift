@@ -14,15 +14,12 @@ struct BBScheduleFit: View {
             BBSteppedText("schedule.fit_title".l)
                 .foregroundStyle(BBTheme.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)
-            line((misfit.direction == .dayTooShort ? "schedule.fit_more" : "schedule.fit_less").l)
-            value("schedule.fit_row_plan".l, minutes: misfit.neededDayMinutes)
-            value("schedule.fit_row_schedule".l, minutes: misfit.scheduledDayMinutes)
-            value("dayplan.row_difference".l, minutes: misfit.differenceMinutes)
+            line(misfit.reason)
+            ForEach(misfit.rows, id: \.label) { value($0.label, $0.value) }
             if isHeld { line("schedule.fit_not_saved".l) }
             if let bedtime = misfit.fixBedtimeMinutes {
                 Button { onMove(bedtime) } label: {
-                    BBActionLabel(ReportFormat.sentence("schedule.move_bedtime_fmt".l,
-                                                        value: SleepPlanText.clock(bedtime)))
+                    BBActionLabel(SleepPlanText.moveBedtime(to: bedtime))
                 }
                 // Without it, the whole List row takes the tap.
                 .buttonStyle(.borderless)
@@ -43,12 +40,12 @@ struct BBScheduleFit: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
-    private func value(_ label: String, minutes: Int) -> some View {
+    private func value(_ label: String, _ value: String) -> some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
             Text(label)
                 .font(Self.textFont)
                 .foregroundStyle(BBTheme.Colors.textSecondary)
-            BBTheme.Typography.metricSmall(DurationText.minutes(minutes))
+            BBTheme.Typography.metricSmall(value)
                 .foregroundStyle(BBTheme.Colors.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)

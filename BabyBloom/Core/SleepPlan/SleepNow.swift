@@ -46,10 +46,14 @@ struct SleepNow: Equatable, Sendable {
         let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
         let card = SleepCard.read(today: today, plan: plan, row: row, schedule: schedule)
         var memory = memory
-        // A sleep added since the accuracy notice showed closes it for the day.
-        if let shownWith = memory.accuracyNapCount, today.facts.naps.count > shownWith {
+        // A sleep added since the accuracy notice became due closes it for the
+        // day, seen or not: what it asks for has been done.
+        if let countWhenDue = memory.accuracySleepCount, today.endedTodayCount > countWhenDue {
             memory.accuracyClosed = true
         }
+        // Kept under a higher notice too.
+        let addSleepsDue = plan.abandoned && !memory.accuracyClosed && !addSleepsHiddenIn.contains(card.state)
+        if addSleepsDue { memory.accuracySleepCount = today.endedTodayCount }
         // Read every time, so the hints' sides follow the values under any notice.
         let hint = SleepHint.read(state: card.state, today: today, plan: plan, row: row, schedule: schedule,
                                   dismissed: dismissed, memory: &memory)
@@ -61,9 +65,8 @@ struct SleepNow: Equatable, Sendable {
             notice = .checkSchedule
         } else if let newAge, newAge.changed || newAge.moveBedtimeTo != nil {
             notice = .newAge(newAge)
-        } else if plan.abandoned, !memory.accuracyClosed, !addSleepsHiddenIn.contains(card.state) {
+        } else if addSleepsDue {
             notice = .addSleeps
-            memory.accuracyNapCount = today.facts.naps.count
         } else {
             notice = hint.map(SleepNotice.hint)
         }

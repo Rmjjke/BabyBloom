@@ -40,21 +40,18 @@ final class HomeSleepModel {
     @ObservationIgnored private var keptFor: UUID?
     private let settings: SleepPlanDeviceSettings
     private let context: @MainActor () -> ModelContext
-    private let storePutDown: @MainActor (Date) -> Void
-    private let calendar: () -> Calendar
+    private let storePutDown: @MainActor (SleepPutDown) -> Void
 
     init(settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
          context: @escaping @MainActor () -> ModelContext = { SharedStore.container.mainContext },
-         storePutDown: @escaping @MainActor (Date) -> Void = { SleepReminderSync.shared.putDownNow(at: $0) },
-         calendar: @escaping () -> Calendar = { .current }) {
+         storePutDown: @escaping @MainActor (SleepPutDown) -> Void = { SleepReminderSync.shared.putDownNow($0) }) {
         self.settings = settings
         self.context = context
         self.storePutDown = storePutDown
-        self.calendar = calendar
     }
 
     func refresh(now: Date = AppClock.now) {
-        guard let plan = SleepPlanReading(in: context(), settings: settings, now: now, calendar: calendar()) else {
+        guard let plan = SleepPlanReading(in: context(), settings: settings, now: now) else {
             reading = nil
             return
         }
@@ -62,7 +59,7 @@ final class HomeSleepModel {
         if keptFor != baby.id { (kept, keptFor) = (SleepNoticesKept(), baby.id) }
         let read = settings.readNow(today: plan.today, babyID: baby.id, correctedMonth: plan.month,
                                     schedule: { baby.sleepSchedule(correctedAgeMonths: $0) },
-                                    kept: kept, calendar: calendar())
+                                    kept: kept)
         // Not `isPreterm`: the correction stops at two years.
         let corrected = Baby.correctedBirthDate(birthDate: baby.birthDate,
                                                 gestationalWeeks: baby.gestationalWeeks, now: now)
@@ -113,7 +110,7 @@ final class HomeSleepModel {
             kept.newAgeReference = nil
             settings.markNewAgeShown(babyID: reading.babyID, month: step.month)
         case .addSleeps:
-            settings.closeAccuracyNotice(day: reading.now.today.day, calendar: calendar())
+            settings.closeAccuracyNotice(day: reading.now.today.day)
         case .scheduleMisfit, .hint:
             return
         }
@@ -122,7 +119,7 @@ final class HomeSleepModel {
 
     func hideForToday(_ hint: SleepHint.Kind, now: Date = AppClock.now) {
         guard let reading else { return }
-        settings.dismissUntilTomorrow(hint.rawValue, day: reading.now.today.day, calendar: calendar())
+        settings.dismissUntilTomorrow(hint.rawValue, day: reading.now.today.day)
         refresh(now: now)
     }
 
@@ -136,7 +133,7 @@ final class HomeSleepModel {
     /// one that has stopped fitting brings the notice back with a new time.
     func moveBedtime(to minutes: Int, now: Date = AppClock.now) {
         let context = context()
-        if let baby = SleepPlanReading(in: context, settings: settings, now: now, calendar: calendar())?.baby,
+        if let baby = SleepPlanReading(in: context, settings: settings, now: now)?.baby,
            baby.id == reading?.babyID {
             var saved = SleepScheduleEdit.Saved(baby)
             saved.bedtimeMinutes = minutes
@@ -147,9 +144,12 @@ final class HomeSleepModel {
 
     // MARK: The card
 
-    /// The nap the button was shown for; the reminders move with it.
+    /// Read again first: the button can be a minute old, and by the tap the
+    /// nap may not be offered. The reminders move with the card.
     func putDown(now: Date = AppClock.now) {
-        storePutDown(now)
+        refresh(now: now)
+        guard let read = reading?.now, read.card.offersPutDown else { return }
+        storePutDown(SleepPutDown(at: now, lastSleepEnd: read.today.lastFinished?.end))
         refresh(now: now)
     }
 

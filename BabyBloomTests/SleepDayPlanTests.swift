@@ -260,13 +260,107 @@ final class SleepDayPlanTests: XCTestCase {
         XCTAssertEqual(failures.prefix(10), [])
     }
 
-    func testATapPastTheFitWouldMoveBedtimeLaterSoTheButtonGoes() throws {
-        // 6 months, 07:00–19:30: a nap fits until 17:05.
+    func testATapCountsOnlyWhileItsNapFitsTheDayAsItIsNow() throws {
+        let row = try row(6)
+        func plan(_ tap: Int?, at now: Int, bedtime: Int, carryOver: Bool = false) -> SleepDayPlan {
+            SleepDayPlan.make(row: row, schedule: schedule(420, bedtime), facts: .init(
+                naps: [.init(start: 570, end: 645), .init(start: 780, end: 870)], putDownMinutes: tap,
+                yesterday: carryOver ? .init(daySleepMinutes: 10, isFull: true) : nil), now: now)
+        }
+        // 07:00–19:30: a nap fits until 17:05, and leaves the shortest window.
+        let last = plan(1025, at: 1025, bedtime: 1170)
+        XCTAssertEqual(last.naps.last?.start, 1025)
+        XCTAssertEqual(last.windows.last?.minutes, row.shortestWindow)
+        XCTAssertEqual(last.bedtimeMinutes, 1170)
+        for now in [1026, 1030] {
+            XCTAssertEqual(plan(1026, at: now, bedtime: 1170), plan(nil, at: now, bedtime: 1170), "\(now)")
+            XCTAssertNotEqual(plan(1026, at: now, bedtime: 1170), plan(1025, at: now, bedtime: 1170), "\(now)")
+        }
+        // A tap at 17:50 fits a 20:15 bedtime, but not one set to 19:15
+        // after it (its nap is still in that day's plan), nor the earlier
+        // one after a day short of sleep.
+        XCTAssertEqual(plan(1070, at: 1071, bedtime: 1215).naps.last?.start, 1070)
+        XCTAssertEqual(plan(1070, at: 1071, bedtime: 1155), plan(nil, at: 1071, bedtime: 1155))
+        XCTAssertGreaterThan(plan(nil, at: 1071, bedtime: 1215, carryOver: true).carryOverMinutes, 0)
+        XCTAssertEqual(plan(1070, at: 1071, bedtime: 1215, carryOver: true),
+                       plan(nil, at: 1071, bedtime: 1215, carryOver: true))
+    }
+
+    func testAUsedTapDoesNotKeepAnAbandonedDay() throws {
         let row = try row(6), schedule = schedule(420, 1170)
-        let late = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(
-            naps: [.init(start: 570, end: 645), .init(start: 780, end: 870)], putDownMinutes: 1150), now: 1150)
-        XCTAssertFalse(late.napStillFits)
-        XCTAssertGreaterThan(late.bedtimeMinutes, 1170)
+        func plan(_ tap: Int?) -> SleepDayPlan {
+            SleepDayPlan.make(row: row, schedule: schedule, facts: .init(
+                wakeMinutes: 420, naps: [.init(start: 570, end: 645)], putDownMinutes: tap), now: 916)
+        }
+        XCTAssertTrue(plan(565).abandoned)
+        XCTAssertEqual(plan(565), plan(nil))
+        XCTAssertFalse(plan(645).abandoned, "a tap after the sleep")
+    }
+
+    /// Every age on its default schedule: each tap that is offered, then the
+    /// bedtime set earlier, a short yesterday or a nap logged after the tap.
+    /// Whatever the reading, the tap alone never puts bedtime past the day's
+    /// latest, nor the last window under the shortest. A tap whose nap no
+    /// longer fits leaves the plan as with no tap.
+    func testNoChangeAfterATapLetsItMoveBedtimeLater() throws {
+        var failures: [String] = []
+        var counted = 0, unfitAfterBedtime = 0, unfitAfterYesterday = 0
+        for month in 0...36 {
+            let row = try row(month), schedule = schedule(row.defaultWake, row.defaultBedtime)
+            let (wake, bedtime) = (schedule.wakeMinutes, schedule.bedtimeMinutes)
+            var naps: [SleepDayFacts.Nap] = []
+            while naps.count < 8 {
+                let from = naps.last?.end ?? wake
+                for tap in stride(from: from, through: bedtime, by: 15) {
+                    let offer = SleepDayPlan.make(row: row, schedule: schedule,
+                                                  facts: .init(wakeMinutes: wake, naps: naps), now: tap)
+                    guard (offer.overdueMinutes ?? 0) >= 5, offer.napStillFits, !offer.abandoned,
+                          !offer.seemsNotLogged else { continue }
+
+                    var changes: [(name: String, schedule: SleepSchedule, facts: SleepDayFacts, from: Int)] = []
+                    for earlier in [30, 60, 90, 120] {
+                        let moved = self.schedule(wake, bedtime - earlier)
+                        guard SleepScheduleFit.check(row: row, schedule: moved) == nil else { continue }
+                        changes.append(("bedtime \(earlier) earlier", moved, .init(wakeMinutes: wake, naps: naps), tap))
+                    }
+                    changes.append(("a short yesterday", schedule, .init(
+                        wakeMinutes: wake, naps: naps, yesterday: .init(daySleepMinutes: 10, isFull: true)), tap))
+                    let nap = SleepDayFacts.Nap(start: tap + 5, end: tap + 25)
+                    changes.append(("a nap added", schedule, .init(wakeMinutes: wake, naps: naps + [nap]), tap + 25))
+
+                    for change in changes {
+                        for now in [change.from, tap + 30, tap + 60, tap + 120] {
+                            var facts = change.facts
+                            let without = SleepDayPlan.make(row: row, schedule: change.schedule, facts: facts, now: now)
+                            facts.putDownMinutes = tap
+                            let with = SleepDayPlan.make(row: row, schedule: change.schedule, facts: facts, now: now)
+                            if with != without { counted += 1 }
+                            let latest = max(SleepDayRules.earliestBedtimeMinutes, change.schedule.bedtimeMinutes
+                                - max(with.carryOverMinutes, without.carryOverMinutes))
+                            func isLate(_ plan: SleepDayPlan) -> Bool { plan.bedtimeMinutes > latest }
+                            func isShort(_ plan: SleepDayPlan) -> Bool {
+                                plan.windows.last.map { $0.minutes < row.shortestWindow } ?? false
+                            }
+                            let at = "month \(month), \(naps.count) naps, tap \(tap), \(change.name), at \(now)"
+                            if isLate(with), !isLate(without) { failures.append("\(at): \(with.bedtimeMinutes)") }
+                            if isShort(with), !isShort(without) { failures.append("\(at): a short last window") }
+                            if tap + row.shortNap + row.shortestWindow > latest {
+                                if change.schedule != schedule { unfitAfterBedtime += 1 } else { unfitAfterYesterday += 1 }
+                                if with != without { failures.append("\(at): counts, its nap does not fit") }
+                            }
+                        }
+                    }
+                }
+                let logged = SleepDayPlan.make(row: row, schedule: schedule,
+                                               facts: .init(wakeMinutes: wake, naps: naps), now: from)
+                guard let next = logged.naps.first(where: { $0.state == .planned }) else { break }
+                naps.append(.init(start: next.start, end: next.end))
+            }
+        }
+        XCTAssertGreaterThan(counted, 1000)
+        XCTAssertGreaterThan(unfitAfterBedtime, 1000)
+        XCTAssertGreaterThan(unfitAfterYesterday, 50)
+        XCTAssertEqual(failures.prefix(10), [])
     }
 
     func testSeemsNotLoggedAfterTheLongerOfThreeHoursAndTheCapFactor() throws {

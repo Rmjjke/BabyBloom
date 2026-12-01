@@ -197,7 +197,8 @@ final class SleepScheduleModelTests: XCTestCase {
         XCTAssertTrue(SleepPlanDeviceSettings(defaults: defaults).balanceOn)
         settings.setEarlierMinutes([])
         XCTAssertEqual(SleepPlanDeviceSettings(defaults: defaults).earlierMinutes, [])
-        settings.setPutDown(today)
+        settings.setPutDown(SleepPutDown(at: today, lastSleepEnd: nil))
+        settings.markScheduleCheckDone()
 
         // One prefix, so a reset finds every key.
         let keys = defaults.persistentDomain(forName: name)?.keys.map { $0 } ?? []
@@ -213,17 +214,20 @@ final class SleepScheduleModelTests: XCTestCase {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
         let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000))
-        func read(_ minutes: Int) -> Int? {
-            settings.putDownMinutes(at: day.addingTimeInterval(Double(minutes * 60)), calendar: calendar)
+        func read(_ minutes: Int) -> SleepPutDown? {
+            settings.putDown(at: day.addingTimeInterval(Double(minutes * 60)), calendar: calendar)
         }
 
         XCTAssertNil(read(600))
-        settings.setPutDown(day.addingTimeInterval(600 * 60 + 40))
+        let first = SleepPutDown(at: day.addingTimeInterval(600 * 60 + 40),
+                                 lastSleepEnd: day.addingTimeInterval(500 * 60 + 20))
+        settings.setPutDown(first)
         XCTAssertNil(read(599), "a past time is read as it was")
-        XCTAssertEqual(read(600), 600, "the tap's own minute, from its first second")
-        XCTAssertEqual(read(1439), 600)
+        XCTAssertEqual(read(600), first, "the tap's own minute, from its first second")
+        XCTAssertEqual(read(1439), first)
         XCTAssertNil(read(1440), "the next day")
-        settings.setPutDown(day.addingTimeInterval(630 * 60))
-        XCTAssertEqual(read(700), 630, "the last tap")
+        let last = SleepPutDown(at: day.addingTimeInterval(630 * 60), lastSleepEnd: nil)
+        settings.setPutDown(last)
+        XCTAssertEqual(read(700), last, "the last tap")
     }
 }

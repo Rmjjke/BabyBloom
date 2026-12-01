@@ -15,7 +15,7 @@ struct BBCardCloseButton: View {
                 .foregroundStyle(BBTheme.Colors.textSecondary)
                 .frame(width: 28, height: 28)
                 .background(Circle().fill(BBTheme.Colors.background))
-                .frame(width: 44, height: 44)
+                .frame(width: BBCardCorner.controlSize, height: BBCardCorner.controlSize)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -23,11 +23,28 @@ struct BBCardCloseButton: View {
     }
 }
 
+/// The "…" that opens a card's menu.
+struct BBMoreIcon: View {
+    var body: some View {
+        Image(systemName: "ellipsis.circle")
+            .font(.system(size: 22))
+            .foregroundStyle(BBTheme.Colors.primary)
+            .frame(width: BBCardCorner.controlSize, height: BBCardCorner.controlSize)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Where a control floats over a card's top trailing corner: 8 pt into the
+/// padding, so the title, not the control, sets the row's height.
+enum BBCardCorner {
+    static let controlSize: CGFloat = 44
+    static let inset = BBTheme.Spacing.md - 8
+    /// How far the control reaches into a content that starts at the padding.
+    static let clearance = inset + controlSize - BBTheme.Spacing.md
+}
+
 extension View {
-    /// Where a 44 pt control floats over a card's top trailing corner: 8 pt
-    /// into the padding, so the title, not the control, sets the row's height.
     func bbCardCorner() -> some View {
-        padding(.top, BBTheme.Spacing.md - 8)
-            .padding(.trailing, BBTheme.Spacing.md - 8)
+        padding([.top, .trailing], BBCardCorner.inset)
     }
 }

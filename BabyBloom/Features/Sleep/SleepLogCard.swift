@@ -44,7 +44,7 @@ struct SleepLogCard: View {
 
     private func title(at now: Date) -> String {
         let reading = SleepPlanReading(in: modelContext, now: now)
-        return (reading?.isNightContinuing == true ? "nextsleep.night_continues" : "status.sleeping_now").l
+        return SleepPlanText.sleepingTitle(nightContinues: reading?.isNightContinuing == true)
     }
 }
 

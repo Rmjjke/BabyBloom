@@ -29,7 +29,7 @@ final class HomeSleepContentTests: XCTestCase {
         let row = SleepUsualTable.row(month: 6)
         let today = SleepToday.read(pieces: pieces ?? [woke],
                                     rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: 6), expectedNaps: 3,
-                                    putDownMinutes: nil, now: moment(0, minute), calendar: Self.calendar)
+                                    now: moment(0, minute), calendar: Self.calendar)
         return SleepNow(today: today,
                         plan: SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes),
                         card: card, notice: nil, memory: SleepCardMemory())

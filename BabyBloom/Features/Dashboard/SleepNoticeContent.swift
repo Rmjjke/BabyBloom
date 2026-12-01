@@ -24,8 +24,7 @@ struct SleepNoticeContent: Equatable {
 
         var title: String {
             switch self {
-            case .moveBedtime(let minutes):
-                return ReportFormat.sentence("schedule.move_bedtime_fmt".l, value: SleepPlanText.clock(minutes))
+            case .moveBedtime(let minutes): return SleepPlanText.moveBedtime(to: minutes)
             case .openSchedule: return "schedule.open".l
             case .addSleep: return "sheet.add_sleep".l
             }
@@ -45,7 +44,6 @@ struct SleepNoticeContent: Equatable {
         let isCorrected: Bool
     }
 
-    /// One per notice, and per kind of hint.
     let id: String
     var title: String?
     var texts: [String] = []
@@ -54,17 +52,14 @@ struct SleepNoticeContent: Equatable {
     var control: Control?
 
     init(notice: SleepNotice, plan: SleepDayPlan, schedule: SleepSchedule, age: Age, weakEvidence: Bool) {
+        id = notice.id
         switch notice {
         case .scheduleMisfit(let misfit):
-            id = "fit"
             title = "schedule.fit_title".l
-            texts = [(misfit.direction == .dayTooShort ? "schedule.fit_more" : "schedule.fit_less").l]
-            rows = [Self.exact("schedule.fit_row_plan", DurationText.minutes(misfit.neededDayMinutes)),
-                    Self.exact("schedule.fit_row_schedule", DurationText.minutes(misfit.scheduledDayMinutes)),
-                    Self.exact("dayplan.row_difference", DurationText.minutes(misfit.differenceMinutes))]
+            texts = [misfit.reason]
+            rows = misfit.rows.map { Row(label: $0.label, value: .figure(SpokenText($0.value))) }
             action = misfit.fixBedtimeMinutes.map(Action.moveBedtime) ?? .openSchedule
         case .checkSchedule:
-            id = "schedule"
             title = "notice.schedule_title".l
             texts = ["notice.schedule_body".l]
             rows = [Self.exact("schedule.wake", SleepPlanText.clock(schedule.wakeMinutes)),
@@ -72,16 +67,13 @@ struct SleepNoticeContent: Equatable {
             action = .openSchedule
             control = .close(label: "notice.a11y_schedule_close".l)
         case .newAge(let step):
-            id = "newAge"
             setNewAge(step, age: age)
         case .addSleeps:
-            id = "missing"
             title = "notice.missing_title".l
             texts = ["notice.missing_body".l]
             action = .addSleep
             control = .close(label: "notice.a11y_missing_close".l)
         case .hint(let hint):
-            id = hint.kind.rawValue
             control = .hintMenu(hint.kind)
             setHint(hint, plan: plan, schedule: schedule, soft: weakEvidence)
         }
@@ -188,5 +180,18 @@ struct SleepNoticeContent: Equatable {
                            now: ReportFormat.sentence("newage.now_fmt".l, value: now.shown),
                            spoken: ReportFormat.sentence("newage.a11y_change_fmt".l,
                                                          values: [label.l, before.spoken, now.spoken])))
+    }
+}
+
+extension SleepNotice {
+    /// One per notice, and per kind of hint.
+    var id: String {
+        switch self {
+        case .scheduleMisfit: "fit"
+        case .checkSchedule: "schedule"
+        case .newAge: "newAge"
+        case .addSleeps: "missing"
+        case .hint(let hint): hint.kind.rawValue
+        }
     }
 }
