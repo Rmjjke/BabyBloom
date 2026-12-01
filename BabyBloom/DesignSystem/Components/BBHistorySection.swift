@@ -25,6 +25,10 @@ struct BBHistorySection<Entry: PersistentModel & Identifiable, Row: View>: View 
     let onDeleteAll: ([Entry]) -> Void
     let lockSurface: AnalyticsEvent.HistorySurface
     let onUnlock: () -> Void
+    /// Sleep alone has these two, with the day plan on: see
+    /// `SwipeToDeleteRow.mayKeepRow`, and the line its deleted row leaves.
+    var deleteMayKeepRow = false
+    var undo: BBHistoryUndo? = nil
 
     private var filtered: [Entry] {
         let cutoff = filter.startDate()
@@ -42,7 +46,8 @@ struct BBHistorySection<Entry: PersistentModel & Identifiable, Row: View>: View 
                                            date: { $0[keyPath: dateKeyPath] },
                                            cutoff: historyCutoff)
 
-            if model.deletable.isEmpty {
+            // The line of the last row deleted takes the empty state's place.
+            if model.deletable.isEmpty && undo == nil {
                 EmptyStateView(
                     icon: emptyIcon,
                     color: emptyColor,
@@ -51,9 +56,15 @@ struct BBHistorySection<Entry: PersistentModel & Identifiable, Row: View>: View 
                 )
             } else {
                 VStack(spacing: BBTheme.Spacing.sm) {
-                    ForEach(model.visible) { entry in
-                        SwipeToDeleteRow(onDelete: { onDelete(entry) }) {
-                            row(entry)
+                    ForEach(BBHistorySlot.slots(model.visible, date: { $0[keyPath: dateKeyPath] },
+                                                undo: undo)) { slot in
+                        switch slot {
+                        case .row(let entry):
+                            SwipeToDeleteRow(onDelete: { onDelete(entry) }, mayKeepRow: deleteMayKeepRow) {
+                                row(entry)
+                            }
+                        case .undo(let undo):
+                            undo.line
                         }
                     }
                 }
@@ -67,8 +78,10 @@ struct BBHistorySection<Entry: PersistentModel & Identifiable, Row: View>: View 
                 // `model.deletable`, never `model.visible`: a paywall may gate
                 // what a parent can SEE of their own records, never what they
                 // can remove (DECISIONS 2026-09-01).
-                BBDeleteHistoryButton(deletesHiddenRows: model.deletesRowsNotShown) {
-                    onDeleteAll(model.deletable)
+                if !model.deletable.isEmpty {
+                    BBDeleteHistoryButton(deletesHiddenRows: model.deletesRowsNotShown) {
+                        onDeleteAll(model.deletable)
+                    }
                 }
             }
         }

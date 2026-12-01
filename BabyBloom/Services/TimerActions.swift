@@ -2,10 +2,11 @@ import Foundation
 import SwiftData
 
 /// The one place a feeding or sleep timer starts, stops, changes side or is
-/// deleted. The screens, the Live Activity's Stop intent and the widget's Start
-/// feeding button all come through here, so each change gets the same
-/// side effects wherever it is made: save, widget reload, the reminder hook (a
-/// side change has none), and a Live Activity reconcile.
+/// deleted, and where the day plan's sleep form and Undo save a record. The
+/// screens, the Live Activity's Stop intent and the widget's Start feeding
+/// button all come through here, so each change gets the same side effects
+/// wherever it is made: save, widget reload, the reminder hook (a side change,
+/// a finished record's save and Undo have none), and a Live Activity reconcile.
 ///
 /// The review prompt is NOT here: it is a view concern, and a stop made from the
 /// Lock Screen must never ask for a review. Views call it themselves
@@ -114,6 +115,90 @@ enum TimerActions {
         try? context.save()
         WidgetRefresh.entriesChanged()
         afterChange()
+    }
+
+    // MARK: Sleep records
+
+    /// Saves a sleep from any form, new or edited, or returns why not. The
+    /// check is here rather than in the forms, so no form can save a sleep
+    /// without it, and it reads the store: a screen's query can be behind a
+    /// timer the Lock Screen has just stopped. A timer's own start and stop,
+    /// at now, are not checked.
+    ///
+    /// A draft without an end is a running sleep, so its timer runs from the
+    /// given start, and its Live Activity too where one so old is started. An
+    /// edit whose record was deleted meanwhile writes nothing.
+    /// - Parameter lengthConfirmed: the parent has said the length is right.
+    static func save(_ draft: SleepRecordDraft, location: SleepEntry.SleepLocation?,
+                     lengthConfirmed: Bool = false, now: Date = AppClock.now,
+                     in context: ModelContext) -> SleepRecordProblem? {
+        let baby = firstBaby(in: context)
+        let records = sleepPieces(in: context)
+        var saneMinutes: Int?
+        // The length is the last check, so without it all the others still run.
+        if !lengthConfirmed, let baby, let start = draft.start {
+            saneMinutes = SleepRecordCheck.saneMinutes(type: draft.type, birthDate: baby.birthDate,
+                                                       gestationalWeeks: baby.gestationalWeeks, start: start)
+        }
+        if let problem = SleepRecordCheck.problem(with: draft, among: records,
+                                                  saneMinutes: saneMinutes, now: now) {
+            return problem
+        }
+        guard let start = draft.start else { return .skippedTime(.start) }
+        var end: Date?
+        if case .at(let time) = draft.end { end = time }
+        let times = SleepRecordCheck.aligned(start: start, end: end, ignoring: draft.id, among: records)
+
+        let entry: SleepEntry
+        if let id = draft.id {
+            guard let edited = sleep(id: id, in: context) else { return nil }
+            entry = edited
+            entry.startTime = times.start
+            entry.type = draft.type
+            entry.location = location
+        } else {
+            entry = SleepEntry(startTime: times.start, type: draft.type, location: location)
+            entry.baby = baby
+            context.insert(entry)
+        }
+        entry.endTime = times.end
+        try? context.save()
+        WidgetRefresh.entriesChanged()
+        if times.end == nil {
+            NotificationManager.shared.onSleepStarted(
+                ageMonths: baby?.ageInMonths ?? 0,
+                babyName: baby?.name ?? "baby.default_name".l,
+                isNight: draft.type == .night
+            )
+        }
+        // No hook for an end: only the day plan saves here, and its reminders
+        // are rebuilt on every save.
+        afterChange()
+        return nil
+    }
+
+    /// Brings a deleted sleep back as it was, or returns the sleep that has
+    /// taken its time since and writes nothing.
+    static func restore(_ record: SleepRecordSnapshot, in context: ModelContext) -> SleepPiece? {
+        // Already back: never a second record with its id.
+        guard sleep(id: record.id, in: context) == nil else { return nil }
+        if let other = record.timeTaken(among: sleepPieces(in: context)) { return other }
+        let entry = record.makeEntry()
+        entry.baby = firstBaby(in: context)
+        context.insert(entry)
+        try? context.save()
+        WidgetRefresh.entriesChanged()
+        afterChange()
+        return nil
+    }
+
+    static func sleep(id: UUID, in context: ModelContext) -> SleepEntry? {
+        fetchOne(SleepEntry.self, id: id, in: context)
+    }
+
+    /// Every sleep in the store, for the record check.
+    static func sleepPieces(in context: ModelContext) -> [SleepPiece] {
+        ((try? context.fetch(FetchDescriptor<SleepEntry>())) ?? []).map { SleepPiece($0) }
     }
 
     // MARK: Delete

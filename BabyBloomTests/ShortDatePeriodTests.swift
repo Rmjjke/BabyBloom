@@ -21,7 +21,11 @@ final class ShortDatePeriodTests: XCTestCase {
     private var dates: [Date] { [day(11, 2), day(5, 2)] }
 
     private let sentenceKeys = ["report.new_period_fmt", "report.empty_feeding_fmt",
-                                "report.empty_sleep_fmt", "report.empty_diapers_fmt"]
+                                "report.empty_sleep_fmt", "report.empty_diapers_fmt",
+                                // These take a time or a length, in the same three shapes.
+                                "sleeprecord.overlap_body_fmt", "sleeprecord.overlap_timer_body_fmt",
+                                "sleeprecord.undo_body_fmt", "sleeprecord.undo_timer_body_fmt",
+                                "sleeprecord.length_body_fmt"]
 
     override func tearDown() {
         FitLanguage.restore()
@@ -43,7 +47,7 @@ final class ShortDatePeriodTests: XCTestCase {
                 for date in dates {
                     let rendered = [ReportFormat.dayMonth(date), ReportFormat.glued(date.appDayMonthYear)]
                     for text in rendered.flatMap(shapes) {
-                        let sentence = ReportFormat.sentence(format, date: text)
+                        let sentence = ReportFormat.sentence(format, value: text)
                         XCTAssertFalse(sentence.contains(".."), "\(language) \(key): \(sentence)")
                         // Where the sentence ends on the date, exactly one
                         // period stands between it and what follows.
@@ -58,14 +62,23 @@ final class ShortDatePeriodTests: XCTestCase {
         }
     }
 
+    /// German and Danish minutes end in a period of their own.
+    func testASleepAlertHasOnePeriodAfterTheLength() {
+        for language in SupportedLanguage.available {
+            FitLanguage.real(language).apply()
+            let body = SleepRecordMessage(.length(minutes: 980, .end), now: day(11, 2)).body
+            XCTAssertFalse(body.contains(".."), "\(language): \(body)")
+        }
+    }
+
     func testRussianNewPeriodLineReadsAsTheReportShowsIt() {
         FitLanguage.real(.ru).apply()
-        XCTAssertEqual(ReportFormat.sentence("report.new_period_fmt".l, date: ReportFormat.dayMonth(day(11, 2))),
+        XCTAssertEqual(ReportFormat.sentence("report.new_period_fmt".l, value: ReportFormat.dayMonth(day(11, 2))),
                        "Новый период начался 2\u{00A0}нояб. Новые записи появятся здесь.")
-        XCTAssertEqual(ReportFormat.sentence("report.new_period_fmt".l, date: ReportFormat.dayMonth(day(5, 2))),
+        XCTAssertEqual(ReportFormat.sentence("report.new_period_fmt".l, value: ReportFormat.dayMonth(day(5, 2))),
                        "Новый период начался 2\u{00A0}мая. Новые записи появятся здесь.")
         FitLanguage.real(.en).apply()
-        XCTAssertEqual(ReportFormat.sentence("report.new_period_fmt".l, date: ReportFormat.dayMonth(day(11, 2))),
+        XCTAssertEqual(ReportFormat.sentence("report.new_period_fmt".l, value: ReportFormat.dayMonth(day(11, 2))),
                        "A new period started on Nov\u{00A0}2. New entries will show here.")
     }
 

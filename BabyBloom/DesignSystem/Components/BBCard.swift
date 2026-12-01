@@ -496,41 +496,63 @@ struct SwipeToDeleteRow<Content: View>: View {
     var title: String = "button.delete"
     var systemImage: String = "trash.fill"
     var tint: Color = .red
+    /// Sleep rows only, with the day plan on: their delete can ask first and
+    /// keep the row, so the row closes as its button is tapped. VoiceOver gets
+    /// the action by name on the row, which must be one element, and not the
+    /// button behind it. Off, the row is what every other list has.
+    var mayKeepRow = false
     @ViewBuilder let content: () -> Content
 
     @State private var offset: CGFloat = 0
     private let deleteWidth: CGFloat = 76
 
+    /// Delete button revealed on swipe
+    private var button: some View {
+        Button {
+            withAnimation(.spring(response: 0.3)) {
+                if mayKeepRow { offset = 0 }
+                onDelete()
+            }
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: systemImage)
+                    .font(.system(size: 16, weight: .semibold))
+                // Scales with Dynamic Type inside the fixed-width button; a
+                // long label («Back to the list») shrinks before it clips.
+                Text(title.l)
+                    .font(BBTheme.Typography.scaled(11, relativeTo: .caption2, weight: .medium))
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.7)
+            }
+            .foregroundStyle(.white)
+            .frame(width: deleteWidth)
+            .frame(maxHeight: .infinity)
+        }
+        .background(
+            RoundedRectangle(cornerRadius: BBTheme.Radius.md)
+                .fill(tint)
+        )
+        .opacity(offset < -12 ? 1 : 0)
+    }
+
     var body: some View {
         ZStack(alignment: .trailing) {
-            // Delete button revealed on swipe
-            Button {
-                withAnimation(.spring(response: 0.3)) {
-                    onDelete()
-                }
-            } label: {
-                VStack(spacing: 4) {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 16, weight: .semibold))
-                    // Scales with Dynamic Type inside the fixed-width button; a
-                    // long label («Back to the list») shrinks before it clips.
-                    Text(title.l)
-                        .font(BBTheme.Typography.scaled(11, relativeTo: .caption2, weight: .medium))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                        .minimumScaleFactor(0.7)
-                }
-                .foregroundStyle(.white)
-                .frame(width: deleteWidth)
-                .frame(maxHeight: .infinity)
+            // Branches, not `accessibilityHidden(mayKeepRow)`: an explicit
+            // false is not the same as leaving the button alone.
+            if mayKeepRow {
+                button.accessibilityHidden(true)
+            } else {
+                button
             }
-            .background(
-                RoundedRectangle(cornerRadius: BBTheme.Radius.md)
-                    .fill(tint)
-            )
-            .opacity(offset < -12 ? 1 : 0)
 
-            content()
+            Group {
+                if mayKeepRow {
+                    content().accessibilityAction(named: Text(title.l)) { onDelete() }
+                } else {
+                    content()
+                }
+            }
                 .offset(x: offset)
                 .animation(.interactiveSpring(response: 0.3, dampingFraction: 0.8), value: offset)
         }

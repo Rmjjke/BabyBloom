@@ -14,6 +14,48 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-01 — A sleep's times are wall-clock values, compared in whole minutes, and Undo follows a real delete
+
+**The form holds a wall time, not a `Date`.** A `Date` cannot be 02:30 on the
+night the clocks skip it: a picker in the local zone has moved it to 03:30
+before the form reads it, so a save could never refuse it and would store a
+time the parent did not choose. The value is laid on GMT, which skips nothing,
+and resolved on save. A time nobody touched stays the stored date: the wall
+clock cannot tell its seconds, or which pass of a repeated hour it was, and
+reading it back must change neither (the save can still join its seconds,
+below). A touched time in a repeated hour stays in the stored date's pass
+where the end still follows the start and neither is ahead of now. `Calendar`
+always takes the first pass: five minutes added to an end in the second would
+take 55 off it. Only the sleep form works this way: every other form still
+binds a `Date`.
+
+**Overlaps are compared in whole minutes.** Timers store seconds and forms
+show none. To the second, a sleep added from 13:20 after a timer stopped at
+13:20:40 would be refused for an overlap nobody can see. A form's times are
+then joined at the other record's second, so readers that add records up do
+not count those seconds twice. Undo joins nothing: it brings back every field
+as it was, and may share seconds with a record saved since.
+
+**The check sits in the save, not in the screens.** A sleep is saved from
+several screens, and one that had to remember the check would be the one to
+forget it.
+
+**There is no "save anyway" for an overlap, and records that already overlap
+are left alone.** Two sleeps at one time are never right, but stopping or
+shortening the other record by itself would change something the parent
+logged. An overlap stored by an earlier version stays until it is edited.
+
+**The delete is immediate and Undo writes the record back.** Holding the
+delete until the screen closes would leave a record that the list hides and
+that the plan, the widget and the reminders still count, and an app closed
+in between would have deleted nothing. Records that already overlapped the
+deleted one do not block Undo, unless an edit has made them take more: they
+did not take its time since.
+
+**A sleep row opens by a tap gesture, not a `Button`.** A `Button` still
+fires on release after a drag, so the row's swipe never won; the dose list
+does the same. The row keeps the button trait for VoiceOver.
+
 ## 2026-12-01 — Sleep reminders are one pass from the store, on calendar triggers, inside a fixed budget
 
 **One pass rebuilds them all, run by the store's saves.** Every surface that
@@ -602,7 +644,7 @@ scroll at accessibility sizes, where the hint takes two or three lines.
 ## 2026-11-14 — A date's own period is not doubled where a sentence or a spoken join puts one after it
 
 - **A localized sentence that takes a date goes through
-  `ReportFormat.sentence(_:date:)`**, which drops the sentence's period
+  `ReportFormat.sentence(_:value:)`**, which drops the sentence's period
   right after a date that already ends in one. The report's new-period line
   and the empty-section lines (screen and PDF) use it.
 - **`MedicationFormat.spoken` joins with ". " only after a line that does not
@@ -615,7 +657,8 @@ Whether a month's short form ends in a period is up to CLDR, varies by month
 («нояб.» but «мая») and can change between iOS releases. So the fix is made
 where the date and the period meet, not by rewording the 11 translations that
 end on the date or by switching to another date format. A new sentence that
-ends on a date takes the same helper.
+ends on a date takes the same helper, and so does one that ends on a time or a
+length («2:20 p. m.», «5 Min.»): the sleep record alerts.
 
 ## 2026-11-13 — Texts laid out by whole words draw with no hyphenation; switch rows, the chart's month title and card headings keep every word whole
 

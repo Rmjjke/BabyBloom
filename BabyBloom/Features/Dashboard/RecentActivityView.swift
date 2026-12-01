@@ -24,6 +24,8 @@ struct RecentActivityView: View {
     @Environment(SubscriptionManager.self) private var store
     @State private var showPaywall = false
     @State private var detailVisit: DoctorVisit?
+    @State private var sleepDeleter = SleepRecordDeleter()
+    @State private var editedSleep: SleepRecordEdit?
 
     private var baby: Baby? { babies.first }
 
@@ -32,9 +34,9 @@ struct RecentActivityView: View {
     /// than 15 days", not "beyond twenty rows", and it is suppressed entirely
     /// where the cap rather than the window is what costs rows.
     ///
-    /// There is no delete-all here by design: this screen is a read-only view
-    /// onto four lists that each have their own, and every row it CAN reach
-    /// stays swipe-deletable.
+    /// There is no delete-all here by design: this screen is a view onto
+    /// four lists that each have their own, and every row it CAN reach stays
+    /// swipe-deletable.
     private var model: HistoryWindow.List<RecentEvent> {
         RecentEvent.windowed(feeds: feedings, sleeps: sleeps, diapers: diapers, events: events,
                              cutoff: store.historyCutoff)
@@ -54,7 +56,9 @@ struct RecentActivityView: View {
                 BBScreenHeading(title: "nav.recent_activity".l)
                 let model = self.model
                 let rows = self.rows(of: model)
-                if model.deletable.isEmpty && visits.isEmpty {
+                let undo = sleepDeleter.undoSlot(in: modelContext)
+                // The line of the last row deleted takes the empty text's place.
+                if model.deletable.isEmpty && visits.isEmpty && undo == nil {
                     Text("empty.today_no_records".l)
                         .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded))
                         .foregroundStyle(BBTheme.Colors.textSecondary)
@@ -66,27 +70,10 @@ struct RecentActivityView: View {
                         .bbShadow(BBTheme.Shadow.card)
                 } else {
                     VStack(spacing: BBTheme.Spacing.sm) {
-                        ForEach(rows) { event in
-                            if case .visit(let visit) = event {
-                                // No swipe: a visit changes only in its detail.
-                                Button { detailVisit = visit } label: {
-                                    row(for: event)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityHint("report.a11y_period_hint".l)
-                                .accessibilityIdentifier("recent.visit_row.\(visitNumber(of: visit, in: rows))")
-                            } else if case .event(let customEvent) = event {
-                                // No tap: a dose is edited in its medicine's list.
-                                SwipeToDeleteRow(onDelete: { delete(event) }) {
-                                    // One element, read whole, as in the Events history.
-                                    row(for: event)
-                                        .accessibilityElement(children: .combine)
-                                        .accessibilityIdentifier("recent.event_row.\(eventNumber(of: customEvent, in: rows))")
-                                }
-                            } else {
-                                SwipeToDeleteRow(onDelete: { delete(event) }) {
-                                    row(for: event)
-                                }
+                        ForEach(BBHistorySlot.slots(rows, date: \.eventTime, undo: undo)) { slot in
+                            switch slot {
+                            case .row(let event): listRow(event, in: rows)
+                            case .undo(let undo): undo.line
                             }
                         }
                     }
@@ -104,6 +91,39 @@ struct RecentActivityView: View {
             PaywallView(source: .historyLock)
         }
         .visitDetailSheet(item: $detailVisit)
+        .entrySheet(item: $editedSleep) { AddSleepSheet(editing: $0) }
+        .sleepDeletionAlerts(sleepDeleter, in: modelContext)
+        .onDisappear { sleepDeleter.dropLine() }
+    }
+
+    @ViewBuilder
+    private func listRow(_ event: RecentEvent, in rows: [RecentEvent]) -> some View {
+        if case .visit(let visit) = event {
+            // No swipe: a visit changes only in its detail.
+            Button { detailVisit = visit } label: {
+                row(for: event)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("report.a11y_period_hint".l)
+            .accessibilityIdentifier("recent.visit_row.\(visitNumber(of: visit, in: rows))")
+        } else if case .event(let customEvent) = event {
+            // No tap: a dose is edited in its medicine's list.
+            SwipeToDeleteRow(onDelete: { delete(event) }) {
+                // One element, read whole, as in the Events history.
+                row(for: event)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("recent.event_row.\(eventNumber(of: customEvent, in: rows))")
+            }
+        } else if case .sleep(let sleep) = event, DayPlanFlag.isOn {
+            SwipeToDeleteRow(onDelete: { delete(event) }, mayKeepRow: true) {
+                row(for: event)
+                    .sleepRecordRow(sleep, deleter: sleepDeleter) { editedSleep = $0 }
+            }
+        } else {
+            SwipeToDeleteRow(onDelete: { delete(event) }) {
+                row(for: event)
+            }
+        }
     }
 
     /// 1-based position among the visit rows, for the UI-test identifier.
@@ -196,7 +216,7 @@ struct RecentActivityView: View {
     }
 
     private func deleteEntry(_ entry: SleepEntry) {
-        TimerActions.delete(sleeps: [entry], in: modelContext)
+        sleepDeleter.request(entry, in: modelContext)
     }
 
     private func deleteEntry(_ entry: DiaperEntry) {
