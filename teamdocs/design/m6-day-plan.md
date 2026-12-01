@@ -1,0 +1,547 @@
+# M6 — Day plan: Home with the next-sleep card, sleep logging, question sheets, record messages (design note)
+
+status: working, 2026-12-01; §§ 1–11 cover Home and logging. The plan screen, the schedule screen, the reminder settings and the onboarding follow in the same note
+decisions: the card reads the plan and computes nothing; one state and at most one notice at a time; a planned time carries "≈" and is rounded to 5 min, a fact is exact; no text tells a parent to wake a baby; no colour, icon or motion is the only cue; nothing here is locked or marked Premium
+reference: `teamdocs/design/design-system.md`
+triggers: a card state or notice added, removed or reordered; a question's condition or button changed; a control added to the logging block; `ActiveTimerCard`, `SleepTimerCard`, `AddSleepSheet`, `SwipeToDeleteRow` or `WeeklyHiddenLine` restyled
+check: `grep -rnE 'struct BB(NextSleepCard|SleepLogBlock|NoticeCard|PlanRow|SleepQuestionSheet|UndoLine)' BabyBloom` → six components once built; with the flag off, Home, the Sleep tab and the add sheet are those of 1.4.0
+
+Drawn by hand. Sizes are targets, checked on the first render.
+
+**Copy.** The English in the wireframes and tables is working text, **not final**. The layouts were checked with working strings in English, Russian, German and Finnish (§ 9); for some strings only English and Russian exist. The other eleven languages were not measured, except the hero's times (§ 2.3). A text marked † is a placeholder with no working string yet; § 11 lists these. The final strings are in the localization files. They decide the words and punctuation, and which optional parts a notice or an alert has. A text that changes under the flag gets a new key, and the 1.4.0 key stays while the flag exists.
+
+**Type metrics.** The app sets no line spacing: a line is 1.177 × the point size. Tracking is 0 in every row below, in every language. Text scales to AX2, the app's ceiling, and every box height is a minimum. The AX2 sizes were measured with iOS 26.3's font metrics and are rounded to a point.
+
+| name here | size, weight, design, style it scales with | line at Large | AX2 size / line |
+|---|---|---|---|
+| title | 18 semibold default, `.headline` (`BBSteppedText`, title3) | 21.2 | 33 / 38.8 |
+| hero | 28 semibold rounded, monospaced digits, `.title2` (`metric`) | 33.0 | 47 / 55.3 |
+| timer | 36 semibold rounded, monospaced digits, `.largeTitle` (`BBElapsedTimer.defaultFont`) | 42.4 | 50 / 58.9 |
+| button | 17 semibold rounded, `.body` (`BBButtonLabel`) | 20.0 | 31 / 36.5 |
+| field | 17 regular rounded, `.body` | 20.0 | 31 / 36.5 |
+| value | 17 medium rounded, `.body` | 20.0 | 31 / 36.5 |
+| figure | 17 semibold rounded, monospaced digits, `.body` (`metricSmall`) | 20.0 | 31 / 36.5 |
+| text | 15 regular rounded, `.body` | 17.7 | 27 / 31.8 |
+| action | 15 semibold rounded, `.body` | 17.7 | 27 / 31.8 |
+| label | 13 medium rounded, `.footnote` | 15.3 | 24 / 28.2 |
+| undo | 16 regular (sentence) and 16 semibold (button) rounded, `.callout` | 18.8 | 30 / 35.3 |
+
+**Numbers and times.** A clock time comes from the app's time formatter: the app's language, and the device's 12- or 24-hour clock. "≈" and its value, a number and its unit, and a time and its AM/PM are held together with no-break spaces, set by the code that writes the phrase.
+
+- **A planned time, and an amount taken from the plan,** are rounded to 5 min and carry "≈". A fact is exact and has no "≈".
+- **An amount still ahead** that is under 5 min reads as the word "soon". A clock time never turns into "soon".
+- **An amount already past the plan** that is under 5 min shows no line. "Soon" would be untrue there.
+- **A preposition before a clock time** is used only where it is right for every hour in that language ("Move Bedtime to 8:45 PM"). Otherwise the text is a label and a value («Перенести отбой: 20:45»).
+
+## 1. Home
+
+Order with the flag on (`VStack`, spacing xl 32, side gutter md 16, as today):
+
+1. header
+2. running feeding timer: today's `ActiveTimerCard`, unchanged; absent when no feed runs
+3. **day group**: `VStack(spacing: md 16)` of the next-sleep card (§ 2), the next-feeding line (§ 4) and one notice (§ 5). Only the card is always there; an absent part leaves no gap
+4. medications
+5. weekly summary
+6. offer
+7. quick actions, today, events, growth, progress
+
+- A running sleep shows on the next-sleep card only. The sleep row leaves the active timers section, so the section is absent when no feed runs.
+- The day group is one `VStack` so its three parts read as one thing. Its 16 pt gaps sit inside Home's 32 pt rhythm.
+- The Today sleep tile and the sleep quick action still open `SleepQuickSheet`. It wraps the Sleep tab's view, so it has the same logging block (§ 3.5).
+- Any sheet or alert opened from the card, the notice or the logging block counts as open in `anySheetOpen`. The offer waits for it.
+- iPhone 320 pt: card 288 wide, content 256. iPad: the card keeps Home's own width, as the cards around it do.
+
+## 2. Next-sleep card: `BBNextSleepCard`
+
+### 2.1 Box and parts
+
+```
+AWAKE (layout "next")                     ASLEEP
+┌────────────────────────────────┐       ┌────────────────────────────────┐
+│ Next sleep                     │       │ Sleeping now...                │
+│ Planned nap                    │       │ 00:42:10                       │
+│ ≈ 1:20 PM                      │       │ Sleep Type              Nap ⌃⌄ │
+│ ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░       │       │ ▓▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░░░░       │
+│ In ≈ 1 h 40 min                │       │ Planned end: ≈ 2:40 PM         │
+│ [        Fell Asleep         ] │       │ [          Woke Up           ] │
+│ Earlier…                   (…) │       │ Earlier…                   (…) │
+│ ────────────────────────────── │       │ ────────────────────────────── │
+│ Day Plan                     › │       │ Day Plan                     › │
+└────────────────────────────────┘       └────────────────────────────────┘
+      (…) on an awake card only while "Continue Timer" applies (§ 3.4)
+      320 pt phone: the title and the timer stack; on a wider phone they
+      share a line when both fit
+```
+
+The card is **not one tap target**: it holds buttons. Content is leading, full width, top to bottom:
+
+| part | spec |
+|---|---|
+| box, awake | `bbCard()`: BBSurface, radius md 16, `card` shadow, 1 pt top highlight; padding md 16 |
+| box, asleep | fill BBSleep@0.08 over BBBackground, radius md 16, stroke BBSleep@0.3 at 1.5 pt, no shadow; padding md 16. Width and padding do not change with the state |
+| content | `VStack(alignment: .leading, spacing: md 16)` of: state group · logging block (§ 3) · the state's own action (§ 2.4), if any · plan group |
+| state group | `VStack(alignment: .leading, spacing: sm 8)`; its parts depend on the layout (§ 2.2) |
+| title | title, BBTextPrimary; a header for VoiceOver |
+| hero label | label, BBTextSecondary; xs 4 above the hero, in one `VStack` with it; wraps |
+| hero | hero, BBTextPrimary; `lineLimit(1)`, `minimumScaleFactor(0.7)`, as the timer's digits; never broken, and whole down to that scale (§ 2.3) |
+| bar | 8 pt high, full content width, radius 6. Track BBPrimary@0.12, fill solid BBPrimary from the leading edge (mirrors with the layout direction). Hidden from VoiceOver |
+| line | text, BBTextPrimary in layouts "asleep" and "something to settle", BBTextSecondary in "next" and "empty"; wraps, no line limit. A whole line or sentence of its own, so it starts with a capital where the language uses one |
+| value rows | `BBValueRow(.byFit)`, sm 8 apart: text in BBTextSecondary beside figure in BBTextPrimary. At accessibility sizes the value is under the label, 4 apart |
+| plan group | `VStack(spacing: 0)`: `Divider()` at full content width, then the plan row |
+| plan row | one `Button`, full content width, min height 44, the whole row is the target (`contentShape(Rectangle())`), `BBScaleButtonStyle`: action text "Day Plan" in BBPrimary, `Spacer(minLength: sm 8)`, `chevron.right` 13 semibold in BBTextSecondary (decorative). Wraps beside the chevron. Pushes the plan screen in Home's stack |
+
+### 2.2 Layouts
+
+| layout | states | state group, top to bottom |
+|---|---|---|
+| **asleep** | 1, 2 | title and timer (`BBTimerFit`: beside while both fit, else stacked sm 8 apart, always stacked at accessibility sizes) · type control (§ 3.3) · bar when the plan gives this sleep an end · line when there is one |
+| **next** | 6, 7, 8, 9, 10, 14 | title · hero label and hero · bar in 6–9 · line when there is one |
+| **something to settle** | 3, 4, 5, 12, 13 | title · line when there is one · value rows. No hero and no bar: a large number would claim what the app does not know |
+| **empty** | 11 | title · hero label and hero · line. No bar: there is no waking to measure from |
+
+- **Asleep, no plan for this sleep:** no bar and no line, in state 1 and state 2 alike. State 2's title says what it is.
+- **Asleep on a 320 pt phone:** the title and the timer stack at Large too. "00:42:07" takes 158.9 of the 256 pt, so at most 97 is left for a title, and the narrowest measured title needs 111.9.
+- **Bar, asleep:** elapsed ÷ planned length, capped at full. Past the plan it stays full in the same colour: nothing turns red or pulses.
+- **Bar, next:** time awake ÷ the planned window, capped at full.
+
+### 2.3 The fourteen states
+
+The plan names the state; the card draws it. "Planned" means "≈" and rounded to 5 min. "Exact" means as logged or as the parent set it.
+
+**The numbers are names, not an order.** Where the conditions of two states hold, the earlier in this check order wins: **2 → 1 → 11 → 3 → 4 → 13 → 12 → 14 → 5 → 10 → 6 → 7 → 8 → 9**. The exact conditions belong to the plan's code. State 2 is a running sleep that is joined to the night. Night waking (3) runs from the night's start to the morning edge, the earlier of 06:00 and the schedule's wake time. Early morning (4) runs from the morning edge to the planned wake.
+
+| # | state | layout | title | hero label → hero | bar | line / value rows | own action |
+|---|---|---|---|---|---|---|---|
+| 1 | sleep running | asleep | Sleeping now... | — (timer, exact) | if planned | "Planned end: ≈ 2:40 PM"; past the plan "Longer than planned: ≈ 25 min"; under 5 min past it, no line | — |
+| 2 | topping up the night | asleep | Night sleep continues | — (timer, exact) | if planned | as state 1, when the plan gives this sleep an end; otherwise none | — |
+| 3 | night waking | settle | Awake during the night | — | — | "This waking is part of the night."† · value row "Woke up"†: exact | — |
+| 4 | early morning | settle | Awake earlier than planned | — | — | no line (the title says it) · "Woke up"†: exact · "In your schedule": exact | — |
+| 5 | a sleep may be missing | settle | A sleep may be missing | — | — | "It has been a long time since the last logged sleep."† · "Last woke up"†: exact | Add Sleep |
+| 6 | time to sleep | next | Time to sleep | Planned nap (or Planned bedtime) → planned time | full | "≈ 20 min after the planned time"; under 5 min past it, no line | Put Down Now |
+| 7 | woke up recently | next | Woke up recently | Planned nap (or Planned bedtime) → planned time | yes | "In ≈ 1 h 50 min"; under 5 min "Soon" | — |
+| 8 | soon | next | Sleep soon | Planned nap (or Planned bedtime) → planned time | yes | "In ≈ 15 min"; under 5 min no line, because the title already says "soon" | — |
+| 9 | next sleep | next | Next sleep | Planned nap, or Planned bedtime when no nap is left → planned time | yes | "In ≈ 1 h 40 min"; under 5 min "Soon" | — |
+| 10 | the first day | next | The first day with the plan | Next sleep → planned time | — | "Counted from the last sleep and the usual time awake at this age."† | — |
+| 11 | empty | empty | Next sleep | Planned nap (or Planned bedtime) → the schedule's next slot, planned time | — | "Log the last wake to make the plan more accurate." | Add Sleep |
+| 12 | day not started | settle | The day hasn't started yet | — | — | "The last sleep is logged as a nap. Was it the night?"† · "Last sleep"†: its exact start–end | Change to Night Sleep |
+| 13 | night not logged | settle | Last night isn't logged | — | — | "Add it, and the day is counted from the morning."† | Add Sleep |
+| 14 | night only: above the table's range, or the nap count set to 0 | next | Night Sleep | Planned bedtime → planned time | — | "The plan shows only the night."† One text, true of both causes | — |
+
+- **Where the words go.** A working string that joins a label and a time, such as "Planned bedtime: ≈ 8:00 PM", is drawn as the hero label and the hero. "Next sleep: ≈ 1:20 PM" is drawn as state 9's title and hero, and in state 10 as the hero label and hero. "Planned end: …" and "Longer than planned: …" stay whole, as the line. "Planned bedtime" labels a planned time, and plain "Bedtime" labels an exact one.
+- **Softer texts** are chosen by the plan's weak-evidence mark, which the plan sets for ages under 4 months. The states, geometry, bar and buttons stay the same. Only state 6 loses a part, its line:
+  - State 6's title is "It may be time to sleep", its hero label is "In the plan" over the same planned time, and it has no line, so the planned time shows once.
+  - State 8's title is "Sleep may be soon". Its line is hidden under 5 min, as in the ordinary version.
+- **State 1 and hint 7 (§ 5) can both show how far a sleep is past its plan. Both stay.** The parent can hide the hint, but not the card, and the amount is hint 7's main fact. Both use **one value from the plan, rounded once**, so they never differ.
+- **Why the hero is a clock time, with the amount in the line.** A clock time stays the same while the plan does, and it is short in every language. The amount changes as time passes, so it is in a sentence that can wrap.
+- **Does it fit?** The phone's 12-hour clock can be on in any language. Times at minute 45 were measured in all 15 languages on that clock, for 256 pt of content. Widest is es "≈ 12:45 p. m.": 171.6 pt at Large and 284.8 at AX2, so it draws at 0.90 there. At AX2, ko (264.0), ja and zh-Hant (261.6 each) draw at 0.97–0.98; the others fit at full size (en 254.8). With the working strings' times, "≈ 12:55 PM" is 151.4 / 251.7, and the 24-hour times in ru, de and fi are 104.0 / 172.9: all at full size. The 0.7 floor is not reached. The strings were measured outside the app, so the first render checks the app's own times.
+- **Why not `BBSteppedText` for the hero:** it can break a ja or zh-Hant time between characters, so the time would wrap instead of shrinking.
+- **The timer:** "10:42:07" is 158.9 pt at Large and 219.1 at AX2, so on its own line it fits both the 256 pt here and the Sleep tab's 240.
+- **Words:** "usual", never "norm". The card never says "personal", "learned" or "your baby's rhythm". No text discourages a night feed.
+- **A baby's name**, where a string uses one, stands first as a label and is not declined.
+- **With sleep notifications refused in iOS**, the card does not change.
+
+### 2.4 A state's own action
+
+`VStack(alignment: .leading, spacing: sm 8)`: an explanation where the table below has one (text, BBTextSecondary), then a full-width `BBSecondaryButton` (min height 56, radius lg 24, BBPrimary@0.10 over BBSurface, stroke BBPrimary@0.30 at 1.5 pt; button type in BBPrimary; no icon). It follows the logging block, so the card keeps one primary button, and the state's own action is always in the same place after it. No asleep state has an own action.
+
+| action | states | explanation | does |
+|---|---|---|---|
+| Put Down Now | 6 | "Plans the rest of the day from now. It does not start the timer."† | re-plans the rest of the day from this moment and **starts no sleep** |
+| Add Sleep | 5, 11, 13 | — | opens the add sheet (§ 7.1). From 13 the type is set to night |
+| Change to Night Sleep | 12 | — (the line asks) | changes the named sleep's type to night; the state is read again. It has the same name as the day-or-night question's button (§ 6), because it does the same thing |
+
+### 2.5 Light, dark, and contrast
+
+Colours come from the Asset Catalog; nothing is drawn for one theme only. Ratios (light / dark):
+
+| pair | where | ratio |
+|---|---|---|
+| BBTextPrimary on BBSurface | awake text, sheets' rows, notice titles | 14.28 / 14.07 |
+| BBTextSecondary on BBSurface | labels, lines, chevrons, notice text | 5.62 / 6.12 |
+| BBTextSecondary on BBBackground | the line under a question's button | 5.12 / 6.82 |
+| BBPrimary on BBSurface | text actions, menu values | 5.62 / 6.16 |
+| BBTextPrimary on the sleep wash | asleep title, timer, line | 12.42 / 14.09 |
+| BBTextSecondary on the sleep wash | plan row's chevron | 4.88 / 6.13 |
+| BBPrimary on the sleep wash | "Earlier…", "More", "Day Plan", the type's value | 4.89 / 6.17 |
+| BBPrimary on the secondary button | own action, question sheets' choices | 4.91 / 5.23 |
+| BBOnPrimary on the primary button, its 0.9 end | "Fell Asleep", "Woke Up" | 4.60 / 5.78 |
+| bar fill against its track, on the surface | awake | 4.78 / 5.04 |
+| bar fill against its track, on the wash | asleep | 4.19 / 5.05 |
+
+Every text pair is above 4.5:1; every bar pair is above 3:1. BBSleep is a wash and a stroke, never text. BBAlert and platform red are not used on the card.
+
+### 2.6 AX2
+
+- Everything stacks: the timer under the title, every value under its label, the type's value under its label. The card scrolls with Home and has no inner scroll.
+- There are no chips. The earlier times are rows in a sheet (§ 3.2).
+- The title wraps between words and steps down only when one word is wider than its column; no measured title steps down (§ 9). The hero shrinks as a whole (§ 2.3). Other text wraps at spaces. Text in which one word can be wider than its column uses `wordFitTypesetting()`.
+- Order never changes with size: the primary button always comes before the notice.
+
+### 2.7 Motion and VoiceOver
+
+- State change: `easeInOut(0.25)`. Bar: `spring(response: 0.6, dampingFraction: 0.8)` on a change. Press: `BBScaleButtonStyle`. Reduce Motion: states and bar change with no animation. Nothing loops.
+- Order: title (header) → in an asleep state the timer and the type control, otherwise the hero label and hero as one element → line, value rows → block → own action → "Day Plan". The timer is one element; it is read when focused, not every second. "≈" is read as "about".
+- A state change that the parent did not cause is announced once, as the new title, only while Home is in front and no sheet is open. A minute passing is not announced. After "Fell Asleep" or "Woke Up", focus moves to the new title; if a question sheet opens, it goes to the sheet's title instead.
+- Identifiers: `home.next_sleep`, `home.next_sleep.title`, `home.next_sleep.hero`, `home.next_sleep.line`, `home.next_sleep.action`, `home.day_plan`. The state's number is not read out.
+
+## 3. Logging block: `BBSleepLogBlock`
+
+### 3.1 Buttons
+
+`VStack(alignment: .leading, spacing: sm 8)`:
+
+| part | spec |
+|---|---|
+| primary | `BBPrimaryButton`, full content width, min height 56, radius lg 24. Awake "Fell Asleep", asleep "Woke Up". One tap saves the current time. No icon, so the label gets the whole width. Its length budget is § 9's first two rows; the Sleep tab's is the tighter. Identifier `sleep.log.primary` |
+| second row | `HStack(spacing: sm 8)`: "Earlier…", `Spacer(minLength: sm 8)`, "More" when it has an item |
+| Earlier… | action text in BBPrimary, min 44 × 44, leading, whole frame is the target, `.plain` style; wraps. Identifier `sleep.log.earlier` |
+| More | a `Menu`; `ellipsis.circle` 22 regular in BBPrimary in a 44 × 44 frame, the whole frame is the target. The glyph stays at 22 pt and the VoiceOver label is "More sleep actions". Identifier `sleep.log.more` |
+
+| | awake | asleep |
+|---|---|---|
+| "Earlier…" logs | when the baby fell asleep | when the baby woke up |
+| "More" | "Continue Timer", only while it applies (§ 3.4); otherwise no button | "Change Start Time" · "Cancel Sleep" |
+
+The block's controls are disabled while a save is in progress, so a second tap saves nothing.
+
+### 3.2 "Earlier…" sheet
+
+An `entrySheet`: medium and large detents, opening large at accessibility sizes, visible drag indicator, content in a `ScrollView`. `bbSheetTitle`: "Fell Asleep Earlier" or "Woke Up Earlier". Bar: `BBBarButton(.cancel)`, leading: a row saves, and leaving the sheet saves nothing. While "Exact Time" is open, the bar also has `BBBarButton(.save)`, trailing, with the pinned "Save", as in the app's entry forms.
+
+- **Rows:** one `VStack(spacing: 0)` on BBSurface, radius md 16, `card` shadow, padding md 16 at the sides, `Divider()` between rows. Each row is a `Button`, min height 56, vertical padding sm 8, and the whole row is the target. "5 min ago" (value, BBTextPrimary) sits beside its exact clock time (text, BBTextSecondary) in `BBValueRow(.byFit)`, stacked 4 apart at accessibility sizes.
+- **Two taps in all:** "Earlier…", then a row. The row saves and closes the sheet.
+- **Which rows:** 5 and 10 min ago by default, the shortest first. When waking up, a time at or before the running sleep's start is left out. If every time is left out, "Exact Time" is the only row, already open.
+- **"Exact Time"** is the last row: value text in BBTextPrimary, `chevron.down` 13 semibold BBTextSecondary. It opens, with `easeInOut(0.25)` (none with Reduce Motion), a `BBLabeledDateTimePicker` (§ 7.1's picker box, md 16 below the rows). `BBSheetFooter` then shows `BBPrimaryButton` "Save". VoiceOver says expanded or collapsed, and its focus moves to the picker.
+- The picker allows no future time. When waking up, it allows no time before the running sleep's start. The checks of § 8 run on every row and on the picker.
+- Counts come from a plural family, never from a number joined to a word.
+- Identifiers: `sleep.earlier.<minutes>`, `sleep.earlier.exact`, `sleep.earlier.save`.
+
+### 3.3 Type of a sleep
+
+- **Running sleep:** a labelled `Menu` with "Nap" and "Night Sleep" (`sleep.type.nap`, `sleep.type.night`). `BBValueRow(.byFit)`, min height 44: label "Sleep Type" (`form.sleep_type`; text, BBTextPrimary) beside the value (value type, BBPrimary) with `chevron.up.chevron.down` in `.footnote`, xs 4 apart. The value and its chevron are the menu, at least 44 × 44. At accessibility sizes the value is under the label, 4 apart.
+- VoiceOver: one menu button with the label "Sleep Type" and the current type as its value; the visible label is hidden from VoiceOver. Identifier `sleep.type.menu`.
+- A change is saved at once, and the plan and the Live Activity are read again. It opens no question.
+- **Finished sleep:** the type tiles of the edit sheet (§ 7.3).
+- **The type on a record** (the running card, history rows, the edit sheet, alerts, question sheets) is the type the record stores, even where the plan counts it otherwise. Example: a finished "Night Sleep" that began from noon on and ended before 17:00 counts as a nap, but its record still reads "Night Sleep".
+
+### 3.4 Running sleep's "More" and "Continue Timer"
+
+- **Change Start Time:** a form: a sheet with `bbSheetTitle` "Change Start Time", one `BBLabeledDateTimePicker` "Start", set to the saved start and allowing no future time, and `BBSheetFooter` with "Save". Bar: `BBBarButton(.cancel)` and `BBBarButton(.save)`, as in the app's entry forms. Medium and large detents, large at accessibility sizes. The checks of § 8 run on save.
+- **Cancel Sleep:** an alert. Title "Cancel this sleep?", message "The timer stops and nothing is saved." Buttons: "Keep the Timer" (`.cancel`) and "Cancel Sleep" (`.destructive`, because it discards a record). The first button is not worded "Cancel": next to "Cancel Sleep" it would say the opposite of what it does.
+- **Continue Timer:** in the awake block's "More", while the newest sleep ended up to 2 hours ago and no sleep runs. It reopens that record from its own start, with its type, place and Live Activity, and removes its end time. It asks nothing: the end can be set again with "Earlier…". When the 2 hours end, "More" goes; if its menu is still open then, choosing the item changes nothing. The same label is on the question sheets (§ 6), because the button does the same thing.
+- Only the newest sleep can go back. An older one would run over the sleep after it.
+- Why it is in "More": it stays two taps from Home for its 2 hours, with no extra control for the rest of the day.
+
+### 3.5 The Sleep tab (flag on)
+
+- The same block and type control are on the Sleep tab, and in `SleepQuickSheet`, which wraps that view. The start tiles are not shown.
+- **Place:** the block stands where the start tiles were, above the history. "The button above" in the empty history's text is therefore the block's primary button, not an add button.
+- **Awake:** `bbCard()`, padding md 16, with the block only. **Asleep:** today's `SleepTimerCard` box (padding lg 24, radius lg 24, BBSleep@0.08, stroke BBSleep@0.3 at 1.5 pt), `VStack(alignment: .leading, spacing: md 16)` of title and timer, type control, block. No plan bar, line or state action: those are the next-sleep card's, on Home.
+- The FAB and the bar "+" still open the add sheet. On a 320 pt screen the asleep card's content is 240 pt wide, the narrowest place for the block; § 9 has its length budget.
+
+## 4. Next-feeding line
+
+```
+┌────────────────────────────────┐       ┌────────────────────────────────┐
+│ Next feeding        ≈ 3:40 PM  │       │ Last feeding          1:10 PM  │
+└────────────────────────────────┘       └────────────────────────────────┘
+  the forecast's time is ahead             the forecast's time has passed
+```
+
+| part | spec |
+|---|---|
+| box | `bbCard()`, padding md 16, full width, directly under the next-sleep card |
+| content | `BBValueRow(.byFit)`: label (text, BBTextSecondary) beside the time (figure, BBTextPrimary); under when they do not fit on one line and at accessibility sizes, 4 apart |
+| time ahead | "Next feeding", from the forecast the app already has (`FeedingRhythm.nextFeed`); "≈" and rounded to 5 min. Why rounded: "≈" then means the same precision everywhere on Home. The line adds no forecast logic of its own |
+| time passed | "Last feeding" and the start of the feeding the forecast counts from: an exact time with no "≈". The change follows the forecast's own time, before rounding |
+| tap | none, and no chevron: feeding is logged from the quick actions |
+| VoiceOver | one element: "Next feeding, about 3:40 PM", or "Last feeding, 1:10 PM". The change is not announced. Identifier `home.next_feeding` |
+
+- **Absent** when there is no forecast, from 12 months (counted from the birth date), and once the feeding it names began more than 12 hours ago. No placeholder.
+- **After its time** the line states a fact. It has no count and no "late" wording, and does not say that it is time. The box and colours stay the same, and nothing turns red.
+- **While a feed runs** the line follows the same rules. The forecast counts from the start of the newest feeding, a running one included, and the line does not repeat the running timer.
+- The widget keeps its own words.
+- **Fit:** in Russian the label alone is 165.3 pt at Large. With the 24-hour value (64.3) and an assumed 24 pt of gaps the row needs 253.6 of 256, so it only just fits. With a value as wide as the English 12-hour one (93.5) it needs 282.8, so the value goes under. Both layouts are correct; nothing is shortened to stay on one line.
+- No string on this line tells a parent to feed, wait or wake a baby.
+
+## 5. Notice: `BBNoticeCard`
+
+```
+the plan does not fit the schedule        a hint
+┌────────────────────────────────┐       ┌────────────────────────────────┐
+│ The day plan doesn't fit this  │       │ The last nap was shorter   (…) │
+│ schedule                       │       │ than planned. The next one     │
+│ The plan needs more time       │       │ is planned earlier and is      │
+│ between wake and bedtime.      │       │ longer.                        │
+│ For the plan                   │       └────────────────────────────────┘
+│ 13 h 30 min                    │         menu: Hide for Today
+│ In your schedule               │               Turn Off This Kind of Hint
+│ 12 h                           │
+│ Difference                     │       the day is too long: the same box,
+│ 1 h 30 min                     │       "The plan needs less time between
+│ Move Bedtime to 8:45 PM        │       wake and bedtime.", and the move is
+└────────────────────────────────┘       to an earlier time
+no bedtime fits: the title, sentence
+and three values stay, and the action
+is "Open Schedule"
+
+new age                                   missing sleeps
+┌────────────────────────────────┐       ┌────────────────────────────────┐
+│ The plan has changed for a (×) │       │ Some sleeps may be         (×) │
+│ new age                        │       │ missing. Add them to           │
+│ Age: 6 months                  │       │ update the plan.               │
+│ Naps                           │       │ Add Sleep                      │
+│ Before: 4. Now: 3.             │       └────────────────────────────────┘
+└────────────────────────────────┘
+```
+
+| part | spec |
+|---|---|
+| box | `bbCard()`, padding md 16, full width, last in the day group |
+| content | `VStack(alignment: .leading, spacing: sm 8)`: title · text · value rows · action. The title, the text and the rows are **each optional**; a notice always has a title or a text. The final copy decides which parts each notice has, and the box holds any of them |
+| title | action type in BBTextPrimary; header. Wraps |
+| text | text in BBTextSecondary below a title; **text in BBTextPrimary when it stands without a title**. Wraps. Below a title, it never holds a value that has its own row |
+| beside a control | the title (or the text, when there is no title) stays 52 pt clear of the card's trailing edge (8 + 44), which is 36 pt off the content width, so it has 220 of 256. After a one-line title, the next part keeps the same 36 pt clear: the control's 44 pt frame reaches below that line. With no control, every part has the full 256 |
+| value row | `VStack(alignment: .leading, spacing: 4)`: label (text, BBTextSecondary) **over** value (figure, BBTextPrimary); rows sm 8 apart. Stacked at every size, so the rows line up in every language. `BBValueRow` is not used: it has no shape that is stacked at every size. Each row is one VoiceOver element |
+| change row (new age) | the same stack: label over "Before: 4. Now: 3." in text type, BBTextPrimary. The line breaks only between its two parts when they do not fit on one line; a part wider than its line wraps at a space. No arrow. VoiceOver reads one whole line with the label and both values |
+| action | at most one: action type in BBPrimary, min 44 × 44, leading, whole frame is the target, `.plain`; wraps. A move's time is exact, because it becomes the schedule's bedtime |
+| close | `BBOfferCard`'s: `xmark` 13 bold in BBTextSecondary on a 28-pt BBBackground circle inside 44 × 44, 8 pt from the top and the trailing edge, outside every other button. **Its VoiceOver label names the notice it closes**, as `offer.close_a11y` does, not plain "Close". Why: a screen can have several × buttons (the offer card has one), and focus can land on one without reading its card first. The final words belong to the copy |
+| menu | `ellipsis.circle` 22 regular in BBPrimary in 44 × 44, in the same place: "Hide for Today", "Turn Off This Kind of Hint". VoiceOver: "Hint options" |
+
+There is at most one notice, the first that applies. **None of notices 1–4 depends on the hints switch.**
+
+| order | notice | parts | action | leaves the screen by |
+|---|---|---|---|---|
+| 1 | the plan does not fit the schedule, **in either direction** | title "The day plan doesn't fit this schedule" (full 256 pt: there is no control) · a sentence for the direction, "The plan needs more time between wake and bedtime." or "The plan needs less time between wake and bedtime." · rows "For the plan", "In your schedule", "Difference" | "Move Bedtime to 8:45 PM", later or earlier. **When no bedtime within the limits fits: "Open Schedule" instead**; the title, sentence and rows stay. The plan supplies the direction and the bedtime; the card computes neither | nothing but a schedule that fits: no close, no menu |
+| 2 | check your schedule | title "Check your schedule" · "The day plan uses these times." · rows "Wake" and "Bedtime", exact, as set | "Open Schedule" | its own close; shown once |
+| 3 | new age, at 3, 4, 6, 12, 18 and 24 months | title "The plan has changed for a new age", or "The plan stays the same at this age" · age line "Age: 6 months" or "Corrected age: 6 months" · one change row per changed value, in this order: naps, day sleep (≈)†, longest time awake (≈)†. No rows when nothing changed | "Move Bedtime to 8:45 PM", only when the new plan asks for it | its own close; marked seen only once it has been on screen |
+| 4 | some sleeps may be missing | "Some sleeps may be missing. Add them to update the plan." | "Add Sleep" → § 7.1 | **its own close, which hides it until the next morning**; it also goes when a sleep is added. **Not shown while the card is in state 5, 11 or 13:** the card already says the same there |
+| 5 | a hint (the eight below) | the hint's text, or its title, text and rows | only hint 3 has one | the menu's two items; no × |
+
+- **New age, the softer text at 3 months:** the title is "The plan has been updated.", then the age line, then the text "Sleep still varies a lot at this age, so the times are only a rough guide.", then the rows. The 4-month message uses the ordinary text. The words stay as written; only where they are split between parts is set here.
+- **Values on notice 3** are planned amounts, so they carry "≈" and are rounded; the number of naps is exact.
+
+**Hints**, first that applies. One at a time.
+
+| # | hint | versions (working text; the first is the ordinary one) |
+|---|---|---|
+| 1 | earlier bedtime | **a:** "Today's bedtime is earlier: ≈ 7:20 PM. At the bedtime in your schedule, the time awake before it would be longer than usual at this age." **b** (from 4 months): "Today's bedtime is earlier: ≈ 7:40 PM. Yesterday there was less day sleep than usual at this age." When both reasons hold, a shows. **Softer a:** "Bedtime may be earlier today. In the plan: ≈ 7:20 PM." |
+| 2 | awake longer than usual | "Awake for: 2 h 40 min. This is longer than usual at this age." **Softer:** "Awake for: 1 h 50 min. Time awake varies a lot at this age." Never "overtired" |
+| 3 | the number of naps set by hand | "The number of naps you set doesn't fit this day. Naps set: 4. You can change the number or go back to Auto." The plan keeps the parent's number. Action: "Open Schedule" ("Auto" is there) |
+| 4 | short night | "Last night was shorter than usual at this age. Day sleep added to today's plan: ≈ 15 min." **Softer:** "After last night, today's plan has room for more day sleep: ≈ 15 min." |
+| 5 | short nap | **a**, only when the next nap really is earlier and longer: "The last nap was shorter than planned. The next one is planned earlier and is longer." **b**, otherwise: "The last nap was shorter than planned. The plan for the rest of the day has changed." **Softer a and b:** "The last nap was shorter than planned. Sleep varies a lot at this age. The plan for the rest of the day has changed." |
+| 6 | a nap added or removed | **a:** "A nap was added to today's plan. Without it, the time awake would be longer than usual at this age." **b:** "Today's plan has one nap fewer, because the day is shorter." **Softer a:** "A nap was added to today's plan, so there is less time awake between sleeps." |
+| 7 | sleeping longer than planned: shows above 60 min, clears at 45 | **a:** "Sleeping longer than planned by about 1 h 5 min. The later naps get shorter." **b**, when no nap is left: its first sentence only. **Softer a and b:** "Sleeping longer than planned by about 1 h 5 min. Sleep varies a lot at this age. The plan will change after this sleep." The amount is the same value that state 1's line shows (§ 2.3) |
+| 8 | bedtime moved: shows above 30 min, clears at 20 | "Today's bedtime has moved. In your schedule: 8:00 PM. In today's plan: ≈ 7:20 PM." |
+
+- **Hints are either a text or titled parts.** The working hints are texts with no title. When the final copy gives a hint a title, with or without rows, it uses the same parts as the other notices. Either way the words come whole from the copy; the code joins no sentences.
+- **Why only hint 3 has an action:** the others report what the plan already shows. With the nap count set to 0, hints 2, 3, 5 and 6 never show.
+- **Why a hint has no ×:** "for today" and "this kind, until turned back on" are two choices, so each has a name. The ones turned off are listed under "Hidden hints" on the schedule screen, with "Turn Back On".
+- **A hint's text can be long.** A titleless hint takes 2–5 lines at Large and up to 9 at AX2 in the measured strings (§ 9). It is never cut or collapsed. Home scrolls, and the notice comes after the primary button.
+- A day that goes to plan on the default schedule shows no hint.
+- After a close, a menu choice or the action, VoiceOver focus goes to the next notice's title (or its text, if it has no title), if there is one, else to "Day Plan". An action that opens a sheet or a screen gives the focus to that instead. A new notice never takes focus by itself. Replacing one notice by the next uses `easeInOut(0.25)`; none with Reduce Motion.
+- Identifiers: `home.notice`, `home.notice.<kind>`, `home.notice.action`, `home.notice.close`, `home.notice.menu`.
+
+## 6. Question sheets: `BBSleepQuestionSheet`
+
+**The sleep is saved first; the sheet asks afterwards and says why.** Closing it keeps the record as saved. (One exception is at the end of this section.)
+
+```
+nap or night                              check the wake time
+┌────────────────────────────────┐       ┌────────────────────────────────┐
+│ ×                              │       │ ×                              │
+│ Is this a nap or night sleep?  │       │ When did your baby wake up?    │
+│ At this hour it could be       │       │ This sleep was longer than     │
+│ either. Your answer changes    │       │ planned. Please check the      │
+│ the rest of today's plan.      │       │ wake time.                     │
+│ [            Nap             ] │       │ End        Dec 1     2:55 PM   │
+│ Planned bedtime: ≈ 8:00 PM     │       │ [            Save            ] │ primary
+│                                │       │ [       Continue Timer       ] │ secondary
+│ [        Night Sleep         ] │       └────────────────────────────────┘
+│ Bedtime: 6:40 PM               │       when a stopped sleep cannot be
+│                                │       reopened safely: the same, with
+│ If you close this, the sleep   │       [ Save ] as the only button
+│ stays a nap. You can change    │
+│ that later.                    │
+└────────────────────────────────┘
+```
+
+| part | spec |
+|---|---|
+| sheet | `entrySheet`, medium and large detents, opening large at accessibility sizes; visible drag indicator; BBBackground; `ScrollView`; padding md 16; bar `BBBarButton(.close)`, leading. It is `.close`, not `.cancel`, because leaving undoes nothing: the record is already saved |
+| title | **the content's first line at every size:** `bbSheetTitle(_:placement: .content)` with `BBSheetHeading(title:placement: .content)`; title type, BBTextPrimary, wraps, a header. Why not the default placement: up to Large that shows the title in the bar, on one line that can shrink to 13/17. Most of the questions are longer than the bar's length budget (§ 9): German "nap or night" is 341.4 pt wide there, and still about 261 at 13/17 |
+| record line | only when the sheet opens after a stop from the Live Activity: the first line under the title names the record, "Nap, 1:20 PM – 1:42 PM", with its date when it is another day's (text, BBTextPrimary) |
+| content | `VStack(alignment: .leading, spacing: md 16)`: title · record line · why · picker, if any · buttons. The buttons scroll with the content, after the reason. They are not pinned, so the parent meets the reason first |
+| why | text in BBTextPrimary, one or two sentences, wraps. A fact the parent needs is in the why or under its button; there is no separate box of facts |
+| picker | `BBLabeledDateTimePicker`, as in § 7.1: "Start" or "End" |
+| buttons | full width, min height 56, radius lg 24, **always stacked**, sm 8 apart. **For a time:** "Save" is `BBPrimaryButton`; on the wake question "Continue Timer" below it is `BBSecondaryButton`. "Save" with the time unchanged keeps it, so there is no "keep the time" button. **For a choice: both** are `BBSecondaryButton`, because the app does not know the answer and neither button should look right |
+| line under a button (nap or night only) | text in BBTextSecondary, xs 4 below its button; the two button-and-line groups are md 16 apart. VoiceOver reads it as the button's value, and the visible line is hidden from VoiceOver |
+| closing sentence (nap or night only) | text in BBTextSecondary, md 16 below the second group |
+| VoiceOver | focus starts on the title, then record line → why → picker → buttons → closing sentence. Escape closes |
+
+| question | asked | title and why (working text) | control | buttons |
+|---|---|---|---|---|
+| **1 · nap or night** | at a start **after the planned end of the day's last nap slot and before 60 min before the schedule's bedtime**, when the sleep is not joined to the night. Any other off-slot start earlier in the day is a nap, with no question. Never asked on a night-only day, where such a start is a nap | "Is this a nap or night sleep?" · "At this hour it could be either. Your answer changes the rest of today's plan." | — | Nap, with "Planned bedtime: ≈ 8:00 PM" under it · Night Sleep, with "Bedtime: 6:40 PM" (this sleep's start, exact) under it · then "If you close this, the sleep stays a nap. You can change that later." |
+| **2 · late start** | at a start, when a planned nap began past the late-start limit; not after "Earlier…" | "When did your baby fall asleep?" · "The sleep started later than planned. If your baby fell asleep earlier, change the start." | picker "Start", set to the saved start | Save |
+| **3 · check the wake time** | at a stop, when the sleep was longer than its plan by 15 min or above the age's longest nap; after "Earlier…" too | "When did your baby wake up?" · the reason that applied: "This sleep was longer than planned. Please check the wake time." or "For a nap this long, please check the wake time. The rest of the plan starts from it." | picker "End", set to the saved end | **Form A:** Save · Continue Timer. **Form B, when a stopped sleep cannot be reopened safely:** Save only |
+| **4 · short nap** | at a stop under the short-nap length, or under 60 % of the plan | "Is your baby awake?" · "Nap length: 22 min. If the timer was stopped by mistake, it can keep running." | — | Yes, Awake · Continue Timer |
+| **5 · day or night** | at a stop, when a day sleep crossed midnight | "Is this night sleep?" · "This is logged as a nap, but it went past midnight. Night sleep doesn't count as day sleep." | — | Change to Night Sleep · Keep as Nap |
+
+- **Closed without an answer:** question 1 leaves a **nap**. In every question the times stay as saved. Question 4 leaves the sleep finished. Question 5 leaves a nap.
+- **"Continue Timer"** reopens the same sleep and its Live Activity. The sheet closes, and the card is asleep again.
+- **Two questions together share one sheet.** The time question (or question 4) comes first and the day-or-night question second, lg 24 apart with a `Divider()` between them. The sheet's title is "Please check this sleep". Each question keeps its own title (title type, a header), why, control and buttons.
+  - An answer replaces that question's control and buttons with one line saying what is saved ("End saved: 2:40 PM"; text, BBTextPrimary); with VoiceOver, focus goes to the next question's title. The sheet closes after the last answer.
+  - If an answer means that the other question no longer applies, that question goes. If none is left, the sheet closes. "Continue Timer" always closes it.
+  - Closing half-way keeps the answers given.
+- **A stop from the Live Activity** saves at once. Its question opens when the app is next opened, if that is within 2 hours of the stop; later, it is not asked. It waits for any sheet already on screen. If the record was changed, reopened or deleted meanwhile, it is not asked.
+- A picker allows no future time, a start stays before its end, and § 8 checks "Save". A refused time leaves the sheet open and the saved record unchanged.
+- The questions read the same at every age.
+- Identifiers: `sleep.question.<kind>`, `sleep.question.<kind>.first`, `sleep.question.<kind>.second` (the buttons in the order listed).
+
+**If a stopped sleep cannot be reopened safely,** "Continue Timer" cannot work after a save, and two questions change:
+
+- **Question 3 takes form B.** It still asks after the save.
+- **Question 4 asks before saving;** it is the only one that does. The buttons and layout are the same, and its why is "Nap length: 22 min. If your baby is still asleep, the timer can keep running." Closing the sheet leaves the timer running, because nothing has been stopped. If the final copy uses one why for both cases, the layout does not change.
+- "Continue Timer" also goes from the awake "More" (§ 3.4).
+
+## 7. Adding and editing a record
+
+### 7.1 Add sheet (flag on)
+
+Today's `AddSleepSheet`, with its tiles (type, then location), heading, pinned "Save" (`BBSheetFooter`), bar (`.cancel` and `.save`) and detents. Pickers: `BBLabeledDateTimePicker` (label, sm 8, compact picker; time under the date at accessibility sizes) on BBSurface, radius md 16, `card` shadow, padding md 16; no future time.
+
+### 7.2 "Baby is still asleep"
+
+- **Place and box:** between the "Start" and "End" pickers, in a box like the pickers': `VStack(alignment: .leading, spacing: xs 4)` of the switch row and, below it at the full content width, a description. The row's min height is 44.
+- **Switch row:** a `Toggle`, tint BBPrimary, off by default. Its title, "Baby is still asleep", is field type in BBTextPrimary. It stays beside the switch while every word fits there. When a word does not fit, the switch goes under the title, sm 8 apart, leading: the pattern `MedicationReminderCard` already uses. The `Toggle` carries the title for VoiceOver at either place. Identifier `sleep.add.still_going`.
+- **Description:** "The end stays open, and the sleep timer starts from this time." Text type, BBTextSecondary, its own VoiceOver element right after the switch. Why below the row and not inside the switch's label: beside the switch at AX2 the Russian text would take 7 lines. At full width it takes 4.
+- **On:** the "End" picker goes (`easeInOut(0.25)`; none with Reduce Motion), so the form does not show an empty end; the description says what happens to it. "Save" runs § 8's checks, saves the record without an end and starts the timer, with its Live Activity, from the given start, with the chosen type and place. It asks no start question: the parent just gave the time and the type. Off brings "End" back with its last value. The switch keeps VoiceOver focus throughout.
+- **While a sleep is running** the switch is absent: there can be only one timer. A finished sleep from before it can still be added. One that overlaps it gets § 8's message, which says that the timer is running.
+
+### 7.3 Edit sheet
+
+There is no sleep edit in 1.4.0; the history rows have no tap.
+
+- A tap on a finished sleep's row opens the add sheet's form, filled with the record, titled "Edit Sleep". It can change the type, the location, the start and the end: every field the add form has, so that editing loses none of them. It has no still-asleep switch. "Save" applies § 8, ignoring the record itself. Bar: `BBBarButton(.cancel)` and `BBBarButton(.save)`, with the pinned "Save" as in the add sheet; leaving discards the changes.
+- The row becomes a button (`BBScaleButtonStyle`) with the VoiceOver hint "Edits this sleep"; its swipe stays. The type tiles are the labelled type control for a finished record.
+- A running sleep's row has no tap: its start and type are on the running card.
+
+## 8. Record messages
+
+Every message is a system alert: text only, no icon, no red, the same from every entry. **A message is one text (the alert's title) or a title with a message; the final copy decides, and the buttons are the same either way.** An alert with only a title already exists in the app (`profile.remove_photo`, `medication.dose_delete`); how a long one looks is checked on the first render.
+
+"Change the Time" goes back to the time field; its value is kept, and VoiceOver focus moves to it. Where there is no field on screen ("Fell Asleep", "Woke Up", a "min ago" row), it opens "Exact Time" (§ 3.2) with the refused time in it, or the nearest allowed time when the picker cannot hold it. None of these alerts has a cancel-role button: "Change the Time" already saves nothing.
+
+| case | text (working) | buttons |
+|---|---|---|
+| a time skipped on a clock-change day | "The clocks change that day, and this time is skipped. Choose another time." | Change the Time |
+| future time | "This time hasn't come yet. Choose a time that isn't in the future." | Change the Time |
+| overlaps a record | "This time overlaps another record: Nap, 1:20 PM – 2:40 PM. Change the time to save." Names the other record, type first, with its date when it is another day's | Change the Time |
+| overlaps the running sleep | "This time overlaps the sleep timer that is running. Timer start: 1:20 PM. Change the time to save." | Change the Time |
+| above the sleep table's sane length | title "Is this sleep length right?", message "Length: 16 h 20 min. Please check the start and end."; the length is exact | Save · Change the Time |
+| Undo, and its time has been taken (§ 8.1) | "This record can't be brought back: its time overlaps another record. Nap, 1:20 PM – 2:40 PM." | Close |
+
+- The checks run in the order skipped time → future time → overlap → length, and only the first that applies shows. "Save" on the length alert saves the record: the checks before it have already passed.
+- The overlap alert has **no "save anyway"**, and nothing stops or shortens the other sleep. If several sleeps overlap, the running one is named; otherwise the earliest is. A sleep that starts exactly when another ends does not overlap it. Two records that already overlap stay as logged, and an edit of either is checked like any other edit.
+- "Save" and "Change the Time" have no role: neither is destructive. "Close" (`button.close`) has the cancel role, as in the app's other one-button alerts. Each time in a message stays whole, and a range may break only after its dash.
+
+### 8.1 Delete and Undo: `BBUndoLine`
+
+**Sleep records only.** Feedings, diapers, growth, events, doses and the doctor report's rows keep their 1.4.0 behaviour, although they share `SwipeToDeleteRow` with sleep rows (`BBHistorySection`, Recent activity, Events, Growth, the doctor report).
+
+| part | spec |
+|---|---|
+| place | exactly where the deleted row was, in the same list gap |
+| box | `WeeklyHiddenLine`'s: `bbCard()`, padding md 16, full width |
+| layout | below AX1, one line while both fit (`HStack`, first baseline, spacing 0, `Spacer(minLength: md 16)`), otherwise stacked 2 apart; from AX1, always stacked. On a 320 pt phone the German one (257.5 of 256) stacks at Large |
+| sentence | undo type, 16 regular, BBTextSecondary: "Sleep record deleted" |
+| button | undo type, 16 semibold, BBPrimary: "Undo"; min 44 × 44, leading, whole frame is the target. Identifier `sleep.undo` |
+
+- **No time limit.** The line stays while the screen stays. It goes when the parent leaves the screen or deletes another sleep, whose line replaces it. There is never more than one line.
+- If the deleted sleep was the last one in the list, the line takes the empty state's place; with the line gone, the empty state returns. In `BBHistorySection` this means the empty branch must not hide the line. The line does not count towards a list's row limit or totals.
+- **Undo** restores the same record, with every field. VoiceOver focus goes to the restored row. **If its time has been taken since then,** by a finished sleep or by a running timer, nothing is restored: an alert says why and names the other sleep (the last row of § 8's table), the record stays deleted and the line stays.
+- After a delete, VoiceOver focus goes to the line's sentence.
+- **VoiceOver:** a sleep row has a named custom action, "Delete" (`button.delete`), that does the same as the swipe. The swipe's hidden button is not a second element.
+- **A sleep that ended more than 5 hours ago** asks first: title "Delete this sleep record?", message "Nap, November 30, 1:20 PM – 2:40 PM", then "Delete" (`.destructive`) and "Cancel" (`.cancel`). This message **always has the date**. The 5 hours count from its end, when it became a finished record. It never says that this cannot be undone: after "Delete", the Undo line shows as for any other. Newer ones are deleted at once, with Undo.
+- **A running sleep's row** deletes through § 3.4's "Cancel Sleep" alert, never at once, and has no Undo line: the alert says that nothing is saved.
+- **"Delete all"** keeps its own alert and has no Undo, as in 1.4.0.
+- **Confirmation and Undo must not share a word.** In Finnish both "Cancel" and "Undo" read "Kumoa" today, and here one follows the other. This flow needs two different Finnish words.
+- Red marks only the swipe's delete button and the alerts' destructive buttons, as today.
+
+## 9. Length budgets and measured strings
+
+Widths are in points on a 320 pt phone, written Large / AX2. They come from iOS 26.3's font metrics, not from app renders; the first render decides. **No word in the measured strings is wider than its room, so no measured text steps down.** They cover English, Russian, German and Finnish, some only English and Russian, plus some possible wordings that are not working strings. The other eleven languages have not been measured, and their texts can be longer.
+
+**Budgets for texts not yet written**, in characters, Latin / Cyrillic / CJK: room ÷ (k × size), with k 0.50 / 0.55 / 1.00. At Large the sizes are 17 for buttons and 15 for actions and notice titles; at AX2 they are 31 and 27. These are estimates. Being over a budget is not an error: the last column says what happens.
+
+| place | room | one line at Large | widest word at AX2 | over it |
+|---|---|---|---|---|
+| "Fell Asleep", "Woke Up", own action (Home: 256 − 2 × 16) | 224 | ≤ 26 / 23 / 13 | ≤ 14 / 13 / 7 | wraps; steps down when one word is wider than the room |
+| **the primary button, Sleep tab asleep** (240 − 2 × 16) | 208 | ≤ 24 / 22 / 12 | ≤ 13 / 12 / 6 | the same. **The tightest budget for "Woke Up"; "Fell Asleep" is never in this box** |
+| question-sheet button (288 − 2 × 16) | 256 | ≤ 30 / 27 / 15 | ≤ 16 / 15 / 8 | the same |
+| "Earlier…" beside "More" (Home: 256 − 44 − 3 × 8, the spacer and the gap on each side of it) | 188 | ≤ 25 / 22 / 12 | ≤ 13 / 12 / 6 | wraps |
+| the same, Sleep tab asleep (240 − 44 − 3 × 8) | 172 | ≤ 22 / 20 / 11 | ≤ 12 / 11 / 6 | wraps |
+| notice title beside its control (256 − 36) | 220 | ≤ 29 / 26 / 14 | ≤ 16 / 14 / 8 | wraps |
+| notice title with no control (the fit notice), notice action | 256 | ≤ 34 / 31 / 17 | ≤ 18 / 17 / 9 | wraps; the time stays whole |
+| sheet title in the bar, up to Large (§§ 3.2, 3.4, 7; not the question sheets) | — | ≤ 19 / 17 / 9 | — | from the first size above Large it is the content's first line |
+
+The bar's real room is not measured, so its budget is the design system's. Two possible bar titles are at or close to it: "Fell Asleep Earlier" has 19 of 19 characters, and «Проснулся раньше» has 16 of 17.
+
+Titles on the card, sentences, value labels and alert texts have no budget: they step, wrap or stack. Heroes shrink (§ 2.3).
+
+**What the measured strings do** (lines at Large → at AX2):
+
+| place (room) | result |
+|---|---|
+| card title (256) | mostly one line at Large. Two lines: ru state 5 (310.9 / 550.0, 3 at AX2), de states 5, 12 and 13 (264.8–276.6), fi state 10 (341.6 / 609.0, **4 at AX2**). The softer state 6 in ru takes two at Large (309.9). Widest word: ru "продолжается", 230.0 at AX2 |
+| card line (256) | planned end, longer than planned, after the planned time and "In ≈ …": one line at Large (widest ru 237.8), mostly two at AX2; "In ≈ 1 h 40 min" stays on one. State 11's line: two at Large; at AX2 three in en and four in ru, de and fi (ru 407.8 / 711.0) |
+| hero label (256) | one line at Large. At AX2 only fi "Suunniteltu nukkumaanmeno" takes two (311.5); ru 248.5 and de 246.0 fit on one. "Planned nap" exists only in en and ru |
+| primary button (224 / 208) | one line everywhere. Widest: de "Eingeschlafen", 110.9 / 198.0. It is an awake label, so its real room is 224; it would fit 208 too. ru "Проснулся" is 161.0 at AX2 |
+| own action (224) | "Put Down Now": one line at AX2 in en (205.6), de (198.3) and fi (219.8, the tightest); two in ru (280.7). "Change to Night Sleep": two at AX2 in en (313.9) and ru (302.2) |
+| "Day Plan" (about 230, estimated) | one line at Large; at AX2 only fi takes two (236.8) |
+| notice title (256 with no control, 220 beside one) | fit notice (256): two lines at Large in all four languages (260.8–329.3); at AX2 two in en and three in ru, de and fi. New age in en (220): two at Large (250.9). "The plan stays the same at this age": two at Large in en and ru |
+| notice value rows (256) | fit labels and values: one line at both sizes. Change parts: one line each, except ru "Раньше: ≈ 3 ч 30 мин." (265.9), two at AX2 |
+| notice text with a title (256) | fit sentence: two lines at Large; at AX2 three in en, four in ru. The softer new-age text: two in en and four in ru at Large, four and seven at AX2. The ru corrected-age line: two lines at both sizes, with a widest word of 238.0 at AX2 |
+| notice action (256) | "Move Bedtime …": one line at Large (de 235.9 is widest, with a 24-hour time); two at AX2, **three in fi** (its word "nukkumaanmenoa:" is 234.0). A 12-hour time would be wider in ru, de and fi. "Open Schedule": one line |
+| titleless notice text (220) | two to five lines at Large; up to **nine** at AX2 (ru softer hint 5, 891.4 / 1552.8). "Some sleeps may be missing…" is four in en and five in ru at AX2. Not every softer hint was measured |
+| question title (288) | at Large, de "nap or night" (360.3) and fi (295.9) take two lines; three at AX2. Widest word: de "Nachtschlaf?", 198.2 |
+| question why (288) | two or three lines at Large, three to six at AX2 |
+| line under a nap-or-night button (288) | one line at Large (fi 256.3). At AX2 "Planned bedtime: …" takes two (three in fi) and "Bedtime: …" takes one |
+| question buttons (256) | one line at Large. At AX2 ru "Продолжить таймер" (303.1), "Change to Night Sleep" and «Оставить дневным» take two; "Continue Timer" fits on one in en (214.6), de (229.8) and fi (204.3) |
+| still-asleep switch (§ 7.2) | title (en and ru): one line at Large, 135.7 and 133.4. At AX2, 241.0 and 238.8: two lines beside the switch (about 185, assumed), one line under it. Its words fit beside, so it stays there. Description at 256: two lines at Large; at AX2 three in en (701.4) and four in ru (843.0) |
+| Undo line (256, with the 16 gap and the 44 minimum button) | on one line at Large: en 205.4, fi 211.7, ru 241.2. **de 257.5 stacks.** At AX2 the sentence takes two lines in all four languages |
+
+## 10. Components
+
+| component | used for | built from |
+|---|---|---|
+| `BBNextSleepCard` | Home, fourteen states (§ 2) | `bbCard()`, `BBTimerFit`, `BBSteppedText`, `metric`, `BBValueRow`, the 8-pt progress bar |
+| `BBSleepLogBlock` | Home, Sleep tab, sleep quick sheet (§ 3) | `BBPrimaryButton`, `Menu` |
+| `BBNoticeCard` | Home, one notice (§ 5) | `bbCard()`, `BBOfferCard`'s close button, `Menu` |
+| `BBSleepQuestionSheet` | the five questions (§ 6) | `BBSheetHeading`, `BBPrimaryButton`, `BBSecondaryButton`, `BBLabeledDateTimePicker` |
+| `BBUndoLine` | deleted sleep rows (§ 8.1) | `WeeklyHiddenLine`'s geometry; the weekly line keeps its own strings and behaviour |
+| `BBPlanRow` | the plan screen's list | below |
+
+This note is the source for these components until they are built. After that, the design system has a row for each, checked against the built app.
+
+`BBPlanRow`, its base box; its states belong to the plan screen. `bbBareRow()` (vertical padding sm 8 only), min height 44, on a surface, rows separated by `Divider()`, leading. The type ("Nap", "Night Sleep") is action type in BBTextPrimary. The time range is figure in BBTextPrimary. The duration is text in BBTextSecondary. Below accessibility sizes: type and duration stacked 2 apart on the leading side, the range trailing, with at least sm 8 between them; if they do not all fit, type, range and duration go on three lines, 2 apart. At accessibility sizes it is always three lines, in that order. A planned range carries "≈" on each time, rounded to 5 min; a logged one is exact. A range breaks only after its dash. VoiceOver reads the row as one element: type, range, duration.
+
+No new colour, type size, radius, spacing step, shadow, motion value or asset. Every glyph is an SF Symbol: `ellipsis.circle`, `xmark`, `chevron.right`, `chevron.down`, `chevron.up.chevron.down`.
+
+## 11. Texts still to be written
+
+The layout is settled. These are the texts this note needs beyond the working strings. Each goes in the place named here.
+
+- **No working text yet** (marked † above):
+  - **Explanation lines** on the card: states 3, 5, 10, 12 and 13.
+  - **Value-row labels** on the card: "Woke up" (states 3 and 4), "Last woke up" (5) and "Last sleep" (12).
+  - **The explanation** above "Put Down Now".
+  - **Change-row labels** on the new-age notice: day sleep and longest time awake.
+- **Shown here in possible words, not final:**
+  - **Card:** state 14's line (marked †).
+  - **Logging:** the "min ago" rows, the titles of the "Earlier…" sheets, everything in "Change Start Time" and "Cancel Sleep", and the VoiceOver name of "More".
+  - **Editing:** the edit sheet's title and its row's VoiceOver hint.
+  - **Notices:** the VoiceOver labels of the menu and of each notice's close. Each close label names its notice.
+  - **Question sheets:** the lines that replace an answered question.
+- **Finnish** needs different words for "Cancel" and "Undo" (§ 8.1).
+- **"Sleep soon"** and other softer or ordinary texts are whole strings. None is made by adding a word in code.
