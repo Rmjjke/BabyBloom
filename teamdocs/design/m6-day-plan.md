@@ -313,7 +313,7 @@ There is at most one notice, the first that applies. **None of notices 1–4 dep
 
 | order | notice | parts | action | leaves the screen by |
 |---|---|---|---|---|
-| 1 | the plan does not fit the schedule, **in either direction** | title "The day plan doesn't fit this schedule" (full 256 pt: there is no control) · a sentence for the direction, "The plan needs more time between wake and bedtime." or "The plan needs less time between wake and bedtime." · rows "For the plan", "In your schedule", "Difference" | "Move Bedtime to 8:45 PM", later or earlier. **When no bedtime within the limits fits: "Open Schedule" instead**; the title, sentence and rows stay. The plan supplies the direction and the bedtime; the card computes neither | nothing but a schedule that fits: no close, no menu |
+| 1 | the plan does not fit the schedule, **in either direction**; never with "No naps" (§ 13.4) | title "The day plan doesn't fit this schedule" (full 256 pt: there is no control) · a sentence for the direction, "The plan needs more time between wake and bedtime." or "The plan needs less time between wake and bedtime." · rows "For the plan", "In your schedule", "Difference" | "Move Bedtime to 8:45 PM", later or earlier. **When no bedtime within the limits fits: "Open Schedule" instead**; the title, sentence and rows stay. The plan supplies the direction and the bedtime; the card computes neither | nothing but a schedule that fits: no close, no menu |
 | 2 | check your schedule | title "Check your schedule" · "The day plan uses these times." · rows "Wake" and "Bedtime", exact, as set | "Open Schedule" | its own close; shown once |
 | 3 | new age, at 3, 4, 6, 12, 18 and 24 months | title "The plan has changed for a new age", or "The plan stays the same at this age" · age line "Age: 6 months" or "Corrected age: 6 months" · one change row per changed value, in this order: naps, day sleep (≈)†, longest time awake (≈)†. No rows when nothing changed | "Move Bedtime to 8:45 PM", only when the new plan asks for it | its own close; marked seen only once it has been on screen |
 | 4 | some sleeps may be missing | "Some sleeps may be missing. Add them to update the plan." | "Add Sleep" → § 7.1 | **its own close, which hides it until the next morning**; it also goes when a sleep is added. **Not shown while the card is in state 5, 11 or 13:** the card already says the same there |
@@ -735,20 +735,26 @@ The same `List` as Settings, with the same background, insets and surfaces. Its 
 - **A change of wake time or bedtime that fits** is saved as soon as it is made. Only the time the parent changed becomes their own; the other may still move with age.
 - **A change that does not fit is held, not saved.** The pickers, the fit check and the preview show the held times. The fit check adds "Not saved until it fits."† Home and the reminders keep the saved schedule. Once the held times fit, by hand or with the one-tap fix, they are saved together. This lets a parent change both times even when the first change alone does not fit. Leaving the screen drops the held times; the line has already said they are not saved.
 - **A saved schedule can stop fitting**, for example at a new age. The fit check then shows on opening **without** that line, because these are the saved times. The other controls still work.
-- **The nap count and the switches never wait for the times.** The fit check does not depend on the nap count: it asks whether any usual count for the age fits the day. A saved change to the times or the count updates the plan, Home and the reminders together.
+- **With "No naps" nothing is held**, because there is no fit check (§ 13.4). A change of a time is saved as soon as it is made. If times are held when the parent goes to "No naps", they are saved together with the count.
+- **Going from "No naps" back to a number or to Auto** can bring the fit check back on the saved times. It then shows without "Not saved until it fits.", as above.
+- **The nap count and the switches never wait for the times.** Except at "No naps", the fit check does not depend on the count: it asks whether any usual count for the age fits the day. A saved change to the times or the count updates the plan, Home and the reminders together.
 
 ### 13.3 Wake time and bedtime
 
 - Two rows: label in field type, BBTextPrimary, and a compact `DatePicker` (hour and minute, to the minute). They stack sm 8 apart when they do not fit side by side, and always at accessibility sizes. The time is exact.
-- **The pickers stay inside the limits**, so no impossible time can be picked and no value moves by itself:
+- **The pickers stay inside the limits**, so no impossible time can be picked. A time the parent set never moves by itself:
   - **Wake:** from 5:00 to 9:30 AM, and from 10 to 17 h before the bedtime shown.
   - **Bedtime:** from 10 to 17 h after the wake shown, and no later than 11:30 PM.
 - **A footer gives the limits in words**†: the wake hours, the latest bedtime, and a night of 7 to 14 h. Otherwise a parent would only find that the picker stops.
-- **A pair can still end up outside the limits** when one time is the parent's and the other is the age's default. For example, in the onboarding (§ 15.3) wake is set to 5:00 AM, the parent goes back and corrects the birth date, and the default bedtime becomes 10:30 PM: a day of 17 h 30 min. Both times are shown as they are, so each picker's range also takes in the time it shows; otherwise the picker would move it. A change can only bring the pair nearer the limits. It is held like one that does not fit (§ 13.2) until the pair is inside the limits and fits. If the fit check is absent, "Not saved until it fits." comes under the footer instead.
+- **The pair shown is always inside the limits.** When one time is the parent's and the other is the age's default, the default is moved by the least that brings the pair inside them. For example, with wake set to 5:00 AM and an age whose default bedtime is 10:30 PM, bedtime is 10:00 PM, a day of 17 h. The moved time is still a default:
+  - It is shown as the time in use, with no mark or note, and it still moves with age.
+  - When the parent changes their own time, it is worked out again from the age's default, so it can move back toward that default.
+  - Home, the plan, the reminders, this screen and the onboarding all follow this rule, so the saved pair is the same everywhere. Times held on this screen follow it too, but stay here until they are saved (§ 13.2).
+- **A pair inside the limits can still not fit the day.** That is the fit check (§ 13.4).
 
 ### 13.4 The fit check
 
-It is a section of its own between the times and "Naps", present only when the times shown do not fit. Its parts come in this order, sm 8 apart: the notice's title (title type, `BBSteppedText`), the sentence for the direction (text), three stacked value rows, "Not saved until it fits."† when the times are held (text, BBTextPrimary), and the fix. These are § 5's words and rows, and the numbers come from the same check.
+It is a section of its own between the times and "Naps", present only when the times shown do not fit, and never with "No naps". Its parts come in this order, sm 8 apart: the notice's title (title type, `BBSteppedText`), the sentence for the direction (text), three stacked value rows, "Not saved until it fits."† when the times are held (text, BBTextPrimary), and the fix. These are § 5's words and rows, and the numbers come from the same check.
 
 | case | sentence | fix |
 |---|---|---|
@@ -758,7 +764,8 @@ It is a section of its own between the times and "Naps", present only when the t
 
 - **The last case:** Home's notice has "Open Schedule" in place of the move. On this screen that button would lead nowhere, so a line says what to change.
 - The fix is action type in BBPrimary, at least 44 × 44, leading. It changes the bedtime only, to the exact time it names.
-- There is no red, icon, close or menu. It shows with hints off, and with "No naps" too: the limits and the check do not change with the count.
+- There is no red, icon, close or menu. It shows with hints off too.
+- **With "No naps" there is no fit check**, here or as Home's notice (§ 5): a day without naps has nothing to fit. The limits of § 13.3 still apply. Choosing "No naps" while the fit check shows makes it leave.
 
 ### 13.5 Naps
 
@@ -768,7 +775,7 @@ It is a section of its own between the times and "Naps", present only when the t
   - **By hand:** the line "Set by you"† (text, BBTextSecondary) and the button "Back to Auto" (action, BBPrimary, at least 44 × 44). They sit on one line if they fit, at least sm 8 apart, else stacked; always stacked at accessibility sizes.
 - **The first tap on − or +** starts from the number on screen, changes it by one and turns Auto off. The line and button appear right there. Choosing the number Auto had picked is still by hand.
 - **Range:** from 1, or from **0 at 12 months and over**, up to 2 above the usual range for the age. The age is the one the plan uses. At 0 the value is the words "No naps". Auto never picks 0. At either end that button is disabled.
-- **A saved number now outside the range**, for example after a birthday, is shown as it is. It can only move toward the range.
+- **A saved number now outside the range**, for example after a birthday, is shown as it is. It can only move toward the range. **The one exception is a saved 0 under 12 months**, for example after the birth date is corrected: it reads as Auto, with Auto's number and line and no "Back to Auto".
 - **One note at most**, under that line (text, BBTextSecondary, no colour change). The first that holds is shown: the number does not fit this schedule, "This number doesn't fit this schedule."†; or the number is outside the usual range, "Usual at this age: 1–2"†. A count of 0 has neither. A note never blocks anything, and the plan keeps the parent's number.
 - **Past the table's range** there is no Naps section and no fit check. The preview shows the night only.
 
@@ -846,7 +853,8 @@ It is the same `List`, heading, row heights and footers as § 13.1. Every change
 - **"How long before"** sits under its switch, only while that switch is on. It is a system menu picker: label in field type, BBTextPrimary; value in value type, BBPrimary, with `chevron.up.chevron.down`. The value goes under the label when they do not fit side by side, and always at accessibility sizes. VoiceOver reads the reminder's name with it, because the label alone is the same for all three. Turning a switch off keeps its lead time.
 - **The last row's choices stop at 15 min**, because a longer lead could come before a short nap has begun. A saved lead time outside a list is shown as it is.
 - **Nothing here says to wake the baby.** The row names a time in the plan, and the reminder does the same.
-- **Footer:** plan reminders are set for today and tomorrow, and opening the app sets the next ones. When the plan has no naps (the count is 0, or the age is past the table's range), it adds that only the bedtime reminder comes.† The two nap rows stay, so a choice is not lost if naps come back.
+- **The last row's reminder belongs to a day sleep that is running.** It is set when that sleep starts, for its planned end minus the lead time. None waits for a nap that has not started.
+- **Footer:** the reminders before a nap and before bedtime are set for today and tomorrow, and opening the app sets the next ones. It must not say this of the last row's reminder; the working text's "Plan reminders" covers all three, so it needs new words.† When the plan has no naps (the count is 0, or the age is past the table's range), it adds that only the bedtime reminder comes.† The two nap rows stay, so a choice is not lost if naps come back.
 - **The softer texts** at the weak-evidence ages are in the reminders themselves. This screen's words are the same at every age.
 
 ### 14.3 Your reminders
@@ -878,7 +886,7 @@ It is the same `List`, heading, row heights and footers as § 13.1. Every change
 
 ### 14.6 Texts
 
-- **No working text yet:** the notice and button for "not asked yet", the footer's line for a plan with no naps, "Delete Reminder" with its question, the editor's titles for a new and a saved reminder, and VoiceOver's label for a lead time.
+- **No working text yet:** the notice and button for "not asked yet", a footer about only the nap and bedtime reminders (§ 14.2), its line for a plan with no naps, "Delete Reminder" with its question, the editor's titles for a new and a saved reminder, and VoiceOver's label for a lead time.
 - **Possible words, not final:** the screen's name, the three rows, "How long before", the footer on how far ahead reminders are set, "Your reminders", "Add Reminder", "Text" with its placeholder, "You can add up to five.", "Notifications are off" with its body, and the new name of the system settings row. "Time" and "Open Settings" already exist.
 
 ## 15. Onboarding
@@ -939,7 +947,7 @@ Schedule comes right after Birth because its defaults need the birth date and th
 - **Times:** one `bbCard()` with § 13.3's two rows, picker limits, stacking and limits line (text, BBTextSecondary, sm 8 below the card). The defaults come from the age, so a parent who agrees only taps Next.
 - **The nap count is not asked.** It stays on Auto and can be changed in settings (§ 13.5).
 - **Fit check:** § 13.4's parts, words and three cases, in a `bbCard()` md 16 below the limits line. There is no "Not saved until it fits.", as nothing is saved yet. In the last case the line says what to change. There is no "Open Schedule" here.
-- **Next waits until the times fit and are inside the limits.** Until then it is disabled, drawn as on the name page. The fit check is its visible reason; if only the limits are broken, the limits line is. VoiceOver gets a hint on Next: "Available once the times fit."† Back always works.
+- **Next waits until the times fit.** Until then it is disabled, drawn as on the name page, and the fit check is its visible reason. The times are always inside the limits (§ 13.3), so the limits never hold Next. VoiceOver gets a hint on Next: "Available once the times fit."† Back always works.
 - **When the fit check appears**, the page scrolls until its last line or button is fully visible above Next. If the card is taller than the space, its top is shown first and the button can be scrolled to. With Reduce Motion the scroll has no animation. VoiceOver announces the title once, and focus stays on the picker.
 - **After the one-tap fix** the card leaves, Next works, and VoiceOver focus goes to "Bedtime", which reads its new time.
 
@@ -948,7 +956,7 @@ Schedule comes right after Birth because its defaults need the birth date and th
 - **Preview:** three stacked value rows from the base plan for the times on screen, with the real engine: "Naps" (the number Auto picked), "First nap"† (its planned start and end) and "Night Sleep" (its planned start, with no end). Planned times have "≈". It has only three rows because a newborn's seven naps would push everything else off the page; the full day is on the plan screen. The same label and footer as § 13.6 apply, with § 12.4's extra line first at the weak-evidence ages.
 - **Past the table's range** there is no fit check. The preview has "Night Sleep" only, with "The plan shows only the night."
 - **While the fit check shows, the preview is hidden**, so the reason and its fix are the next thing on the page.
-- **Back, then a different birth date or number of weeks:** a time the parent has not touched takes the new age's default. One they changed stays. The check runs again, and Next follows it.
+- **Back, then a different birth date or number of weeks:** a time the parent has not touched takes the new age's default, kept inside the limits (§ 13.3). One they changed stays. The check runs again, and Next follows it.
 - **The times are held until the last page** and saved with the baby when it is created there. Only a time the parent changed, by hand or with the fix, is marked as theirs. Until then nothing about the schedule is stored.
 - **After the last page**, Home's card already shows the next slot of the base plan. There is no separate "your plan" page, because the preview has already shown what the times give.
 
