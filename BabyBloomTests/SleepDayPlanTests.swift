@@ -1,0 +1,418 @@
+import XCTest
+@testable import BabyBloom
+
+/// The plan of today as the naps and the morning happen. Times are minutes
+/// from midnight. The 6-month day on 07:00–20:15 is the usual example: its
+/// base plan has windows 120/140/160/180 and naps 09:00 (62 min), 12:22
+/// (93 min) and 16:35 (40 min, the bridge).
+final class SleepDayPlanTests: XCTestCase {
+
+    // MARK: - A day on plan
+
+    func testDayOnPlanEqualsTheBasePlan() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let base = SleepBasePlan.make(row: row, schedule: schedule)
+        let facts = SleepDayFacts(naps: base.naps.map { .init(start: $0.start, end: $0.end) })
+
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1215)
+
+        XCTAssertEqual(plan.windows, base.windows)
+        XCTAssertEqual(plan.naps.map { [$0.start, $0.end] }, base.naps.map { [$0.start, $0.end] })
+        XCTAssertEqual(plan.naps.map(\.state), Array(repeating: .done(.fulfilled), count: 3))
+        XCTAssertEqual(plan.bedtimeMinutes, 1215)
+        XCTAssertEqual(plan.changes, [])
+        XCTAssertEqual(plan.lastRealSleepEndMinutes, 1035)
+    }
+
+    func testMorningWithNoFactsIsTheBasePlan() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(), now: 420)
+        let base = SleepBasePlan.make(row: row, schedule: schedule)
+        XCTAssertEqual(plan.windows, base.windows)
+        XCTAssertEqual(plan.naps.map(\.start), [540, 742, 995])
+        XCTAssertEqual(plan.naps.map(\.plannedMinutes), [62, 93, 40])
+        XCTAssertEqual(plan.naps.map(\.state), [.planned, .planned, .planned])
+        XCTAssertEqual(plan.daySleepTargetMinutes, 195)
+        XCTAssertNil(plan.overdueMinutes)
+    }
+
+    // MARK: - Outcome of a nap
+
+    func testOutcomeAgainstThePlan() throws {
+        let row = try row(6)   // short nap 40
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 63, planned: 62, row: row), .long)
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 62, planned: 62, row: row), .fulfilled)
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 56, planned: 62, row: row), .fulfilled, "90 % of 62 is 55.8")
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 52, planned: 62, row: row), .fulfilled, "short by 10 minutes")
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 51, planned: 62, row: row), .underPlan)
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 40, planned: 62, row: row), .underPlan)
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 39, planned: 62, row: row), .short)
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 30, planned: 32, row: row), .fulfilled, "done as planned wins over short")
+        XCTAssertEqual(SleepDayPlan.outcome(actual: 30, planned: nil, row: row), .unplanned)
+    }
+
+    // MARK: - A short nap
+
+    func testShortFirstNapShortensTheNextWindowAndLengthensTheNextNap() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule,
+                                     facts: .init(naps: [.init(start: 540, end: 565)]), now: 565)
+
+        XCTAssertEqual(plan.naps[0].state, .done(.short))
+        let next = try XCTUnwrap(plan.windows.first { $0.start == 565 }, "the plan goes on from the real end")
+        XCTAssertEqual(next.minutes, 98, "70 % of the planned 140, under the shortest 105")
+        XCTAssertEqual(plan.naps[1].start, 663)
+        XCTAssertEqual(plan.naps[1].plannedMinutes, 130, "93 planned + 37 missed, under the longest nap")
+        XCTAssertLessThanOrEqual(plan.bedtimeMinutes, 1215)
+        XCTAssertTrue(plan.changes.contains(.shortNap))
+        XCTAssertEqual(layoutProblems(plan), [])
+    }
+
+    func testNapDoneAsPlannedMovesNothingAfterIt() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule,
+                                     facts: .init(naps: [.init(start: 540, end: 596)]), now: 596)
+
+        XCTAssertEqual(plan.naps[0].state, .done(.fulfilled))
+        XCTAssertEqual(plan.naps.dropFirst().map(\.plannedMinutes), [93, 40])
+        XCTAssertEqual(plan.windows[1].start, 596)
+        XCTAssertEqual(plan.bedtimeMinutes, 1215)
+        XCTAssertEqual(plan.changes, [])
+    }
+
+    func testNapUnderPlanGivesItsMissingSleepToTheRestOnly() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule,
+                                     facts: .init(naps: [.init(start: 540, end: 590)]), now: 590)
+
+        XCTAssertEqual(plan.naps[0].state, .done(.underPlan))
+        XCTAssertEqual(plan.naps.dropFirst().compactMap(\.plannedMinutes).reduce(0, +), 93 + 40 + 12)
+        XCTAssertEqual(plan.bedtimeMinutes, 1215)
+        XCTAssertEqual(plan.changes, [])
+    }
+
+    // MARK: - A long nap
+
+    func testLongNapShrinksTheLaterNapsAndKeepsBedtime() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule,
+                                     facts: .init(naps: [.init(start: 540, end: 647)]), now: 647)
+
+        XCTAssertEqual(plan.naps[0].state, .done(.long))
+        XCTAssertEqual(plan.naps.dropFirst().compactMap(\.plannedMinutes).reduce(0, +), 195 - 107)
+        XCTAssertEqual(plan.bedtimeMinutes, 1215)
+        XCTAssertTrue(plan.changes.contains(.longNap))
+        XCTAssertTrue(plan.windows.dropFirst().allSatisfy { (row.shortestWindow...row.windowCap).contains($0.minutes) })
+        XCTAssertEqual(layoutProblems(plan), [])
+    }
+
+    func testRunningNapHoldsItsPlanThenReportsHowFarItIsPast() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+
+        let early = SleepDayPlan.make(row: row, schedule: schedule,
+                                      facts: .init(naps: [.init(start: 540, end: nil)]), now: 580)
+        XCTAssertEqual(early.naps[0].state, .running)
+        XCTAssertEqual(early.naps[0].end, 602)
+        XCTAssertNil(early.overByMinutes)
+        XCTAssertFalse(early.seemsNotLogged)
+
+        let late = SleepDayPlan.make(row: row, schedule: schedule,
+                                     facts: .init(naps: [.init(start: 540, end: nil)]), now: 622)
+        XCTAssertEqual(late.naps[0].state, .running)
+        XCTAssertEqual(late.overByMinutes, 20)
+        XCTAssertEqual(late.windows[1].start, 622, "the rest is laid out from now")
+        XCTAssertEqual(late.bedtimeMinutes, 1215)
+        XCTAssertEqual(layoutProblems(late), [])
+    }
+
+    // MARK: - A missed nap
+
+    func testMissedNapIsOverdueUntilPutDownReplansFromThatMoment() throws {
+        // 9 months, 07:00–20:30: windows 185/205/225, naps 10:05 (117) and 15:27 (78).
+        let row = try row(9), schedule = schedule(420, 1230)
+        let logged = SleepDayFacts.Nap(start: 605, end: 722)
+
+        let missed = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: [logged]), now: 960)
+        XCTAssertEqual(missed.naps[1].state, .overdue)
+        XCTAssertEqual(missed.overdueMinutes, 33)
+        XCTAssertEqual(missed.bedtimeMinutes, 1230)
+        XCTAssertEqual(missed.lastRealSleepEndMinutes, 722)
+
+        let putDown = SleepDayPlan.make(row: row, schedule: schedule,
+                                        facts: .init(naps: [logged], putDownMinutes: 960), now: 960)
+        XCTAssertNil(putDown.overdueMinutes)
+        XCTAssertEqual(putDown.naps[1].start, 960)
+        XCTAssertEqual(putDown.naps[1].state, .planned, "Put down now starts no sleep")
+        XCTAssertEqual(putDown.windows[1].start, 722)
+        XCTAssertEqual(putDown.windows[1].minutes, 238)
+        XCTAssertEqual(putDown.lastRealSleepEndMinutes, 722)
+        XCTAssertLessThanOrEqual(putDown.bedtimeMinutes, 1230)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(putDown.windows.last).minutes, row.shortestWindow)
+        XCTAssertEqual(layoutProblems(putDown), [])
+    }
+
+    func testSeemsNotLoggedAfterTheLongerOfThreeHoursAndTheCapFactor() throws {
+        for month in 0...36 {
+            let row = try row(month)
+            let schedule = schedule(row.defaultWake, row.defaultBedtime)
+            let after = max(180, Int((2.5 * Double(row.windowCap)).rounded()))
+            let facts = SleepDayFacts(naps: [.init(start: row.defaultWake + 60, end: row.defaultWake + 90)])
+            let end = row.defaultWake + 90
+            XCTAssertFalse(SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: end + after - 1).seemsNotLogged,
+                           "month \(month)")
+            XCTAssertTrue(SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: end + after).seemsNotLogged,
+                          "month \(month)")
+        }
+    }
+
+    // MARK: - An early or late morning
+
+    func testEarlyWakeStartsThePlanThereAndKeepsTheScheduleBedtime() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(wakeMinutes: 345), now: 345)
+
+        XCTAssertEqual(plan.wakeMinutes, 345)
+        XCTAssertEqual(plan.windows.first?.start, 345)
+        XCTAssertEqual(plan.bedtimeMinutes, 1215)
+        XCTAssertTrue(plan.windows.allSatisfy { (row.shortestWindow...row.windowCap).contains($0.minutes) })
+        XCTAssertEqual(layoutProblems(plan), [])
+    }
+
+    func testLateWakeDropsTheBridgeAndKeepsTheShortestLastWindow() throws {
+        let row = try row(6)
+        let fourNaps = schedule(420, 1215, naps: 4)
+        XCTAssertEqual(SleepBasePlan.make(row: row, schedule: fourNaps).napCount, 4)
+
+        let plan = SleepDayPlan.make(row: row, schedule: fourNaps, facts: .init(wakeMinutes: 570), now: 570)
+        XCTAssertEqual(plan.naps.count, 3, "the 09:30 morning has no room for the bridge")
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(plan.windows.last).minutes, row.shortestWindow)
+        XCTAssertEqual(plan.bedtimeMinutes, 1215)
+        XCTAssertEqual(layoutProblems(plan), [])
+
+        let auto = SleepDayPlan.make(row: row, schedule: schedule(420, 1215), facts: .init(wakeMinutes: 510), now: 510)
+        XCTAssertEqual(auto.windows.first?.start, 510)
+        XCTAssertGreaterThanOrEqual(try XCTUnwrap(auto.windows.last).minutes, row.shortestWindow)
+        XCTAssertEqual(auto.bedtimeMinutes, 1215)
+    }
+
+    // MARK: - The source file's high bugs
+
+    /// A missed nap changes the plan: the bridge not started by 18:00 is late
+    /// by +N, and "Put down now" moves it.
+    func testMissedBridgeNapChangesThePlan() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let logged: [SleepDayFacts.Nap] = [.init(start: 540, end: 602), .init(start: 742, end: 835)]
+
+        let missed = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: logged), now: 1080)
+        XCTAssertEqual(missed.naps[2].state, .overdue)
+        XCTAssertEqual(missed.overdueMinutes, 85)
+        XCTAssertEqual(missed.lastRealSleepEndMinutes, 835, "the last real sleep, never a planned one")
+
+        let putDown = SleepDayPlan.make(row: row, schedule: schedule,
+                                        facts: .init(naps: logged, putDownMinutes: 1060), now: 1060)
+        XCTAssertEqual(putDown.naps[2].start, 1060)
+        XCTAssertEqual(putDown.naps[2].state, .planned)
+        XCTAssertNil(putDown.overdueMinutes)
+        XCTAssertEqual(putDown.lastRealSleepEndMinutes, 835)
+        XCTAssertLessThanOrEqual(putDown.bedtimeMinutes, 1215)
+        XCTAssertEqual(layoutProblems(putDown), [])
+    }
+
+    /// Short naps never move bedtime later than the schedule's: two short naps
+    /// (24 and 25 min) on every month and every schedule that fits.
+    func testShortNapsNeverMoveBedtimeLaterThanTheSchedule() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule,
+                                     facts: .init(naps: [.init(start: 540, end: 564), .init(start: 669, end: 694)]),
+                                     now: 694)
+        XCTAssertEqual(plan.naps.prefix(2).map(\.state), [.done(.short), .done(.short)])
+        XCTAssertEqual(plan.windows.first { $0.start == 694 }?.minutes, 105)
+        XCTAssertLessThanOrEqual(plan.bedtimeMinutes, 1215)
+        XCTAssertTrue(plan.changes.contains(.bedtimeEarlier))
+
+        var failures: [String] = []
+        forEveryFittingDay { row, schedule, base in
+            guard base.napCount >= 2 else { return }
+            let first = base.naps[0].start
+            let second = first + 24 + row.shortestWindow
+            let facts = SleepDayFacts(naps: [.init(start: first, end: first + 24), .init(start: second, end: second + 25)])
+            let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: second + 25)
+            let at = "m\(row.month) \(schedule.wakeMinutes)–\(schedule.bedtimeMinutes)"
+            if plan.bedtimeMinutes > schedule.bedtimeMinutes { failures.append("\(at): bedtime \(plan.bedtimeMinutes)") }
+            guard let next = plan.windows.first(where: { $0.start == second + 25 }) else {
+                failures.append("\(at): no window from the real end"); return
+            }
+            if plan.naps.count > 2, plan.naps[1].state == .done(.short), next.minutes > row.shortestWindow {
+                failures.append("\(at): window after a short nap \(next.minutes)")
+            }
+        }
+        XCTAssertEqual(failures, [])
+    }
+
+    /// No window is above the cap after a short main nap.
+    func testShortMainNapLeavesNoWindowAboveTheCap() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule,
+                                     facts: .init(naps: [.init(start: 540, end: 602), .init(start: 742, end: 772)]),
+                                     now: 772)
+
+        XCTAssertEqual(plan.naps[1].state, .done(.short))
+        let future = plan.windows.filter { $0.start >= 772 }
+        XCTAssertEqual(future.first?.start, 772, "the plan goes on from the real end")
+        XCTAssertEqual(future.first?.minutes, 105)
+        XCTAssertTrue(future.allSatisfy { $0.minutes <= row.windowCap }, "\(future.map(\.minutes))")
+        XCTAssertEqual(plan.bedtimeMinutes, 1190)
+        XCTAssertEqual(plan.changes, [.shortNap, .bedtimeEarlier])
+        XCTAssertEqual(layoutProblems(plan), [])
+    }
+
+    // MARK: - Facts move only the future
+
+    func testFinishedSleepNeverMoves() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let days: [[SleepDayFacts.Nap]] = [
+            [.init(start: 540, end: 565)],
+            [.init(start: 540, end: 565), .init(start: 650, end: 760)],
+            [.init(start: 530, end: 640), .init(start: 800, end: 820), .init(start: 900, end: 960)],
+            [.init(start: 540, end: 602), .init(start: 742, end: 835), .init(start: 995, end: 1035), .init(start: 1100, end: 1120)],
+        ]
+        for naps in days {
+            for count in 1...naps.count {
+                let facts = Array(naps.prefix(count))
+                let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: facts), now: facts.last!.end!)
+                XCTAssertEqual(plan.naps.prefix(count).map { [$0.start, $0.end] }, facts.map { [$0.start, $0.end!] }, "\(facts)")
+                var awake = 420
+                for (i, nap) in facts.enumerated() {
+                    XCTAssertEqual(plan.windows[i], SleepBasePlan.Slot(start: awake, end: nap.start), "\(facts) window \(i)")
+                    awake = nap.end!
+                }
+                XCTAssertEqual(plan.lastRealSleepEndMinutes, facts.last!.end!)
+                XCTAssertEqual(layoutProblems(plan), [], "\(facts)")
+            }
+        }
+        let extra = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: days[3]), now: 1120)
+        XCTAssertEqual(extra.naps[3].state, .done(.unplanned))
+        XCTAssertNil(extra.naps[3].plannedMinutes)
+    }
+
+    // MARK: - The table decides
+
+    func testAnotherTableRowChangesThePlan() throws {
+        let real = try row(6), schedule = schedule(420, 1215)
+        let under = SleepDayFacts(naps: [.init(start: 540, end: 590)])
+        XCTAssertEqual(SleepDayPlan.make(row: real, schedule: schedule, facts: under, now: 590).naps[0].state, .done(.underPlan))
+        let longerShortNap = made(from: real, shortNap: 55)
+        XCTAssertEqual(SleepDayPlan.make(row: longerShortNap, schedule: schedule, facts: under, now: 590).naps[0].state,
+                       .done(.short))
+
+        let shortMain = SleepDayFacts(naps: [.init(start: 540, end: 602), .init(start: 742, end: 772)])
+        let lowerCap = made(from: real, cap: 190)
+        let plan = SleepDayPlan.make(row: lowerCap, schedule: schedule, facts: shortMain, now: 772)
+        XCTAssertEqual(plan.bedtimeMinutes, 1170, "the real cap of 210 gives 19:50")
+        XCTAssertTrue(plan.windows.filter { $0.start >= 772 }.allSatisfy { $0.minutes <= 190 })
+    }
+
+    // MARK: - Over the real table
+
+    /// Every month 0–36, every schedule that fits with bedtime from 18:00, each
+    /// nap in turn short or long after the earlier ones as planned.
+    func testReplanOverTheRealTable() throws {
+        var failures: [String] = []
+        var aboveCap = 0
+        forEveryFittingDay { row, schedule, base in
+            let bedtime = schedule.bedtimeMinutes
+            for i in base.naps.indices {
+                let before = base.naps.prefix(i).map { SleepDayFacts.Nap(start: $0.start, end: $0.end) }
+                for actual in [row.shortNap - 1, row.shortNap / 2, base.naps[i].minutes + 45] {
+                    let start = base.naps[i].start, end = start + actual
+                    let plan = SleepDayPlan.make(row: row, schedule: schedule,
+                                                 facts: .init(naps: before + [.init(start: start, end: end)]), now: end)
+                    let longLast = actual > base.naps[i].minutes && i == base.naps.count - 1
+                    let at = "m\(row.month) \(schedule.wakeMinutes)–\(bedtime) nap \(i) of \(base.napCount), \(actual) min"
+                    if plan.bedtimeMinutes > bedtime { failures.append("\(at): bedtime later \(plan.bedtimeMinutes)") }
+                    failures += layoutProblems(plan).map { "\(at): \($0)" }
+                    if !longLast, let last = plan.windows.last, last.minutes < row.shortestWindow {
+                        failures.append("\(at): last window \(last.minutes) under the shortest")
+                    }
+                    let future = plan.windows.filter { $0.start >= end }
+                    if future.contains(where: { $0.minutes > row.windowCap }) {
+                        // Allowed only where neither fix fits: bedtime at its
+                        // earliest and no room for a bridge nap.
+                        let limit = max(bedtime - 60, 17 * 60)
+                        let bridge = 2 * row.shortestWindow + row.shortNap
+                        if plan.bedtimeMinutes == limit, bedtime - end < bridge, future.count == 1 {
+                            aboveCap += 1
+                        } else {
+                            failures.append("\(at): window above the cap \(future.map(\.minutes)), bedtime \(plan.bedtimeMinutes)")
+                        }
+                    }
+                }
+            }
+            let all = base.naps.map { SleepDayFacts.Nap(start: $0.start, end: $0.end) }
+            let onPlan = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: all), now: bedtime)
+            if onPlan.windows != base.windows || onPlan.bedtimeMinutes != bedtime {
+                failures.append("m\(row.month) \(schedule.wakeMinutes)–\(bedtime): a day on plan differs from the base")
+            }
+        }
+        XCTAssertEqual(failures.prefix(20), [])
+        XCTAssertEqual(failures.count, 0)
+        XCTAssertGreaterThan(aboveCap, 0, "the one-nap days where neither fix fits are reached")
+    }
+
+    // MARK: - Helpers
+
+    private func row(_ month: Int) throws -> SleepUsualRow {
+        try XCTUnwrap(SleepUsualTable.row(month: month))
+    }
+
+    private func schedule(_ wake: Int, _ bedtime: Int, naps: Int? = nil) -> SleepSchedule {
+        SleepSchedule(wakeMinutes: wake, bedtimeMinutes: bedtime, napCount: naps,
+                      hintsOn: true, wakeIsSet: true, bedtimeIsSet: true)
+    }
+
+    /// Every month 0–36 and every schedule on the half hour with bedtime from
+    /// 18:00 that sits inside the schedule limits and fits the age, with naps.
+    private func forEveryFittingDay(_ body: (SleepUsualRow, SleepSchedule, SleepBasePlan) -> Void) {
+        for month in 0...36 {
+            guard let row = SleepUsualTable.row(month: month) else { continue }
+            for wake in stride(from: 300, through: 570, by: 30) {
+                for bedtime in stride(from: max(wake + 30, 1080), through: SleepScheduleLimits.latestBedtime, by: 30)
+                where SleepScheduleLimits.contains(wakeMinutes: wake, bedtimeMinutes: bedtime)
+                    && SleepScheduleFit.check(row: row, wakeMinutes: wake, bedtimeMinutes: bedtime) == nil {
+                    let schedule = schedule(wake, bedtime)
+                    let base = SleepBasePlan.make(row: row, schedule: schedule)
+                    if !base.isNightOnly { body(row, schedule, base) }
+                }
+            }
+        }
+    }
+
+    /// The day runs wake → window → nap → … → window → bedtime with no gap.
+    private func layoutProblems(_ plan: SleepDayPlan) -> [String] {
+        var problems: [String] = []
+        if plan.windows.count != plan.naps.count + 1 { problems.append("\(plan.windows.count) windows for \(plan.naps.count) naps") }
+        var clock = plan.wakeMinutes
+        for (i, window) in plan.windows.enumerated() {
+            if window.start != clock || window.minutes < 0 { problems.append("window \(i) at \(window)") }
+            clock = window.end
+            if i < plan.naps.count {
+                if plan.naps[i].start != clock || plan.naps[i].minutes <= 0 { problems.append("nap \(i) at \(plan.naps[i])") }
+                clock = plan.naps[i].end
+            }
+        }
+        if clock != plan.bedtimeMinutes { problems.append("ends at \(clock), not at bedtime \(plan.bedtimeMinutes)") }
+        return problems
+    }
+
+    private func made(from row: SleepUsualRow, shortNap: Int? = nil, cap: Int? = nil) -> SleepUsualRow {
+        SleepUsualRow(month: row.month, shortestWindow: row.shortestWindow, usualWindow: row.usualWindow,
+                      longestUsualWindow: row.longestUsualWindow, windowCap: cap ?? row.windowCap,
+                      daySleep: row.daySleep, usualDay: row.usualDay, night: row.night, usualNight: row.usualNight,
+                      defaultWake: row.defaultWake, defaultBedtime: row.defaultBedtime,
+                      longestNap: row.longestNap, shortNap: shortNap ?? row.shortNap, lateStart: row.lateStart,
+                      saneNap: row.saneNap, saneNight: row.saneNight,
+                      dayReminder: row.dayReminder, nightReminder: row.nightReminder,
+                      naps: row.naps, usualNaps: row.usualNaps, totalHours: row.totalHours,
+                      weakEvidence: row.weakEvidence, interpolated: row.interpolated)
+    }
+}

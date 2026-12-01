@@ -119,6 +119,10 @@ final class SleepPlanTests: XCTestCase {
                             if (fix > bedtime) != (misfit.direction == .dayTooShort) {
                                 failures.append("\(at): the fix moves the wrong way")
                             }
+                        } else {
+                            // The table's own rows always leave a fixing bedtime inside
+                            // the limits; the no-fix answer is pinned with a made-up row.
+                            failures.append("\(at): no fixing bedtime")
                         }
                         continue
                     }
