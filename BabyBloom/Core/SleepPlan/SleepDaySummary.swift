@@ -20,6 +20,10 @@ struct SleepDaySummary: Equatable, Sendable {
     /// The plan could not follow that day at the night's start: a gap may
     /// hold a sleep nobody logged.
     let abandoned: Bool
+    /// That day was the first one logged: its total covers only part of it.
+    let firstDay: Bool
+    /// That day's plan had no naps to read a day's sleep against.
+    let nightOnly: Bool
 
     var daySleepMinutes: Int { naps.reduce(0) { $0 + ($1.end ?? nightStartMinutes) - $1.start } }
 
@@ -77,6 +81,7 @@ struct SleepDaySummary: Equatable, Sendable {
             naps += late.filter { $0.start >= 1440 && $0.start < nightStart }
         }
         return SleepDaySummary(day: day, wakeMinutes: ended.facts.wakeMinutes, naps: naps,
-                               nightStartMinutes: nightStart, abandoned: plan.abandoned)
+                               nightStartMinutes: nightStart, abandoned: plan.abandoned,
+                               firstDay: ended.facts.history == .firstDay, nightOnly: plan.base.isNightOnly)
     }
 }

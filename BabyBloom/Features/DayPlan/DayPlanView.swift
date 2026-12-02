@@ -7,8 +7,11 @@ struct DayPlanView: View {
     @State private var screen = HomeSleepScreen()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focusedHeader: Header?
+    /// The schedule screen's switch, read again each time the screen shows.
+    @State private var balanceOn = SleepPlanDeviceSettings().balanceOn
+    @State private var showsHow = false
 
-    private enum Header: Hashable { case top, summary, next, done }
+    private enum Header: Hashable { case top, summary, next, done, balance }
 
     private var home: HomeSleepModel { .shared }
 
@@ -20,6 +23,7 @@ struct DayPlanView: View {
         let summary: Bool
         let next: Int
         let done: Int
+        let balance: Bool
     }
 
     var body: some View {
@@ -29,6 +33,7 @@ struct DayPlanView: View {
             VStack(alignment: .leading, spacing: BBTheme.Spacing.lg) {
                 BBScreenHeading(title: "dayplan.title".l, topPadding: 0)
                 if let content { sections(content) }
+                how
             }
             .padding(.horizontal, BBTheme.Spacing.md)
             .padding(.top, BBTheme.Spacing.md)
@@ -36,14 +41,18 @@ struct DayPlanView: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25),
                        value: content.map {
                            Shape(state: reading?.now.card.state, notes: $0.notes.map(\.id), summary: $0.summary != nil,
-                                 next: $0.next.count, done: $0.done.count)
+                                 next: $0.next.count, done: $0.done.count, balance: balanceOn && $0.balance != nil)
                        })
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .accessibilityIdentifier("dayplan.screen")
         .bbScreenTitle("dayplan.title".l)
         .sleepPlanRefresh()
-        .onAppear { home.refresh() }
+        .onAppear {
+            balanceOn = SleepPlanDeviceSettings().balanceOn
+            home.refresh()
+        }
+        .sheet(isPresented: $showsHow) { DayPlanHowSheet() }
         .homeSleepPresentations(screen)
         .task(id: screen.focus) { await moveFocus() }
     }
@@ -92,6 +101,32 @@ struct DayPlanView: View {
         if !content.done.isEmpty {
             section("dayplan.done".l, .done, id: "dayplan.done") { rows(content.done, prefix: "dayplan.done") }
         }
+        if balanceOn, let balance = content.balance {
+            section("dayplan.balance_title".l, .balance, id: "dayplan.balance") {
+                VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
+                    ForEach(balance.rows, id: \.label) { value($0) }
+                    if let sentence = balance.sentence { text(SpokenText(sentence)) }
+                }
+            }
+        }
+    }
+
+    /// "How the Plan Works": the last part, a whole-row button with no
+    /// chevron, since it opens a sheet. The sheet takes the focus.
+    private var how: some View {
+        Button { showsHow = true } label: {
+            Text("dayplan.how.title".l)
+                .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
+                .foregroundStyle(BBTheme.Colors.primary)
+                .multilineTextAlignment(.leading)
+                .wordFitTypesetting()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(BBScaleButtonStyle())
+        .accessibilityIdentifier("dayplan.how")
+        .bbCard()
     }
 
     // MARK: Parts
@@ -205,7 +240,8 @@ struct DayPlanView: View {
             focusedHeader = content.top != nil ? .top
                 : content.summary != nil ? .summary
                 : !content.next.isEmpty ? .next
-                : !content.done.isEmpty ? .done : nil
+                : !content.done.isEmpty ? .done
+                : balanceOn && content.balance != nil ? .balance : nil
         }
         if screen.focus == target { screen.focus = nil }
     }

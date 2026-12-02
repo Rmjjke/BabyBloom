@@ -37,6 +37,10 @@ final class SleepPlanListTests: XCTestCase {
         let now: SleepNow
         let summary: SleepDaySummary?
         let schedule: SleepSchedule
+        let row: SleepUsualRow?
+        /// Today's naps as the sleep day files them, overlaps counted once, in
+        /// whole minutes.
+        let sleepDayMinutes: Int
         var list: SleepPlanList { SleepPlanList(now, summary: summary) }
         var card: SleepCardContent { SleepCardContent(now, schedule: schedule) }
         var content: DayPlanContent { DayPlanContent(list, card: card) }
@@ -44,13 +48,13 @@ final class SleepPlanListTests: XCTestCase {
 
     /// Every minute from `from` to `to` (past 1440 is the next day), read as
     /// the app reads it, the card's memory carried from one to the next.
-    private func walk(_ fixture: SeedScenario.DayFixture, from: Int = 0, to: Int = 1439,
+    private func walk(_ fixture: SeedScenario.DayFixture, from: Int = 0, to: Int = 1439, napCount: Int? = nil,
                       _ body: (Moment) -> Void) {
         // The day before a new age is still the month before.
         let month = fixture.extraDays < 0 ? fixture.ageMonths - 1 : fixture.ageMonths
         let schedule = SleepSchedule.resolve(wakeMinutes: fixture.storedTimes?.wake,
                                              bedtimeMinutes: fixture.storedTimes?.bedtime,
-                                             napCountManual: nil, hintsOn: nil, correctedAgeMonths: month)
+                                             napCountManual: napCount, hintsOn: nil, correctedAgeMonths: month)
         let row = SleepUsualTable.row(month: month)
         let rule = SleepJoinRule(schedule: schedule, correctedAgeMonths: month)
         let naps = SleepBasePlan.make(row: row, schedule: schedule).napCount
@@ -69,8 +73,24 @@ final class SleepPlanListTests: XCTestCase {
             memory = now.memory
             let summary = SleepDaySummary.read(pieces: all, earliest: earliest, row: row, schedule: schedule,
                                                rule: rule, expectedNaps: naps, now: at, calendar: calendar)
-            body(Moment(minute: minute, now: now, summary: summary, schedule: schedule))
+            let day = calendar.startOfDay(for: at)
+            let sleepDay = SleepDays.make(SleepToday.hold(all, at: at), from: day, through: day, rule: rule,
+                                          expectedNaps: naps, now: at, calendar: calendar)[0]
+            body(Moment(minute: minute, now: now, summary: summary, schedule: schedule, row: row,
+                        sleepDayMinutes: Int(asleep(sleepDay.naps, at: at) / 60)))
         }
+    }
+
+    /// Two timers left running together are one sleep, not two.
+    private func asleep(_ naps: [SleepPiece], at now: Date) -> TimeInterval {
+        var total: TimeInterval = 0
+        var reach = Date.distantPast
+        for nap in naps.sorted(by: { $0.start < $1.start }) {
+            let end = nap.resolvedEnd(now: now)
+            total += max(0, end.timeIntervalSince(max(nap.start, reach)))
+            reach = max(reach, end)
+        }
+        return total
     }
 
     private func fixture(_ scenario: SeedScenario, night: SeedScenario.DayPiece? = nil) -> SeedScenario.DayFixture {
@@ -80,6 +100,13 @@ final class SleepPlanListTests: XCTestCase {
     }
 
     private static let tonight = SeedScenario.DayPiece.night(0, 1170, 1440 + 420)
+
+    /// The steps the engine took over a walk, and the balance results shown.
+    private var traced = Set<SleepPlanStep>()
+    private var results = Set<SleepPlanList.Balance.Result>()
+    /// The carry-over step names two mechanisms; each must take effect.
+    private var carriedOver = false
+    private var nightTopUp = false
 
     private var approx: String { String(format: "dayplan.approx_fmt".l, "").trimmingCharacters(in: .whitespaces) }
 
@@ -105,6 +132,10 @@ final class SleepPlanListTests: XCTestCase {
                 check(moment, "\(scenario) at \(moment.minute)")
             }
         }
+        // Every step the sheet names for the engine is one the seeded days take.
+        XCTAssertEqual(traced, SleepPlanStep.engineSteps)
+        XCTAssertTrue(carriedOver, "yesterday's shortfall carried over")
+        XCTAssertTrue(nightTopUp, "a short night's day sleep added")
     }
 
     /// The evening and the night after it, past midnight to the next morning.
@@ -114,6 +145,7 @@ final class SleepPlanListTests: XCTestCase {
                 check(moment, "\(scenario) + night at \(moment.minute)")
             }
         }
+        XCTAssertFalse(results.isEmpty, "the sentence comes once the night has begun")
     }
 
     private func check(_ moment: Moment, _ label: String) {
@@ -174,6 +206,54 @@ final class SleepPlanListTests: XCTestCase {
         }
         XCTAssertEqual(ends, ends.sorted(), label)
         if moment.summary == nil { XCTAssertTrue(ends.allSatisfy { $0 <= now.today.nowMinutes }, label) }
+
+        traced.formUnion(SleepPlanStep.trace(row: moment.row, facts: now.today.facts, plan: now.plan))
+        carriedOver = carriedOver || now.plan.carryOverMinutes > 0
+        nightTopUp = nightTopUp || now.plan.addedDaySleepMinutes > 0
+        checkBalance(moment, label)
+    }
+
+    /// Ready from the plan: the ended day's total and its result once the
+    /// night has begun, today's total so far before; none where the total is
+    /// incomplete or there is nothing to read it against.
+    private func checkBalance(_ moment: Moment, _ label: String) {
+        let (list, card) = (moment.list, moment.now.card)
+        defer {
+            if let balance = list.balance {
+                XCTAssertEqual(balance.usual, moment.row?.daySleep, label)
+                XCTAssertEqual(balance.soft, card.weakEvidence, label)
+                XCTAssertEqual(moment.content.balance?.rows.count, 2, label)
+                XCTAssertEqual(moment.content.balance?.sentence != nil, balance.result != nil, label)
+            } else {
+                XCTAssertNil(moment.content.balance, label)
+            }
+        }
+        // Spec states 5 and 10-14, whatever the state reads while a sleep runs.
+        let hiddenIn: Set<SleepCard.State> = [.seemsNotLogged, .gettingAcquainted, .empty, .dayNotStarted,
+                                              .nightNotLogged, .nightOnly]
+        if hiddenIn.contains(card.state) || moment.row == nil {
+            return XCTAssertNil(list.balance, label)
+        }
+        if let summary = moment.summary {
+            guard !summary.abandoned, !summary.firstDay, !summary.nightOnly else {
+                return XCTAssertNil(list.balance, label)
+            }
+            guard let balance = list.balance, let result = balance.result else {
+                return XCTFail("no balance with its result once the night has begun: \(label)")
+            }
+            XCTAssertEqual(balance.daySleepMinutes, summary.daySleepMinutes, "the summary's own total: \(label)")
+            let expected: SleepPlanList.Balance.Result = balance.daySleepMinutes > balance.usual.upperBound ? .above
+                : balance.daySleepMinutes < balance.usual.lowerBound ? .below : .within
+            XCTAssertEqual(result, expected, label)
+            results.insert(result)
+        } else if moment.now.plan.abandoned || moment.now.plan.base.isNightOnly
+                    || moment.now.today.facts.history == .firstDay {
+            XCTAssertNil(list.balance, label)
+        } else {
+            guard let balance = list.balance else { return XCTFail("no balance: \(label)") }
+            XCTAssertNil(balance.result, "no sentence before the night: \(label)")
+            XCTAssertEqual(balance.daySleepMinutes, moment.sleepDayMinutes, "the sleep day's total: \(label)")
+        }
     }
 
     // MARK: Next and Done on a usual day
@@ -386,6 +466,71 @@ final class SleepPlanListTests: XCTestCase {
     }
 
     // MARK: The words
+
+    // MARK: Balance
+
+    func testTheBalanceReadsTheDayThatEndedOnceItsNightHasBegun() {
+        var seen = false
+        walk(fixture(.dayOnPlan, night: Self.tonight), from: 1170, to: 1170) { moment in
+            guard let balance = moment.list.balance, let summary = moment.summary else { return XCTFail("no balance") }
+            XCTAssertEqual(balance.daySleepMinutes, summary.daySleepMinutes)
+            XCTAssertNotNil(balance.result)
+            let content = moment.content.balance
+            XCTAssertEqual(content?.rows.map(\.label), ["dayplan.day_sleep".l, "dayplan.balance_usual".l])
+            XCTAssertEqual(content?.rows.last?.value.shown.contains(self.approx), false, "the table's range has no sign")
+            seen = true
+        }
+        walk(fixture(.dayOnPlan), from: 1169, to: 1169) { moment in
+            guard let balance = moment.list.balance else { return XCTFail("no balance before the night") }
+            XCTAssertNil(balance.result, "before the night the total still grows")
+            XCTAssertNil(moment.content.balance?.sentence)
+        }
+        XCTAssertTrue(seen)
+    }
+
+    func testUnderFourMonthsTheSentenceIsTheSofterOne() {
+        var seen = false
+        walk(fixture(.age3m, night: Self.tonight), from: 1200, to: 1200) { moment in
+            guard moment.now.card.weakEvidence, let balance = moment.content.balance else { return }
+            XCTAssertEqual(balance.sentence, "dayplan.balance_soft".l)
+            seen = true
+        }
+        XCTAssertTrue(seen, "the 3-month row is weak evidence")
+    }
+
+    func testANightOnlyOrAbandonedDayHasNoBalance() {
+        walk(fixture(.age37m), from: 600, to: 600) { moment in
+            XCTAssertEqual(moment.list.state, .nightOnly)
+            XCTAssertNil(moment.list.balance)
+        }
+        var abandoned = false
+        walk(fixture(.dayAbandoned)) { moment in
+            guard moment.now.plan.abandoned else { return }
+            XCTAssertNil(moment.list.balance, "at \(moment.minute)")
+            abandoned = true
+        }
+        XCTAssertTrue(abandoned)
+    }
+
+    /// A running sleep reads as "asleep", not as the day's own state: the
+    /// balance still stays away on a day with no naps and on the first day.
+    func testNoBalanceThroughANoNapsDayOrTheFirstDayAndTheirNights() {
+        let noNaps = SeedScenario.DayFixture(ageMonths: 20, pieces: SeedScenario.history(ageMonths: 20)
+                                             + SeedScenario.naps(on: 0, ageMonths: 20) + [.night(0, 1200, 1440 + 420)])
+        var napRan = false
+        walk(noNaps, from: 420, to: 1440 + 360, napCount: 0) { moment in
+            XCTAssertNil(moment.list.balance, "no naps at \(moment.minute)")
+            napRan = napRan || moment.now.card.state == .sleepRunning
+        }
+        XCTAssertTrue(napRan, "a sleep ran on the no-naps day")
+        let first = SeedScenario.DayFixture(ageMonths: 6, pieces: SeedScenario.naps(on: 0, ageMonths: 6) + [Self.tonight])
+        var endedFirst = false
+        walk(first, from: 420, to: 1440 + 360) { moment in
+            XCTAssertNil(moment.list.balance, "first day at \(moment.minute)")
+            endedFirst = endedFirst || moment.summary?.firstDay == true
+        }
+        XCTAssertTrue(endedFirst, "the first day's night has begun")
+    }
 
     func testTheSummaryRowsAndTheirNote() {
         walk(fixture(.dayOnPlan, night: Self.tonight), from: 1200, to: 1200) { moment in

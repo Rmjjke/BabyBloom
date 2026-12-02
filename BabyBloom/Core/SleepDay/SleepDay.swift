@@ -100,6 +100,8 @@ enum SleepDays {
     /// on the same date is an afternoon sleep typed by mistake: it reads as a
     /// nap, or it would open a night that swallows the evening's bedtime.
     static let afternoonNapEndHour = 17
+    /// Where that afternoon starts: the hour a night's date moves to the next day.
+    static var afternoonNapStartHour: Int { nightDateCutHour }
 
     /// The nights and the naps of `pieces`, in start order.
     static func split(_ pieces: [SleepPiece], rule: SleepJoinRule, now: Date = AppClock.now,

@@ -377,6 +377,28 @@ midnight or not. The screen refreshes with Home's triggers
 (`sleepPlanRefresh`) but announces nothing; after its action VoiceOver goes to
 the top section's header, or to the first header left.
 
+The day's balance comes ready from the same list: `SleepPlanList.Balance`
+holds the logged day sleep (the summary's total once the night has begun,
+today's naps so far before it), the age's usual range from the table
+(`SleepNow.usualDaySleep`) and, only once the night has begun, which of above,
+below or within holds; under 4 months the screen says the softer sentence
+instead. It is nil in the states where a sleep may be missing, the record is
+too short, or no naps are planned, and on an abandoned day; the card's state
+alone is not enough there, since a running sleep reads "asleep" on any day,
+so the plan's own flags decide it (the ended day's, kept in
+`SleepDaySummary`, once the night has begun). The screen shows
+it after Done only while the phone's day balance switch is on (off by
+default). "How the Plan Works", the last card, opens `DayPlanHowSheet`; its
+steps are `SleepPlanStep` (`Core/SleepPlan/`, beside the engine), and
+`SleepPlanStep.trace` reads which of them shaped one reading from the engine's
+inputs and outputs. A test walks every seeded day and requires each engine
+step the sheet names to take effect somewhere; for most steps the trace
+reads only whether its input exists, so the bite is in the conditional ones
+(the records, an earlier bedtime, both carry-over mechanisms). The step texts
+take the engine's own values (the afternoon hours of a night-typed nap, the
+earliest bedtime), and tests hold the numbers they name to the engine's
+constants.
+
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
 its history.
