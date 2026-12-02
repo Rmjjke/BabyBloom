@@ -61,8 +61,9 @@ struct SleepToday: Equatable, Sendable {
     /// that touch, and a running one can still be cancelled.
     let endedTodayCount: Int
 
-    /// The night today's plan reads may still take a new piece: its end and
-    /// the join rule, for `joinsNight(startMinutes:)`.
+    /// For `joinsNight(startMinutes:)`: the join rule, and the end of today's
+    /// night while a new piece can still join it. nil once another sleep has
+    /// begun after its last piece, which closes it.
     private let nightEndMinutes: Int?
     private let rule: SleepJoinRule
 
@@ -144,6 +145,9 @@ struct SleepToday: Equatable, Sendable {
 
         let newest = nights.max { $0.start < $1.start }
         let todayNight = current.nights.max { $0.start < $1.start }
+        let openNight = todayNight.flatMap { night in
+            held.last.map { last in night.pieces.contains { $0.id == last.id } } == true ? night : nil
+        }
         let isNightWaking = newest.map { !$0.isRunning && now < SleepDays.clockTime(edge, on: $0.date, calendar: calendar) }
             ?? false
         let nightEndedLast = todayNight.map { night in
@@ -161,12 +165,13 @@ struct SleepToday: Equatable, Sendable {
                           napCrossedIntoToday: !crossing.isEmpty,
                           startedSinceEdge: held.contains { $0.start >= edgeDate }, lastFinished: lastFinished,
                           endedTodayCount: held.filter { $0.end.map { $0 >= today } ?? false }.count,
-                          nightEndMinutes: todayNight.map { minutes($0.end) }, rule: rule)
+                          nightEndMinutes: openNight.map { minutes($0.end) }, rule: rule)
     }
 
-    /// Whether the join rule would add a night-typed sleep begun at `startMinutes` to
-    /// today's night: before the morning edge, or soon enough after the
-    /// night's last piece and by the latest join time.
+    /// Whether a sleep begun at `startMinutes` belongs to the night: before
+    /// the morning edge, or where the join rule would add it to today's
+    /// night. That is soon enough after the night's last piece, by the latest
+    /// join time, and with no other sleep in between.
     func joinsNight(startMinutes start: Int) -> Bool {
         if start < edgeMinutes { return true }
         guard let end = nightEndMinutes else { return false }

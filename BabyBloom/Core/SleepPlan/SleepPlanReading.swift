@@ -16,10 +16,13 @@ struct SleepPlanReading {
     /// The sleep with a timer: the newest without an end. `today` also counts
     /// as running one whose end is ahead of the clock, and it has no timer.
     let running: SleepPiece?
+    /// The stopped sleep "Continue Timer" would bring back.
+    let continuable: SleepPiece?
 
     /// nil before there is a baby.
+    /// - Parameter ignored: a sleep read as if it were not logged.
     init?(in context: ModelContext, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(), now: Date,
-          calendar: Calendar = .current) {
+          ignoring ignored: UUID? = nil, calendar: Calendar = .current) {
         var first = FetchDescriptor<Baby>(sortBy: [SortDescriptor(\.createdAt)])
         first.fetchLimit = 1
         guard let baby = (try? context.fetch(first))?.first else { return nil }
@@ -27,14 +30,15 @@ struct SleepPlanReading {
         let since = calendar.startOfDay(for: now).addingTimeInterval(-SleepDays.lookBack)
         let recent = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.startTime >= since || $0.endTime == nil })
         // Every sleep, as the screens count them: the app keeps one baby.
-        let entries = (try? context.fetch(recent)) ?? []
+        let entries = ((try? context.fetch(recent)) ?? []).filter { $0.id != ignored }
         // The oldest record tells a first day from a day with history.
         var oldest = FetchDescriptor<SleepEntry>(sortBy: [SortDescriptor(\.startTime)])
-        oldest.fetchLimit = 1
-        let earliest = (try? context.fetch(oldest))?.first.map(SleepPiece.init)
+        oldest.fetchLimit = ignored == nil ? 1 : 2
+        let earliest = (try? context.fetch(oldest))?.first { $0.id != ignored }.map(SleepPiece.init)
 
         self.baby = baby
         running = entries.filter(\.isActive).max { $0.startTime < $1.startTime }.map(SleepPiece.init)
+        continuable = SleepContinue.candidate(among: entries.map(SleepPiece.init), now: now)
         // One age for all three, `now`'s: today's would mix two ages when
         // `now` is before a month's birthday.
         month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,

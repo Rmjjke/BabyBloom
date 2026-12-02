@@ -52,6 +52,18 @@ struct SleepFormTimes: Equatable, Sendable {
         return (starts.first, .at(dates(end, now: now).first))
     }
 
+    /// One of the two, for a sheet that changes it alone; nil for a time the
+    /// clocks skip.
+    func picked(_ field: SleepRecordField, now: Date) -> Date? {
+        switch field {
+        case .start:
+            return resolved(isOpen: true, now: now).start
+        case .end:
+            guard case .at(let end) = resolved(isOpen: false, now: now).end else { return nil }
+            return end
+        }
+    }
+
     private func datesInOrder(now: Date) -> (start: Date, end: Date)? {
         Self.inOrder(dates(start, now: now), dates(end, now: now))
     }

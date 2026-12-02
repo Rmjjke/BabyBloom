@@ -224,24 +224,12 @@ struct SleepLogTimeSheet: View {
 
     private func savePicked() {
         guard let times else { return }
-        let picked: Date?
-        switch field {
-        case .start:
-            picked = times.resolved(isOpen: true, now: AppClock.now).start
-        case .end:
-            if case .at(let end) = times.resolved(isOpen: false, now: AppClock.now).end {
-                picked = end
-            } else {
-                picked = nil
-            }
-        }
-        save(SleepLogAttempt(action: sheet.action, time: picked))
+        save(SleepLogAttempt(action: sheet.action, time: times.picked(field, now: AppClock.now)))
     }
 
     private func save(_ attempt: SleepLogAttempt, lengthConfirmed: Bool = false) {
         let result = saver.save(attempt, lengthConfirmed: lengthConfirmed, in: modelContext)
-        reviewPrompt.sleepLogged(attempt, result)
-        model.logged(attempt, result, inSheet: true)
+        model.logged(attempt, result, inSheet: true, review: reviewPrompt, in: modelContext)
         switch result {
         case .saved, .gone: dismiss()
         case .refused, nil: break

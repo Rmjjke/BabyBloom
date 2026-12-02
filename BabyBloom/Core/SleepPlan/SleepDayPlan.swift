@@ -121,7 +121,7 @@ struct SleepDayFacts: Equatable, Sendable {
 /// finished nap is shown as logged and never moves; the windows and naps
 /// still to come are re-planned so that no window is above the age's cap
 /// (unless bedtime is already at its earliest and no bridge nap fits) and
-/// bedtime is never later than the schedule's.
+/// bedtime is never later than the schedule's, unless a nap ends after it.
 struct SleepDayPlan: Equatable, Sendable {
     /// How a finished nap went against its plan.
     enum Outcome: Equatable, Sendable {
@@ -151,7 +151,8 @@ struct SleepDayPlan: Equatable, Sendable {
         let start: Int
         /// For a running nap, its planned end or `now`, whichever is later.
         let end: Int
-        /// The length the plan had for it; `nil` for an unplanned nap.
+        /// The length the plan had for it, cut to the time left when it
+        /// began late; `nil` for an unplanned nap.
         let plannedMinutes: Int?
         let state: NapState
 
@@ -298,18 +299,26 @@ struct SleepDayPlan: Equatable, Sendable {
         var overBy: Int?
 
         for fact in naps {
-            let planned = day.naps.first
+            // Begun late, a nap is planned to leave the shortest window before
+            // the day's latest bedtime. The short nap (or its own plan, when
+            // shorter) comes before that window, so it may still end too late.
+            let planned = day.naps.first.map { length in
+                min(length, max(min(row.shortNap, length), latest - row.shortestWindow - fact.start))
+            }
             livedWindows.append(SleepBasePlan.Slot(start: day.anchor, end: max(day.anchor, fact.start)))
             guard let end = fact.end else {
                 // A running nap holds its planned length until it passes it;
-                // the rest of the day is laid out from its expected end.
+                // the rest of the day is laid out from its expected end, as
+                // it will be if the nap ends then.
                 let length = planned ?? row.shortNap
                 let expected = max(fact.start + length, now)
                 if let planned, now > fact.start + planned { overBy = now - fact.start - planned }
                 running = Nap(start: fact.start, end: expected, plannedMinutes: planned, state: .running)
                 slept += expected - fact.start
-                day.consumeNext(endingAt: expected)
-                day.replan(sleepLeft: target - slept)
+                let asPlanned = planned != nil && expected == fact.start + length
+                if !day.consumeNext(endingAt: expected, asPlanned: asPlanned) {
+                    day.replan(sleepLeft: target - slept)
+                }
                 break
             }
             let actual = end - fact.start
@@ -318,15 +327,7 @@ struct SleepDayPlan: Equatable, Sendable {
             // A nap done as planned keeps the rest of the day as it was.
             slept += outcome == .fulfilled ? planned ?? actual : actual
             lastEnd = end
-            let laterTimes = day.bedtime - end - day.naps.dropFirst().reduce(0, +) - day.windows.dropFirst(2).reduce(0, +)
-            day.consumeNext(endingAt: end)
-            // Done as planned: the next window takes the few minutes so every
-            // later nap and bedtime keep their times, while the window fits.
-            if outcome == .fulfilled, !day.windows.isEmpty,
-               (row.shortestWindow...row.windowCap).contains(laterTimes) {
-                day.windows[0] = laterTimes
-                continue
-            }
+            if day.consumeNext(endingAt: end, asPlanned: outcome == .fulfilled) { continue }
             switch outcome {
             case .short:
                 changes.insert(.shortNap)
@@ -342,8 +343,9 @@ struct SleepDayPlan: Equatable, Sendable {
         let putDown = running == nil ? facts.putDownMinutes : nil
         if putDown != nil, day.naps.isEmpty { return untapped() }
         // The first day has no rhythm of its own yet: the next sleep comes
-        // after the age's usual window.
-        if facts.history == .firstDay, running == nil, putDown == nil, !day.naps.isEmpty {
+        // after the age's usual window. Also from a running nap's expected
+        // end, so the next nap stays where it is when that nap ends then.
+        if facts.history == .firstDay, putDown == nil, !day.naps.isEmpty {
             day.fixedFirst = row.usualWindow
             day.replan(sleepLeft: target - slept)
         }
@@ -557,8 +559,12 @@ private struct Replan {
         self.bedtime = bedtime
     }
 
-    /// The next nap is over (or is expected to end) at `end`.
-    mutating func consumeNext(endingAt end: Int) {
+    /// The next nap is over (or is expected to end) at `end`. As planned: the
+    /// next window takes the few minutes so every later nap and bedtime keep
+    /// their times, while the window fits. `false` when the rest of the day
+    /// is still to be re-planned.
+    mutating func consumeNext(endingAt end: Int, asPlanned: Bool) -> Bool {
+        let keepingTimes = bedtime - end - naps.dropFirst().reduce(0, +) - windows.dropFirst(2).reduce(0, +)
         if !naps.isEmpty {
             naps.removeFirst()
             windows.removeFirst()
@@ -568,6 +574,10 @@ private struct Replan {
         fixedFirst = nil
         keepFirst = false
         shortBeforeBridge = nil
+        guard asPlanned, !windows.isEmpty,
+              (row.shortestWindow...row.windowCap).contains(keepingTimes) else { return false }
+        windows[0] = keepingTimes
+        return true
     }
 
     /// After a short nap the next window shrinks and the next nap takes the

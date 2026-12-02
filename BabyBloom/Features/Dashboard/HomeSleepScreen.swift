@@ -138,12 +138,8 @@ private struct HomeSleepUpdates: ViewModifier {
 
     private var home: HomeSleepModel { .shared }
 
-    // Each on the main queue: a save can be made on another one.
-    private static let saves = NotificationCenter.default
-        .publisher(for: ModelContext.didSave)
-        .map { _ in }
-        .receive(on: DispatchQueue.main)
-    /// A save from another process. The store can send several for one.
+    /// A save from another process. The store can send several for one, and
+    /// on any queue.
     private static let remoteSaves = NotificationCenter.default
         .publisher(for: .NSPersistentStoreRemoteChange)
         .map { _ in }
@@ -162,7 +158,7 @@ private struct HomeSleepUpdates: ViewModifier {
                 }
                 .accessibilityHidden(true)
             }
-            .onReceive(Self.saves) { home.refresh() }
+            .onReceive(ModelSaves.publisher) { home.refresh() }
             .onReceive(Self.remoteSaves) { refreshByItself() }
             .onReceive(Self.clockChanges) { refreshByItself() }
             // Not announced: VoiceOver reads the screen it comes back to.

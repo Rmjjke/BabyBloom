@@ -200,9 +200,20 @@ cap moves bedtime earlier, at most 60 minutes and never before 17:00, and
 then adds a bridge nap of the short-nap length (outside the day's sleep
 target) when the windows around it fit at the shortest.
 Where neither fits (a short nap on a one-nap day) bedtime stays at that
-limit and the last window stays over the cap. Bedtime is never later than
-the schedule's. A nap whose start has passed with nothing logged is
-overdue. "Put down now" starts no sleep: its moment becomes that nap's
+limit and the last window stays over the cap. A nap begun late is cut to
+fit: its planned length leaves the shortest window before the day's latest
+bedtime (the schedule's, less the carry-over), but is at least the short nap,
+or its own plan when that is shorter. The cut length is the plan's from its
+start on, so the card, the wake-up reminder and the questions at the stop all
+use it. A running nap still expected to end as planned keeps the later times
+as a finished one does; on the first day the usual window also counts from
+its expected end. Only the early-bedtime rules wait, since they read
+finished sleep, so bedtime can move earlier when the nap ends. Bedtime is
+never later than the schedule's, or than the day's latest one while a nap
+runs, with one exception: a nap that cannot end by the latest bedtime even at
+that least length, or has run past it, puts bedtime at its expected end, or
+at now once that has passed. A nap whose start has passed with nothing logged
+is overdue. "Put down now" starts no sleep: its moment becomes that nap's
 planned start, the rest of the day is planned from it, and the nap is overdue
 again from that minute (0 minutes late in it). `napStillFits` says whether a
 nap begun now still leaves the shortest window before the day's latest
@@ -262,7 +273,8 @@ set at the first plan, moved only when the message was shown.
 after it is not there yet, an end after it still runs, of two running the
 earlier was stopped — and builds the day's facts, the running sleep and
 whether it tops up a night, and `joinsNight` (a sleep before the morning
-edge, or one the night join would take). `SleepNow.read` makes the day's
+edge, or one the night join would take; a sleep begun after the night's last
+piece closes it). `SleepNow.read` makes the day's
 plan from them and returns the plan, the card, the notice and the card's
 memory. The card's state (`SleepCard`) is the first that holds of topping up a
 night, a sleep running, no record, a night waking, early morning, the night not
@@ -292,10 +304,10 @@ flicker; the side each is on, and the close of "add the sleeps you missed"
 (closed for the day, or by a sleep added after it became due, on screen or
 under another notice; counted by the records that ended today, which the
 plan may join), live in `SleepCardMemory`, which the reading takes and returns.
-`SleepQuestions` is what the entry asks: nap or night (only in the evening
-gap between the last planned nap and an hour before bedtime), "fell asleep
-earlier?" when a nap starts late, and on stopping a nap any of "confirm the
-wake", "woke early", "log as night". On the phone,
+`SleepQuestions` says whether a start is a nap, a night or has to be asked
+about (only between the planned end of the last nap slot and an hour before
+the schedule's bedtime, not the plan's moved one), and which questions a
+saved sleep raises (below). On the phone,
 `SleepPlanDeviceSettings.readNow` adds what the device keeps — the new-age
 reference, whether "check your schedule" is done, the day's dismissals, the
 `SleepCardMemory` kept per day in the App Group (a widget entry read for
@@ -321,25 +333,27 @@ state, the logging block, the state's own action) and under it at most one
 `BBNoticeCard`. Both draw ready texts: `SleepCardContent` and
 `SleepNoticeContent` turn the reading into words and compute nothing.
 `HomeSleepModel.shared` holds the reading (the day, the schedule, the age and
-the running sleep of one moment) and runs the buttons. A reading writes to
+the running sleep or the one "Continue Timer" can bring back, all of one
+moment) and runs the buttons. A reading writes to
 this phone's settings, so it is made on an event, never while a view is
 drawn, and never with the flag off. `homeSleepUpdates` makes one on every
 minute, local save, remote store change (debounced 0.5 s), significant time
 change, return to the foreground and appearance of Home. One-tap logging, a
-type change, "Put Down Now", "Change to Night Sleep" and the notice's close,
-menu and "Move Bedtime" also make theirs at once; what a sheet saves comes with
+type change, "Continue Timer", "Put Down Now", "Change to Night Sleep" and the
+notice's close, menu and "Move Bedtime" also make theirs at once; what a sheet saves comes with
 its save. "Put Down Now" reads before it stores too, and stores nothing when
 the button is no longer offered. Only the minute, a remote change and a time
 change may announce a new state, and only while Home is in front. What is
 open (`HomeSleepScreen`) belongs to the screen, not to the shared model: the
 add sheet, the alert of a refused "Change to Night Sleep" (its "Change the
 Time" opens that record with night chosen) and the push to the schedule. Its
-sheets and alert are on the stack's root and count in `anySheetOpen`. A
-notice is marked as shown when all of it, or as much as fills half of the
+sheets and alert are on the stack's root and count in `anySheetOpen`, and so
+does the question of a Live Activity stop (`isSleepStopQuestionUp`, its sheet
+is the tab view's). A notice is marked as shown when all of it, or as much as fills half of the
 scroll view, is in view (`SeenOnScreen`) and nothing covers Home. "Move
 Bedtime" saves the time its button names, through `SleepScheduleStore`.
-VoiceOver's focus goes to the card's title after "Put Down Now" and a saved
-"Change to Night Sleep", and to the next notice (the title where there is none)
+VoiceOver's focus goes to the card's title after "Put Down Now", "Continue
+Timer" and a saved "Change to Night Sleep", and to the next notice (the title where there is none)
 after a notice's close, a menu choice or "Move Bedtime". "Open Schedule" sets
 none: the new screen has it.
 
@@ -366,14 +380,20 @@ the wall clock laid on GMT, shown by pickers that count in GMT
 opened in. A wall time is no date where the clocks skip it and two where they
 repeat it; the form takes the pair that is in order and not ahead of now, or
 an end ahead of now, which the check refuses. The sleep timer's start, stop
-and changed start run the same check (below). Not checked: the Lock Screen's
-stop, which has nowhere to ask, and, with the flag off, the add form
-(`saveUnchecked`) and both ends of a timer (`startSleep(_:in:)`, `stop`).
+and changed start run the same check (below). So does a stopped sleep's type
+(`setType(_:ofStopped:)`), from the question past midnight and from Home's
+"Change to Night Sleep". Not checked: "Continue Timer" (`continueSleep`), the
+Lock Screen's stop, which has nowhere to ask, and, with the flag off, the add
+form (`saveUnchecked`) and both ends of a timer (`startSleep(_:in:)`, `stop`).
 Undo looks for an overlap only. A stop has one exception: it does not count
 another running sleep as an overlap, since 1.4.0 could leave two timers
-running, and every wake time would be refused. Undo can put back a record
-that already overlapped a running sleep. Nothing else can be saved over one
-with the day plan on, so the overlap itself comes only from that stop or
+running, and every wake time would be refused. The answers to the questions
+that stop raises have it too (`answersStop`), for the same reason. For all of
+them it covers only a sleep that already runs over the stored record: one
+started after the stop still counts. Home's button and every other edit of
+that record have no exception. Undo can put back a record that already
+overlapped a running sleep. Nothing else can be saved over one with the day
+plan on, so the overlap itself comes only from that stop and its answers, or
 from a record stored without the check.
 `SleepRecordDeleter` is the delete of the Sleep screen and Recent activity,
 and cancels the running sleep from the block on Home and the Sleep screen: it
@@ -397,8 +417,9 @@ are 1.4.0's.
 "More") open `SleepLogTimeSheet`. Each save is a `SleepLogAttempt`, the
 action and its time, run through `TimerActions.startSleep(at:)`,
 `stopSleep(id:at:)` or `setStart(_:ofRunning:)`: they check it as a form's
-save, but for a stop's one exception, and answer `.saved`, `.refused(problem)` or
-`.gone` (the sleep was stopped or deleted elsewhere; nothing is written).
+save, but for a stop's one exception (above), and answer `.saved`,
+`.refused(problem)` or `.gone` (the sleep was stopped or deleted elsewhere;
+nothing is written).
 `SleepLogSaver` keeps the refused attempt, so "Save" on the length alert saves
 the time of the tap; "Change the Time" goes where `sheetToFix` says, and for a
 stop refused over its start that is Change Start Time. After a save the
@@ -408,10 +429,11 @@ and a one-tap save's alert are on each screen's root
 asks in the deleter's. After a saved "Fell Asleep", VoiceOver's focus moves
 to the running sleep's title (`SleepLogModel.titleFocusDelay`); on Home,
 whose card has a title while the baby is awake (`hasAwakeTitle`), also after
-"Woke Up". The parent
+"Woke Up". A question the save raises comes first (below). The parent
 does not choose a type: `SleepPlanReading.startType(at:)` reads the plan as it
 stood at the start, and saves a nap where the plan cannot tell. The type of a
-running sleep changes on its card (`setType`). `SleepPlanReading` is the one
+running sleep changes on its card and in the nap-or-night question
+(`setType(_:ofRunning:)`). `SleepPlanReading` is the one
 read of the plan from the store, shared with `SleepReminderSync`; its row,
 schedule and night join are all of the age at the moment it reads. The
 reminders' plan for tomorrow takes its row and its schedule at the age at
@@ -419,6 +441,53 @@ noon tomorrow. The "N min ago" rows come from
 `SleepPlanDeviceSettings.earlierMinutes` (5 and 10 until set; an empty set
 leaves only the picker). `SleepEarlier.rows` drops those at or before a
 running sleep's start.
+
+**A question comes after the save.** With the day plan on, a saved start or
+stop can raise questions, whatever the hints switch says.
+`SleepPlanReading.questions(about:after:)` reads them from the store, and only
+for a sleep stored as a nap. The plan is the one at the sleep's own start. At
+a start that plan leaves the sleep out: "fell asleep earlier?" for a planned
+nap begun late (not where the parent picked the time), and nap or night. The
+bedtime shown for "nap" is the plan's with the nap in it. At a stop the plan
+holds the sleep, and its length is compared with its own planned one: check
+the wake time, or "is your baby awake?" after a short nap, and night or nap
+past midnight. A nap that touches or overlaps the one before has no planned
+length of its own, so only the age's limits count. "Change Start Time" and
+the add form raise none.
+`SleepQuestionSession` holds the questions of one sleep while
+`BBSleepQuestionSheet` is up. After each answer, and each save made anywhere,
+it reads them again and drops those that no longer apply; it never adds one,
+and closes when none is left. An answered question keeps its title; the line
+saying what is saved takes the place of its reason and controls. A time and a
+stopped sleep's type are saved through the checked paths. A refused one
+leaves the record and the question as they were, and the same minute or type
+writes nothing. After an answer it takes nothing more for
+`SleepLogSaver.holdSeconds`, since the next question moves up under the
+finger. In the app `SleepLogModel` shows the session on the screen's root, once
+the time sheet that raised it has closed. The record is counted at the save,
+while the review prompt and the move of VoiceOver's focus wait for the
+question to close. A stop from the Live Activity has nowhere to ask: the
+intent keeps it (`SleepStopToCheck`, in `SleepPlanDeviceSettings`, replaced by
+a newer one), and `sleepStopQuestion()` on `MainTabView` asks about it once,
+when the app is active and nothing is presented. It drops a stop more than
+2 hours old or ahead of the clock, and one whose record has since changed.
+
+**"Continue Timer" removes the end of the newest sleep.** It is in the
+questions about the wake time and a short nap, and in "More" while the baby is
+awake. `SleepContinue.candidate` allows it for the sleep that ended last, up
+to 2 hours ago, while none runs and none starts after it. Both places call
+`TimerActions.continueSleep(id:)`, which checks that again and clears
+`endTime`: the start, type and place stay, so the time since the stop counts
+as sleep. No length or overlap check is made. When the sleep can no longer be
+continued, the wake question loses the button and the short-nap question is
+not asked. The add form's "still asleep" saves a new record, so it has no end
+to remove. `SleepPlanDeviceSettings` keeps the id of the last continued sleep.
+Until another one is continued, none of its stops makes the calls of a counted
+one (`countsStop(of:)`), in the app or from the Live Activity's button. The
+totals would stay right anyway: the review prompt counts the stored records,
+and `first_entry` is sent once per kind. What this saves is a second review
+request for one sleep. An activity started for it is not counted in analytics
+either, even when it had none before.
 
 **The schedule is changed through one value.** Settings → "Sleep Schedule"
 (`SleepScheduleView`, with the day plan on; it takes no baby, so any stack can
@@ -1432,7 +1501,9 @@ the bar shows no title; the sheet's first content line, `BBSheetHeading`,
 shows it at the sheet's text size and carries the header trait, so VoiceOver
 reads it once. The dose sheet passes `.content`: its title is the
 medication's name, which the parent wrote and no length holds, so it heads
-the content at every size and wraps. The modifier and the heading go together
+the content at every size and wraps. The sleep question sheet passes it too:
+its titles are whole questions, and two can share the sheet, each with its
+own heading. The modifier and the heading go together
 with the same placement: the modifier alone leaves no title where the bar has
 none, the heading alone shows it twice. The diaper norm editor, with Close
 alone in its bar, does the same without the helper: above Large its bar shows
@@ -2200,12 +2271,13 @@ A running feeding or sleep timer is an entry with `endTime == nil`. It shows on
 the Lock Screen and in the Dynamic Island as a Live Activity with a Stop button
 (free, on by default, Settings › Notifications › "Timer on Lock Screen").
 
-**One mutation path.** Every timer start, stop, delete and change of side,
-type or start goes through `Services/TimerActions.swift`: Home (with the day
+**One mutation path.** Every timer start, stop, continuation, delete and change
+of side, type or start goes through `Services/TimerActions.swift`: Home (with the day
 plan on), the Feeding and Sleep screens, Recent activity, the Stop intent and
 the widget's Start feeding button (`StartFeedingIntent`, see Navigation).
 Each call saves, reloads the widget,
-fires the matching `NotificationManager` hook (a change has none) and then
+fires the matching `NotificationManager` hook (a change or a continued sleep
+has none) and then
 `TimerActions.afterChange`, which reconciles the Live Activity. A sleep
 record's save and Undo with the day plan on are here too (see the Domain
 model); they fire a hook only for a sleep saved as running, because the
@@ -2231,6 +2303,14 @@ rules:
 - a stopped entry ends with "Saved · N min" (the store's title), dismissed after 15 min;
   its content carries `relevanceScore` 0 against a running one's 100, so iOS
   keeps a running timer above a newer Saved card (design note § 2);
+- a sleep continued after its stop: its "Saved" card goes at once and a new
+  activity starts, not counted in analytics. Right after the stop ActivityKit
+  can still report the card as running. For a timer that runs, the planner
+  reads it as ended when it shows "Saved" or the sync remembers sending that
+  end (`LiveActivityPlanner.withSentEnds`). The card of a sleep that does not
+  run stays as reported, so its end can be sent again. A "Saved" card
+  whose timer runs again also goes when no new activity can start (8 h or
+  more); one swiped away before the stop comes back with the timer;
 - a deleted entry, the switch off, iOS off or an iPad end it at once;
 - no start for a timer aged ≥ 8 h; an activity iOS ended at ~8 h (still on the
   Lock Screen) gets the same final content once its timer stops;
@@ -2289,7 +2369,10 @@ after an entry is saved. `ReviewPromptPolicy` (`Core/Review/`, pure) decides;
 requested version and date in `UserDefaults`, and holds a per-process
 "a save is waiting" flag; `ReviewPromptTrigger` is the SwiftUI side. Save
 paths call `@Environment(\.reviewPrompt).entrySaved(<kind>)` and nothing more
-— the same call reports a kind's `first_entry` (see Analytics).
+— the same call reports a kind's `first_entry` (see Analytics). Only a stop in
+the sleep timer's block makes its two halves itself: `logged` at the save, and
+`askAfterSave()` once, at the save too or, when the stop raised a question, as
+that question closes.
 `MainTabView` installs the live trigger (`.reviewPromptHost()`), which on a
 tab asks the policy at once; every sheet that can save an entry is presented
 with `.entrySheet` instead of `.sheet`, which hands its content a DEFERRED
@@ -2308,7 +2391,9 @@ rating prompt. A Premium card shown on Home calls `suppressForSession()`:
 the waiting save is dropped and none is asked for until the process ends; the
 other way round, a rating asked (`askedThisSession`) keeps Home's card away
 until the process ends (DECISIONS 2026-11-20). Timer STOPS ask, because that is when the entry becomes a
-finished record; timer starts do not, because nothing is finished yet. Nothing
+finished record; timer starts do not, because nothing is finished yet. The
+later stops of a sleep brought back by "Continue Timer" do not ask either: it
+became a record at its first stop. Nothing
 is asked in quiet hours, 22:00–07:00 on the device's local clock, whatever the
 trigger; the refusal records nothing, so the next daytime save that meets the
 rules asks. The thresholds — quiet hours included, all timing and counts — are
@@ -2595,13 +2680,13 @@ re-read `Configuration`, `TrackingOptions`, `ContextPlugin`, `Sessions`,
 | `purchase_result` | `plan`, `result`: `success` \| `cancelled` \| `failed` \| `pending` \| `already_subscribed` | `SubscriptionManager.purchase`, each branch once, BEFORE `refreshEntitlements()` publishes, so it precedes anything the new entitlement triggers. `already_subscribed` is StoreKit's `.userCancelled` for an Apple ID that owns a plan. An Ask to Buy approved later arrives only via `Transaction.updates`: the listener reports `success` once for a plan the facade saw go `.pending` (`analytics.pendingPurchasePlans`, plan → when), and only for the parent's own purchase (`ownershipType == .purchased`, not family-shared), dated at or after that moment, with `tx.reason == .purchase`; the next purchase attempt and any restore clear the marker |
 | `restore_result` | `result`: `found` \| `not_found` \| `failed` \| `cancelled` | `SubscriptionManager.restorePurchases` |
 | `paywall_closed_x` | `seconds_visible` | the X of either paywall (not a swipe-down), once per paywall shown |
-| `first_entry` | `kind`: `feeding` \| `sleep` \| `diaper` \| `growth` \| `event` | `ReviewPromptTrigger.entrySaved(_:)` → `Analytics.noteEntrySaved`, once per kind per install (`analytics.firstEntryKinds`); an install already past onboarding when analytics arrives is seeded with every kind, so it reports no firsts |
+| `first_entry` | `kind`: `feeding` \| `sleep` \| `diaper` \| `growth` \| `event` | `ReviewPromptTrigger.logged` (called by `entrySaved(_:)` and the sleep timer's block) and `StopTimerIntent` → `Analytics.noteEntrySaved`, once per kind per install (`analytics.firstEntryKinds`); an install already past onboarding when analytics arrives is seeded with every kind, so it reports no firsts |
 | `daily_activity` | `feeding`, `sleep`, `diaper`, `growth`, `event`: Bool (logged at all); `total`: `0` \| `1-5` \| `6-15` \| `16+` | `Analytics.appBecameActive` (and `start`) at the first foregrounding of a new local day, for the PREVIOUS day only, once (`analytics.dailyActivityDay`). `DailyActivityCounter` counts that day with one `fetchCount` per kind; the facade reduces the counts to presence plus one total bucket — no per-kind count, and edges clear of the clinical 8–12 feeds a day. Sent with the event time set to NOON of the reported day (local) and `sessionId -1`, so neither the time nor a session id gives away the first open after midnight. Nothing for a store with no baby; the first launch only sets the marker. The store is local only, so this is the day logged on this install; with sync back on it would be the baby's logged day across the family's devices. A time-zone change can make two consecutive reports cover overlapping hours — acceptable noise for a bucketed aggregate. There is deliberately no per-entry event (DECISIONS 2026-09-23) |
 | `notification_permission` | `granted` | `NotificationsPage`, the system dialog's answer only |
 | `widget_installed` | — | `Analytics.appBecameActive` via `WidgetCenter.getCurrentConfigurations`, asked at most once a local day (`analytics.widgetProbeDay`), reported once per install |
 | `history_lock_shown` | `surface`: `feeding` \| `sleep` \| `diaper` \| `events` \| `recent_activity` | `BBLockedHistoryFooter.onAppear` → `Analytics.noteHistoryLockShown`, at most once per surface per local day (`analytics.historyLockDays`) — on insertion into a (non-lazy) list, not on scroll; a footer built with no `surface` (a medicine's doses) sends none |
 | `review_prompt_requested` | — | `ReviewPromptService.consumePendingSave`, when a request is made |
-| `live_activity_started` | — | `LiveActivitySync.reconcile`, only when `Activity.request` succeeds (not on a reconcile that finds it running, nor for an activity that replaces one after a changed start) |
+| `live_activity_started` | — | `LiveActivitySync.reconcile`, only when `Activity.request` succeeds (not on a reconcile that finds it running, nor for an activity that replaces one after a changed start, nor for a continued sleep) |
 | `live_activity_stopped_from_lock_screen` | — | `StopTimerIntent.perform`, only when the tap actually stopped a running timer; sent from a background launch, so it may upload on a later launch |
 | `widget_feeding_logged` | — | `StartFeedingIntent.perform`, only when the widget's button actually started a feed (not when one was already running); background launch, as above |
 | `weekly_summary_viewed` | — | `WeeklySummaryCard.onAppear`, once per calendar week per device (`weekly.viewedWeek`, set only when the event was sent) |

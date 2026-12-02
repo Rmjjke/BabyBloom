@@ -27,6 +27,13 @@ struct SleepView: View {
         entries.first(where: { $0.isActive })
     }
 
+    /// Not only those that ended in the last two hours: one that began
+    /// later or still runs rules out "Continue Timer".
+    private var recentSleeps: [SleepPiece] {
+        let since = AppClock.now.addingTimeInterval(-SleepDays.lookBack)
+        return entries.filter { $0.isActive || $0.startTime >= since }.map { SleepPiece($0) }
+    }
+
     private var totalSleepToday: TimeInterval {
         todayEntries.filter { !$0.isActive }.reduce(0) { $0 + $1.duration }
     }
@@ -38,7 +45,7 @@ struct SleepView: View {
                     BBScreenHeading(title: "tab.sleep".l, horizontalPadding: BBTheme.Spacing.md)
 
                     if DayPlanFlag.isOn {
-                        SleepLogCard(active: activeEntry, model: sleepLog, deleter: deleter)
+                        SleepLogCard(active: activeEntry, recent: recentSleeps, model: sleepLog, deleter: deleter)
                             .padding(.horizontal, BBTheme.Spacing.md)
                     } else if let active = activeEntry {
                         SleepTimerCard(entry: active) {

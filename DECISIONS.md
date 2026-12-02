@@ -14,6 +14,105 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-02 — A late nap is planned to fit, and a running nap shows the plan it will end with
+
+**A late nap is cut to the time left.** A nap keeps its planned length
+wherever it starts, so one begun in the evening used to push bedtime past the
+schedule's while it ran. In a day with most naps missing, an evening nap could
+even get a midday nap's length. Now a planned nap leaves the shortest window
+before the day's latest bedtime, but is never cut under the short nap, or
+under its own plan when that is shorter. The latest bedtime comes before the
+shortest window: near it the last window can be shorter than the age's.
+
+**A running nap keeps the later times while it is expected to end as
+planned.** It used to re-plan them, so they jumped when the nap ended exactly
+as planned. The early-bedtime rules are the exception: they read finished
+sleep only, so bedtime can still move earlier when the nap ends. Running them
+during the nap would treat a guess as sleep. For a nap begun after all the
+planned ones, the kind the question is about, a sweep test of the default
+schedules finds no such move: the plan keeps the bedtime shown under "Nap". A
+bedtime set by the parent can still bring one: in a one-time count of some
+25,000 asked starts, 5 had one, all with the bedtime 45 minutes off the
+default.
+
+**Only a nap that cannot end in time moves bedtime.** When even the least
+length ends after the latest bedtime, or the nap has run past it, bedtime is
+the nap's expected end, or now once that has passed. The baby is asleep, and
+a bedtime before the end of that sleep could not be kept.
+
+**The questions at a stop compare with the cut length.** That is the plan the
+parent was shown, and a second length kept only for the questions could
+disagree with it. The cost: a cut nap that lasts its old length is asked about
+sooner. The cut changes times only. No text tells the parent to wake the baby.
+
+## 2026-12-01 — A sleep is saved before anything is asked about it, and "Continue Timer" removes its end
+
+**The record is saved, then questioned.** A question before the save would
+lose the sleep whenever the parent puts the phone down, which is what they do
+with a sleeping baby. So every question is about a stored record, and closing
+its sheet keeps that record. Closing nap or night keeps a nap: turning a late
+nap into the night without being told to would end the day's plan.
+
+**The last hour counts from the schedule's bedtime, not the plan's.** The
+plan often moves bedtime earlier because sleep is missing, and the nap being
+started may be exactly that sleep. Counted from the moved bedtime, it would be saved as
+a night with no question. For the same reason the bedtime shown for "nap" is
+read with the nap in the plan.
+
+**A last nap keeps its slot to its planned end.** A baby who woke early from
+it and falls asleep again before that end is still napping, so nothing is
+asked. The last hour before the schedule's bedtime comes first: a start in it
+is a night even before that end. The parent can change the type.
+
+**The questions still open are read again after every save.** An answer, or a
+change made elsewhere, can make another question pointless. Reading them again
+needs no rules between questions. Only the list first asked and its answers
+are kept, and the list can only get shorter: a sheet that grew a new question
+after an answer would feel endless.
+
+**The answers to a stop's questions keep its exception, and no more.** A stop
+leaves out another running sleep, because no wake time could be saved
+otherwise. The questions come one sheet later, where the answers would meet
+the same dead end. The exception covers only a sleep that already ran over the
+stored record. One started after the stop still refuses a wake time inside it,
+and that overlap would be new. The sheet's "Change to Night Sleep" and Home's
+run the same check, so one text does one thing. Home's has no exception: it
+follows no stop.
+
+**"Continue Timer" clears the end instead of starting a second record.** A
+second record would split one sleep in two, with a gap the parent never saw,
+and the plan would count an extra nap. The cost: the time since the stop
+counts as sleep, up to the 2-hour limit. Only the newest sleep is offered,
+with nothing after it. It ran like this before its stop and no sleep came
+after it, so nothing is checked as it continues. Its next stop in the app
+checks it.
+
+**"Is your baby awake?" is not asked when the timer cannot be continued.** Its
+only other answer is "Continue Timer". The wake time can still be changed, so
+that question stays.
+
+**A continued sleep is counted once.** Its first stop counted it, so until
+another sleep is continued none of its later stops makes those calls again.
+The totals would be right anyway: the review prompt counts the stored records,
+and `first_entry` is sent once per kind. Skipping the calls avoids a second
+review request for one sleep and, rarely, gives up a retry of a `first_entry`
+that could not be sent. One id is enough: another sleep can be continued only
+once the first has stopped, and continuing the first again stores its id
+again. The cost: a sleep first stopped on the Lock Screen, which never asks
+for a review, and then continued asks for none at its later stops either. A
+Live Activity started after "Continue Timer" is not counted even when it is
+the sleep's first, since whether it had one is not kept. A tap on the Lock
+Screen's button is still counted as a tap each time.
+
+**A stop from the Live Activity is asked about at the next opening.** The Lock
+Screen has nowhere to ask. What is kept is the stopped record as it was, so a
+record that was changed, continued or deleted since then is recognised and
+left alone. After 2 hours the parent no longer remembers the minute, and
+nothing is asked. It waits for any sheet already up, and it is not asked twice.
+
+**The review prompt waits for the question.** Noting the save at once would
+let the closing time sheet bring up the rating request over the question.
+
 ## 2026-12-01 — "Put down now" makes its moment the nap's planned start, and is offered only while a nap fits
 
 **The nap is late again from the tap.** The tap starts no sleep, so with

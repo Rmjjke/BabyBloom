@@ -51,6 +51,8 @@ struct MainTabView: View {
         }
         .tint(BBTheme.Colors.primary)
         .background(TabBarIdentifiers(selection: selectedTab).frame(width: 0, height: 0))
+        // Inside the review prompt's host: its sheet is an entry sheet.
+        .sleepStopQuestion()
         // Here and not at the app root: onboarding must never see a live
         // trigger, and everything that saves an entry lives under this view.
         .reviewPromptHost()

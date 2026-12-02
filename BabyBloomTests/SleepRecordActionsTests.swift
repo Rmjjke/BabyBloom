@@ -369,17 +369,23 @@ final class SleepRecordActionsTests: XCTestCase {
         let old = SleepPiece(start: ago(3 * 1440), end: ago(3 * 1440 - 60), type: .night)
         XCTAssertEqual(SleepRecordMessage(.overlap(today, .start), now: now).body,
                        ReportFormat.sentence("sleeprecord.overlap_body_fmt".l,
-                                             value: SleepRecordMessage.name(today, dated: false)))
+                                             value: SleepRecordMessage.name(today, dated: false).shown))
         XCTAssertEqual(SleepRecordMessage(.overlap(old, .start), now: now).body,
                        ReportFormat.sentence("sleeprecord.overlap_body_fmt".l,
-                                             value: SleepRecordMessage.name(old, dated: true)))
-        let name = SleepRecordMessage.name(old, dated: true)
+                                             value: SleepRecordMessage.name(old, dated: true).shown))
+        let name = SleepRecordMessage.name(old, dated: true).shown
         for part in [old.type.displayName.l, ReportFormat.dayMonth(old.start),
                      ReportFormat.glued(old.start.appTimeOfDay), ReportFormat.glued(ago(3 * 1440 - 60).appTimeOfDay)] {
             XCTAssertTrue(name.contains(part), "«\(name)» has no «\(part)»")
         }
-        XCTAssertEqual(SleepRecordMessage(deleting: today).body, SleepRecordMessage.name(today, dated: true),
+        XCTAssertEqual(SleepRecordMessage(deleting: today).body, SleepRecordMessage.name(today, dated: true).shown,
                        "a delete always names the day")
+        XCTAssertEqual(SleepRecordMessage.name(today, now: now), SleepRecordMessage.name(today, dated: false))
+        let spoken = SleepRecordMessage.name(old, now: now).spoken
+        for part in [ReportFormat.dayMonth(old.start),
+                     SleepPlanText.clockRange(from: old.start, to: ago(3 * 1440 - 60)).spoken] {
+            XCTAssertTrue(spoken.contains(part), "«\(spoken)» has no «\(part)»")
+        }
     }
 
     func testARunningSleepHasMessagesOfItsOwn() {
@@ -547,5 +553,18 @@ final class SleepFormTimesTests: XCTestCase {
         XCTAssertEqual(times.end.shown, times.start.shown)
         XCTAssertEqual(times.endRange(now: now).lowerBound, times.start.shown)
         XCTAssertEqual(times.resolved(isOpen: false, now: now).end, .at(opened + 15 * 60))
+    }
+
+    func testOneTimeAloneIsPickedAsTheFormWouldSaveIt() throws {
+        let start = try utc("2026-03-29T00:10:00Z"), end = try utc("2026-03-29T04:00:00Z")
+        let now = try utc("2026-03-29T09:00:00Z")
+        let times = SleepFormTimes(start: start, end: end, timeZone: madrid)
+        XCTAssertEqual(times.picked(.start, now: now), start)
+        XCTAssertEqual(times.picked(.end, now: now), end)
+        for (field, time) in [(SleepRecordField.start, \SleepFormTimes.start), (.end, \.end)] {
+            var skipped = times
+            skipped[keyPath: time].shown = try utc("2026-03-29T02:30:00Z")
+            XCTAssertNil(skipped.picked(field, now: now), "the clocks skip 02:30")
+        }
     }
 }

@@ -34,28 +34,32 @@ struct SleepRecordMessage: Equatable {
     /// A delete hours later can hit another day's row: always with its date.
     init(deleting record: SleepPiece) {
         title = "sleeprecord.delete_title".l
-        body = Self.name(record, dated: true)
+        body = Self.name(record, dated: true).shown
     }
 
     private static func naming(_ other: SleepPiece, record: String, timer: String, now: Date) -> String {
         other.isRunning
-            ? ReportFormat.sentence(timer.l, value: time(other.start))
-            : ReportFormat.sentence(record.l, value: name(other, dated: !Calendar.current
-                .isDate(other.start, inSameDayAs: now)))
+            ? ReportFormat.sentence(timer.l, value: SleepPlanText.clock(other.start))
+            : ReportFormat.sentence(record.l, value: name(other, now: now).shown)
+    }
+
+    /// With the day it began unless that is today.
+    static func name(_ record: SleepPiece, now: Date) -> SpokenText {
+        name(record, dated: !Calendar.current.isDate(record.start, inSameDayAs: now))
     }
 
     /// «Nap, 1:20 PM – 2:40 PM», with the day it began where asked. The type
     /// is the one stored, whatever the plan counts the sleep as.
-    static func name(_ record: SleepPiece, dated: Bool) -> String {
-        let end = max(record.start, record.end ?? record.start)
-        let range = String(format: "dayplan.range_fmt".l, time(record.start), time(end))
+    static func name(_ record: SleepPiece, dated: Bool) -> SpokenText {
+        let range = SleepPlanText.clockRange(from: record.start, to: max(record.start, record.end ?? record.start))
         let type = record.type.displayName.l
-        return dated
-            ? String(format: "sleeprecord.record_dated_fmt".l, type, ReportFormat.dayMonth(record.start), range)
-            : String(format: "sleeprecord.record_fmt".l, type, range)
+        func named(_ range: String) -> String {
+            dated
+                ? String(format: "sleeprecord.record_dated_fmt".l, type, ReportFormat.dayMonth(record.start), range)
+                : String(format: "sleeprecord.record_fmt".l, type, range)
+        }
+        return SpokenText(named(range.shown), spoken: named(range.spoken))
     }
-
-    private static func time(_ date: Date) -> String { ReportFormat.glued(date.appTimeOfDay) }
 }
 
 extension View {

@@ -34,12 +34,21 @@ struct StopTimerIntent: LiveActivityIntent {
             return .result()
         }
         let pass = await MainActor.run {
-            let stopped = TimerActions.stop(entryID: id, kind: timerKind,
-                                            in: SharedStore.container.mainContext)
+            let context = SharedStore.container.mainContext
+            let stopped = TimerActions.stop(entryID: id, kind: timerKind, in: context)
             if stopped {
+                let settings = SleepPlanDeviceSettings()
                 // Counted like any finished entry, but no review prompt:
-                // the app is in the background and the parent is at the Lock Screen.
-                Analytics.shared.noteEntrySaved(timerKind == .feeding ? .feeding : .sleep)
+                // the app is in the background and the parent is at the Lock
+                // Screen. A continued sleep was counted at its first stop.
+                if timerKind == .feeding || settings.countsStop(of: id) {
+                    Analytics.shared.noteEntrySaved(timerKind == .feeding ? .feeding : .sleep)
+                }
+                if timerKind == .sleep, DayPlanFlag.isOn {
+                    // Asked about when the app is next opened.
+                    let saved = TimerActions.sleep(id: id, in: context).map { SleepPiece($0) }
+                    settings.setStopToCheck(saved.flatMap(SleepStopToCheck.init))
+                }
                 _ = Analytics.shared.track(.liveActivityStoppedFromLockScreen)
                 // A Lock-Screen-only week plans its Monday notification here.
                 NotificationManager.shared.rescheduleWeeklySummary()

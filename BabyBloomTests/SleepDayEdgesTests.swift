@@ -380,6 +380,23 @@ final class SleepDayEdgesTests: XCTestCase {
         XCTAssertEqual(plan.windows[1].minutes, 150)
         XCTAssertEqual(plan.naps[1].start, 730)
         XCTAssertEqual(layoutProblems(plan), [])
+
+        // A nap running as planned shows the next one where it will be once
+        // it ends: the usual window from its expected end.
+        func withNap(_ end: Int?, history: SleepDayFacts.History, now: Int) -> SleepDayPlan {
+            var facts = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 570, end: end)])
+            facts.history = history
+            return SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: now)
+        }
+        let running = withNap(nil, history: .firstDay, now: 590)
+        let expected = running.naps[0].end
+        let ended = withNap(expected, history: .firstDay, now: expected)
+        XCTAssertEqual(running.windows, ended.windows)
+        XCTAssertEqual(running.bedtimeMinutes, ended.bedtimeMinutes)
+        XCTAssertEqual(running.naps[1].start, expected + 150)
+        // A later day keeps the plan's own window, so the case above is the
+        // first day's.
+        XCTAssertNotEqual(withNap(nil, history: .days, now: 590).naps[1].start, expected + 150)
     }
 
     /// No record at all: the plain plan from the schedule; facts are ignored.

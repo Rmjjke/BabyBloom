@@ -428,4 +428,17 @@ final class HomeSleepModelTests: XCTestCase {
         try context.save()
         XCTAssertNil(model.changeToNight(id, now: now), "a deleted sleep is no problem to show")
     }
+
+    /// Only the answer to a question that a stop raised leaves it out.
+    func testChangeToNightIsRefusedForASleepThatRunsOverIt() throws {
+        let (_, now) = try seed(.dayNotStarted, at: "09:00")
+        let model = launch()
+        guard case .changeToNight(let id)? = try read(model, at: now).card.action else { return XCTFail("no action") }
+        let named = try XCTUnwrap(TimerActions.sleep(id: id, in: context))
+        let running = SleepEntry(startTime: named.startTime.addingTimeInterval(3600), type: .nap)
+        context.insert(running)
+        try context.save()
+        XCTAssertEqual(model.changeToNight(id, now: now), .overlap(SleepPiece(running), .end))
+        XCTAssertEqual(named.type, .nap)
+    }
 }

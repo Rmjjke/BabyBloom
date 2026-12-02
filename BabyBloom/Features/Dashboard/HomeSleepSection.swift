@@ -51,7 +51,8 @@ struct HomeSleepSection: View {
             onAction: act
         ) {
             // Read at once, so the title and the button change together.
-            SleepLogControls(running: running, model: log, deleter: deleter) { home.refresh() }
+            SleepLogControls(running: running, continuable: reading.continuable, model: log,
+                             deleter: deleter) { home.refresh() }
         }
     }
 
