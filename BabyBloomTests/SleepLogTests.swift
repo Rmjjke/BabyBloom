@@ -501,6 +501,32 @@ final class SleepLogTests: XCTestCase {
         XCTAssertNotNil(model.titleFocusDelay)
     }
 
+    /// Home's block keeps a saved start or stop for the day's report; the
+    /// Sleep screen's, a changed start and a save that did not happen keep
+    /// nothing.
+    func testOnlyHomesSavedStartsAndStopsAreKept() throws {
+        let savedRecord = DayPlanUsage.record
+        defer { DayPlanUsage.record = savedRecord }
+        var uses: [AnalyticsEvent.DayPlanUse] = []
+        DayPlanUsage.record = { uses.append($0) }
+        let piece = SleepPiece(start: ago(20), end: nil, type: .nap)
+        let start = SleepLogAttempt(action: .fellAsleep, time: now)
+        let stop = SleepLogAttempt(action: .wokeUp(piece), time: now)
+
+        try logged(SleepLogModel(), start, .saved, inSheet: false)
+        try logged(SleepLogModel(), stop, .saved, inSheet: false)
+        XCTAssertEqual(uses, [], "the Sleep screen")
+
+        let home = SleepLogModel(hasAwakeTitle: true, isOnHome: true)
+        try logged(home, SleepLogAttempt(action: .changeStart(piece), time: now), .saved, inSheet: false)
+        try logged(home, stop, .refused(.futureTime(.end)), inSheet: false)
+        try logged(home, start, .gone, inSheet: true)
+        XCTAssertEqual(uses, [])
+        try logged(home, start, .saved, inSheet: true)
+        try logged(home, stop, .saved, inSheet: false)
+        XCTAssertEqual(uses, [.homeSleepLogged(.fellAsleep), .homeSleepLogged(.wokeUp)])
+    }
+
     func testOnlyAFinishedSleepCountsForTheReviewPrompt() throws {
         let model = SleepLogModel()
         var notes = 0

@@ -102,6 +102,9 @@ enum AnalyticsEvent: Equatable, Sendable {
     /// `expired`: the card's days on Home ran out rather than × being tapped.
     case offerClosed(OfferContent, expired: Bool)
     case offerTapped(OfferContent)
+    /// One use of the day plan, sent the day after it, stamped at noon of the
+    /// day it happened (`DayPlanUse`).
+    case dayPlanUsed(DayPlanUse, reportedAt: Date)
 
     /// Seconds since `shownAt`, never negative (a clock change must not send
     /// nonsense).
@@ -130,6 +133,14 @@ enum AnalyticsEvent: Equatable, Sendable {
         case offerShown             = "offer_shown"
         case offerClosed            = "offer_closed"
         case offerTapped            = "offer_tapped"
+        case sleepCardStateSeen     = "sleep_card_state_seen"
+        case homeSleepLogged        = "home_sleep_logged"
+        case sleepQuestionAnswered  = "sleep_question_answered"
+        case sleepHintDismissed     = "sleep_hint_dismissed"
+        case sleepScheduleChanged   = "sleep_schedule_changed"
+        case sleepReminderSwitched  = "sleep_reminder_switched"
+        case dayPlanOpened          = "day_plan_opened"
+        case nextFeedingShown       = "next_feeding_shown"
     }
 
     enum Key: String, CaseIterable, Sendable {
@@ -150,6 +161,8 @@ enum AnalyticsEvent: Equatable, Sendable {
         // `daily_activity`: whether each kind was logged at all, and one
         // bucketed total across kinds.
         case feeding, sleep, diaper, growth, event, total
+        // The day plan's uses.
+        case state, action, topic, answer, hint, how, field, reminder, on, from, line
         /// Added by the facade to every event, never by a case.
         case buildChannel = "build_channel"
     }
@@ -176,6 +189,7 @@ enum AnalyticsEvent: Equatable, Sendable {
         case .offerShown:             return .offerShown
         case .offerClosed:            return .offerClosed
         case .offerTapped:            return .offerTapped
+        case .dayPlanUsed(let use, _): return use.name
         }
     }
 
@@ -211,6 +225,8 @@ enum AnalyticsEvent: Equatable, Sendable {
             return [.content: .token(content)]
         case .offerClosed(let content, let expired):
             return [.content: .token(content), .expired: .bool(expired)]
+        case .dayPlanUsed(let use, _):
+            return use.properties
         case .widgetInstalled, .reviewPromptRequested,
              .liveActivityStarted, .liveActivityStoppedFromLockScreen, .widgetFeedingLogged,
              .weeklySummaryViewed:
@@ -220,15 +236,21 @@ enum AnalyticsEvent: Equatable, Sendable {
 
     /// The one place a payload is made: the case's own properties plus the
     /// build channel, which every event carries so TestFlight traffic can be
-    /// filtered out of App Store numbers.
+    /// filtered out of App Store numbers. The day's reports travel at noon of
+    /// the day they speak for, outside any session.
     func payload(channel: BuildChannel) -> AnalyticsPayload {
         var properties = Dictionary(uniqueKeysWithValues: properties.map { ($0.key.rawValue, $0.value) })
         properties[Key.buildChannel.rawValue] = .token(channel)
-        if case .dailyActivity(let day) = self {
+        switch self {
+        case .dailyActivity(let day):
             return AnalyticsPayload(name: name.rawValue, properties: properties,
                                     timestamp: day.reportedAt, outsideSession: true)
+        case .dayPlanUsed(_, let noon):
+            return AnalyticsPayload(name: name.rawValue, properties: properties,
+                                    timestamp: noon, outsideSession: true)
+        default:
+            return AnalyticsPayload(name: name.rawValue, properties: properties)
         }
-        return AnalyticsPayload(name: name.rawValue, properties: properties)
     }
 }
 

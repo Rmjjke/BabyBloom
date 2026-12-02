@@ -128,9 +128,12 @@ final class SleepLogModel {
     /// it is. With a question, once that has closed.
     private(set) var titleFocusDelay: Double?
     private let hasAwakeTitle: Bool
+    /// Home's block, whose saves the analytics report counts.
+    private let isOnHome: Bool
 
-    init(hasAwakeTitle: Bool = false) {
+    init(hasAwakeTitle: Bool = false, isOnHome: Bool = false) {
         self.hasAwakeTitle = hasAwakeTitle
+        self.isOnHome = isOnHome
     }
 
     /// A sheet or an alert of the block is up.
@@ -164,6 +167,7 @@ final class SleepLogModel {
         case .changeStart:
             return
         }
+        if isOnHome { DayPlanUsage.record(.homeSleepLogged(time == .stop ? .wokeUp : .fellAsleep)) }
         if isCounted { review.logged(.sleep) }
         if let id, let raised = SleepQuestionSession(about: id, after: time, settings: settings, now: now,
                                                      calendar: calendar, in: context) {

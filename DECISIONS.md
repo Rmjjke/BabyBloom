@@ -14,6 +14,38 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-02 — The day plan's events report which uses a day had, the next day
+
+**What.** Eight events show whether the day plan is used: the Home card's
+state seen, a sleep logged from Home, a logging question answered, a hint
+dismissed and how, the schedule changed, a reminder switched, the plan screen
+opened, the next-feeding line shown. Each carries tokens or a Bool only. None
+is sent when it happens. The app keeps each distinct use per local day and
+sends it the next day, stamped at noon of that day and outside any session,
+like `daily_activity`.
+
+**Why not one event per action, sent at once.** Every one of these actions is
+tied to a moment of care: the card's state at 3:00 says the baby woke then, a
+sleep logged from Home is a sleep's start or end, a question follows a stop.
+An event with its own client time under a persistent id would rebuild the care
+timeline that 2026-09-23 (no care timeline) and 2026-11-01 (no visit event)
+closed. Times rounded or delayed by hours would still order a day's events,
+and so would the order events arrive in: a day's uses are therefore sent in a
+fixed order, never the order they happened in. What remains is per day: a
+`night_waking` or `early_morning` state seen says the baby had such a night,
+not when.
+
+**Why distinct uses, not counts.** A count per day ("the card was seen 14
+times") is an activity measure of its own, and a high count at night says
+something about the night. "Used on this day" answers the product question
+— is the plan part of the day — without it. The cost: no frequency within a
+day, and two uses of the same kind on one day are one.
+
+**Why older days are still sent.** An app not opened for a week sends the
+week's days at its next start, each at its own noon. A day kept until a
+backend can send loses nothing to a retired SDK; an opted-out day is never
+kept, so nothing from a period the parent declined goes out later.
+
 ## 2026-12-02 — A late nap is planned to fit, and a running nap shows the plan it will end with
 
 **A late nap is cut to the time left.** A nap keeps its planned length

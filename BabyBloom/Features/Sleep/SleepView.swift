@@ -115,7 +115,7 @@ struct SleepView: View {
                 .padding(.bottom, BBTheme.Spacing.md)
         }
         .bbScreenTitle("tab.sleep".l)
-        .navigationDestination(isPresented: $showsPlan) { DayPlanView() }
+        .navigationDestination(isPresented: $showsPlan) { DayPlanView(from: .sleep) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {

@@ -20,7 +20,7 @@ final class AnalyticsFacadeTests: XCTestCase {
     private var dayCounts: AnalyticsEvent.DayCounts? = AnalyticsEvent.DayCounts(
         feeding: 9, sleep: 4, diaper: 2, growth: 1, event: 0)
 
-    private let calendar: Calendar = {
+    private var calendar: Calendar = {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Europe/Madrid")!
         return calendar
@@ -108,6 +108,7 @@ final class AnalyticsFacadeTests: XCTestCase {
         start(inert, hasCompletedOnboarding: true)
         inert.noteEntrySaved(.feeding)
         inert.notePendingPurchase(.yearly)
+        inert.noteDayPlan(.planOpened(.home))
         await inert.appBecameActive()
         XCTAssertTrue(defaults.persistentDomain(forName: suiteName)?.isEmpty ?? true,
                       "wrote: \(defaults.persistentDomain(forName: suiteName) ?? [:])")
@@ -371,6 +372,126 @@ final class AnalyticsFacadeTests: XCTestCase {
         XCTAssertEqual(spy.sent.map { $0.properties["surface"] },
                        [.token(AnalyticsEvent.HistorySurface.feeding), .token(AnalyticsEvent.HistorySurface.events),
                         .token(AnalyticsEvent.HistorySurface.feeding)] as [AnalyticsValue?])
+    }
+
+    // MARK: - Day plan
+
+    private func noon(_ day: Date) -> Date? {
+        calendar.date(bySettingHour: 12, minute: 0, second: 0, of: calendar.startOfDay(for: day))
+    }
+
+    private var dayPlanSent: [AnalyticsPayload] {
+        spy.sent.filter { $0.name != "daily_activity" }
+    }
+
+    /// A use is kept once a day however often it happens, and goes out the
+    /// next day, at noon of its own day and outside any session — never at
+    /// the moment it happened, and never in the order the day had them.
+    func testADayPlanUseIsKeptOnceAndSentTheNextDayAtItsNoon() async {
+        let analytics = makeFacade()
+        start(analytics)
+        let day = now
+        analytics.noteDayPlan(.planOpened(.home))
+        analytics.noteDayPlan(.planOpened(.home))
+        analytics.noteDayPlan(.cardSeen(.soon))
+        analytics.noteDayPlan(.planOpened(.sleep))
+        await analytics.appBecameActive()
+        XCTAssertTrue(spy.sent.isEmpty, "the same day sends nothing")
+
+        advance(days: 1)
+        await analytics.appBecameActive()
+        XCTAssertEqual(dayPlanSent.map(\.name), ["sleep_card_state_seen", "day_plan_opened", "day_plan_opened"])
+        XCTAssertEqual(dayPlanSent.map { $0.properties["from"] },
+                       [nil, .token(AnalyticsEvent.PlanEntry.home), .token(AnalyticsEvent.PlanEntry.sleep)])
+        for payload in dayPlanSent {
+            XCTAssertEqual(payload.timestamp, noon(day))
+            XCTAssertTrue(payload.outsideSession)
+        }
+
+        await analytics.appBecameActive()
+        XCTAssertEqual(dayPlanSent.count, 3, "each kept use is sent once")
+    }
+
+    /// Days the app was not opened after are each sent, at their own noon.
+    func testEveryKeptDayIsSentAtItsOwnNoon() async {
+        let analytics = makeFacade()
+        start(analytics)
+        let first = now
+        analytics.noteDayPlan(.homeSleepLogged(.fellAsleep))
+        advance(days: 1)
+        let second = now
+        analytics.noteDayPlan(.homeSleepLogged(.fellAsleep))
+        advance(days: 2)
+        await analytics.appBecameActive()
+        XCTAssertEqual(dayPlanSent.map(\.timestamp), [noon(first), noon(second)])
+    }
+
+    /// The day is its calendar date: after a flight west the same date is
+    /// still today, not a finished yesterday, and its uses go out once.
+    func testATimeZoneChangeKeepsTheDay() async {
+        start(makeFacade())
+        let day = now
+        makeFacade().noteDayPlan(.cardSeen(.soon))
+        calendar.timeZone = TimeZone(identifier: "America/New_York")!
+        let flown = makeFacade()
+        flown.noteDayPlan(.cardSeen(.soon))
+        await flown.appBecameActive()
+        XCTAssertTrue(dayPlanSent.isEmpty, "still the same date")
+
+        advance(days: 1)
+        await flown.appBecameActive()
+        XCTAssertEqual(dayPlanSent.map(\.timestamp), [noon(day)])
+    }
+
+    /// A day ahead of the clock (the clock moved back) is pulled into today
+    /// and goes out once, with today's uses.
+    func testADayAheadOfTheClockIsPulledBackIntoToday() async {
+        let analytics = makeFacade()
+        start(analytics)
+        let day = now
+        advance(days: 1)
+        analytics.noteDayPlan(.cardSeen(.soon))
+        advance(days: -1)
+        await analytics.appBecameActive()
+        analytics.noteDayPlan(.planOpened(.home))
+        XCTAssertTrue(dayPlanSent.isEmpty)
+
+        advance(days: 1)
+        await analytics.appBecameActive()
+        XCTAssertEqual(dayPlanSent.map(\.name), ["sleep_card_state_seen", "day_plan_opened"])
+        XCTAssertEqual(Set(dayPlanSent.map(\.timestamp)), [noon(day)])
+        await analytics.appBecameActive()
+        XCTAssertEqual(dayPlanSent.count, 2)
+    }
+
+    /// Opted out, nothing is kept, and turning it off drops what today had
+    /// kept: a day the parent declined is never sent.
+    func testAnOptedOutDayKeepsAndSendsNothing() async {
+        let analytics = makeFacade()
+        start(analytics)
+        analytics.noteDayPlan(.planOpened(.sleep))
+        analytics.setEnabled(false)
+        analytics.noteDayPlan(.planOpened(.home))
+        analytics.setEnabled(true)
+        advance(days: 1)
+        await analytics.appBecameActive()
+        XCTAssertTrue(dayPlanSent.isEmpty, "sent: \(spy.names)")
+        XCTAssertNil(defaults.object(forKey: Analytics.dayPlanUsesKey))
+    }
+
+    /// A backend that cannot send keeps the days for the next one that can.
+    func testARetiredBackendKeepsTheDaysForTheNextOne() async {
+        let analytics = makeFacade()
+        start(analytics)
+        analytics.noteDayPlan(.feedingLineShown(.next))
+        spy.canSend = false
+        advance(days: 1)
+        await analytics.appBecameActive()
+        XCTAssertTrue(spy.sent.isEmpty)
+
+        spy.canSend = true
+        await analytics.appBecameActive()
+        XCTAssertEqual(dayPlanSent.map(\.name), ["next_feeding_shown"])
     }
 
     // MARK: - Ask to Buy

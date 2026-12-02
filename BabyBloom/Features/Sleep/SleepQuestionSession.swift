@@ -186,6 +186,7 @@ final class SleepQuestionSession: Identifiable {
     private func answer(now: Date, in context: ModelContext,
                         _ work: () -> (SleepQuestions.Question.Topic, Answer)?) {
         guard !isHeld, !isFinished else { return }
+        let before = sleep
         isSaving = true
         let answered = work()
         isSaving = false
@@ -193,6 +194,7 @@ final class SleepQuestionSession: Identifiable {
         if let (topic, answer) = answered, let index = items.firstIndex(where: { $0.id == topic }) {
             items[index].answer = answer
             isHeld = true
+            DayPlanUsage.record(.questionAnswered(.init(topic), Self.reported(answer, before: before)))
         }
         update(items, now: now, in: context)
     }
@@ -221,6 +223,16 @@ final class SleepQuestionSession: Identifiable {
 
     private func stored(in context: ModelContext) -> SleepPiece? {
         TimerActions.sleep(id: sleep.id, in: context).map { SleepPiece($0) }
+    }
+
+    /// What the analytics report says of an answer: whether a time stayed
+    /// the record's own, by the minute, never the time.
+    private static func reported(_ answer: Answer, before: SleepPiece) -> AnalyticsEvent.QuestionAnswer {
+        switch answer {
+        case .start(let start): return isSame(start, before.start) ? .timeKept : .timeChanged
+        case .end(let end): return before.end.map { isSame(end, $0) } == true ? .timeKept : .timeChanged
+        case .type(let type): return type == .night ? .night : .nap
+        }
     }
 
     private static func isSame(_ picked: Date?, _ saved: Date) -> Bool {

@@ -12,8 +12,13 @@ final class HomeSleepModelTests: XCTestCase {
     private var settings: SleepPlanDeviceSettings!
     private var container: ModelContainer!
     private var savedAfterChange: (@MainActor () -> Void)!
+    private var savedRecord: (@MainActor (AnalyticsEvent.DayPlanUse) -> Void)!
+    private var uses: [AnalyticsEvent.DayPlanUse] = []
 
     override func setUp() async throws {
+        savedRecord = DayPlanUsage.record
+        uses = []
+        DayPlanUsage.record = { [unowned self] in self.uses.append($0) }
         suiteName = "HomeSleepModelTests.\(UUID().uuidString)"
         suite = UserDefaults(suiteName: suiteName)
         settings = SleepPlanDeviceSettings(defaults: suite)
@@ -27,6 +32,7 @@ final class HomeSleepModelTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        DayPlanUsage.record = savedRecord
         TimerActions.afterChange = savedAfterChange
         suite.removePersistentDomain(forName: suiteName)
         container = nil
@@ -395,6 +401,39 @@ final class HomeSleepModelTests: XCTestCase {
 
         model.turnOff(.sleepingLonger, now: now)
         XCTAssertEqual(settings.hiddenHints, [SleepHint.Kind.sleepingLonger.rawValue])
+    }
+
+    // MARK: The day's report
+
+    /// What Home keeps for the analytics report: the card's state and the
+    /// feeding line's kind, read with the card; a hint's dismissal and how.
+    func testHomeKeepsTheCardsStateTheFeedingLineAndADismissal() throws {
+        let (baby, now) = try seed(.napOverlong, at: "11:40")
+        let model = launch()
+        let bare = try read(model, at: now)
+        XCTAssertEqual(bare.dayPlanUses, [.cardSeen(.init(bare.now.card.state))])
+        for time in ["06:40", "08:50", "10:30"] { try feed(baby, at: time) }
+        let fed = try read(model, at: now)
+        let line = try XCTUnwrap(fed.feeding)
+        XCTAssertEqual(fed.dayPlanUses, [.cardSeen(.init(fed.now.card.state)), .feedingLineShown(.init(line))])
+        XCTAssertEqual(uses, [], "reading keeps nothing; the screen in front does")
+        XCTAssertEqual(fed.dayPlanUses(at: now), fed.dayPlanUses)
+        XCTAssertEqual(fed.dayPlanUses(at: try nextDay(now)), [], "last night's reading is not today's")
+
+        model.hideForToday(.sleepingLonger, now: now)
+        model.turnOff(.sleepingLonger, now: now)
+        XCTAssertEqual(uses, [.hintDismissed(.sleepingLonger, .today), .hintDismissed(.sleepingLonger, .forGood)])
+    }
+
+    /// "Move Bedtime" changes the bedtime from Home, once: the same time again
+    /// saves nothing and keeps nothing.
+    func testAMoveKeepsABedtimeChangedFromHome() throws {
+        let (_, now) = try seed(.scheduleUnfittable, at: "11:00")
+        let model = launch()
+        _ = try read(model, at: now)
+        model.moveBedtime(to: 1335, now: now)
+        model.moveBedtime(to: 1335, now: now)
+        XCTAssertEqual(uses, [.scheduleChanged(.bedtime, .home)])
     }
 
     func testTheMissingSleepsNoticeStaysClosedForTheDay() throws {
