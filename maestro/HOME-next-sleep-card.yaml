@@ -1,0 +1,93 @@
+# Home's next-sleep card with the day plan on.
+# 1. A missed nap: "Time to sleep" with the line past the plan and "Put Down Now";
+#    a tap makes this minute the nap's planned start, so the line and the
+#    button go and the card shows the tapped time.
+# 2. A parent who updated from 1.4.0 (no schedule stored) sees "Check your
+#    schedule" once: after it has been on screen, the next launch of the same
+#    store shows no notice.
+#
+# Ids only, so the flow runs in any language:
+#   maestro test -e APP_LANG=en HOME-next-sleep-card.yaml
+#   maestro test -e APP_LANG=ru HOME-next-sleep-card.yaml
+appId: com.nenita.app
+tags: [regression, day-plan]
+---
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "napMissed"
+      "-BBNow": "2026-11-30T10:00:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+
+# 1. Put Down Now.
+- assertVisible:
+    id: "home.next_sleep.line"
+- scrollUntilVisible:
+    element:
+      id: "home.next_sleep.action"
+    direction: DOWN
+    centerElement: true
+- takeScreenshot: next-sleep-1-time-to-sleep-${APP_LANG}
+- tapOn:
+    id: "home.next_sleep.action"
+- extendedWaitUntil:
+    notVisible:
+      id: "home.next_sleep.action"
+    timeout: 5000
+- assertNotVisible:
+    id: "home.next_sleep.line"
+- assertVisible:
+    id: "home.next_sleep.hero"
+    text: ".*10:00.*"
+- takeScreenshot: next-sleep-2-put-down-${APP_LANG}
+
+# 2. "Check your schedule" after an update, once.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "updatedFromPrevious"
+      "-BBNow": "2026-11-30T11:00:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "home.notice"
+    direction: DOWN
+- assertVisible:
+    id: "home.notice.action"
+- takeScreenshot: next-sleep-3-check-schedule-${APP_LANG}
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "updatedFromPrevious"
+      "-BBKeepSeed": "true"
+      "-BBNow": "2026-11-30T11:05:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- assertNotVisible:
+    id: "home.notice"
+- takeScreenshot: next-sleep-4-notice-gone-${APP_LANG}
