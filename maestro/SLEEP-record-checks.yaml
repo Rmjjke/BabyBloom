@@ -57,7 +57,7 @@ tags: [regression, day-plan]
     visible: "${OVERLAP}"
     timeout: 5000
 - assertVisible: ".*09:30.*10:45.*"
-- takeScreenshot: 190-1-sleep-tab-${APP_LANG}
+- takeScreenshot: record-checks-1-sleep-tab-${APP_LANG}
 - tapOn: "${CHANGE}"
 - tapOn: "${CANCEL}"
 
@@ -86,7 +86,7 @@ tags: [regression, day-plan]
     visible: "${OVERLAP}"
     timeout: 5000
 - assertVisible: ".*09:30.*10:45.*"
-- takeScreenshot: 190-2-home-sheet-${APP_LANG}
+- takeScreenshot: record-checks-2-home-sheet-${APP_LANG}
 - tapOn: "${CHANGE}"
 - tapOn: "${CANCEL}"
 - swipe:
@@ -106,7 +106,7 @@ tags: [regression, day-plan]
     visible: "${OVERLAP}"
     timeout: 5000
 - assertVisible: ".*09:30.*10:45.*"
-- takeScreenshot: 190-3-recent-${APP_LANG}
+- takeScreenshot: record-checks-3-recent-${APP_LANG}
 - tapOn: "${CHANGE}"
 - tapOn: "${CANCEL}"
 
@@ -139,7 +139,7 @@ tags: [regression, day-plan]
       id: "sleep.undo"
     direction: DOWN
     centerElement: true
-- takeScreenshot: 190-4-undo-line-${APP_LANG}
+- takeScreenshot: record-checks-4-undo-line-${APP_LANG}
 - tapOn:
     id: "sleep.undo"
 - extendedWaitUntil:
@@ -170,4 +170,4 @@ tags: [regression, day-plan]
 - extendedWaitUntil:
     visible: "${ASK}"
     timeout: 5000
-- takeScreenshot: 190-5-confirm-${APP_LANG}
+- takeScreenshot: record-checks-5-confirm-${APP_LANG}

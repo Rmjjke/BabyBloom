@@ -46,18 +46,18 @@ tags: [regression, day-plan]
       text: "${WOKE}"
     timeout: 5000
 - assertVisible: "10:00"
-- takeScreenshot: 193-1-running-${APP_LANG}
+- takeScreenshot: quick-log-1-running-${APP_LANG}
 
 # 2. "More": the menu, then the cancel alert, and the timer kept.
 - tapOn:
     id: "sleep.log.more"
 - assertVisible: "${CHANGE_START}"
-- takeScreenshot: 193-2-more-menu-${APP_LANG}
+- takeScreenshot: quick-log-2-more-menu-${APP_LANG}
 - tapOn: "${CANCEL_SLEEP}"
 - extendedWaitUntil:
     visible: "${CANCEL_ASK}"
     timeout: 5000
-- takeScreenshot: 193-3-cancel-alert-${APP_LANG}
+- takeScreenshot: quick-log-3-cancel-alert-${APP_LANG}
 - tapOn: "${KEEP}"
 - assertVisible:
     id: "sleep.log.primary"
@@ -82,7 +82,7 @@ tags: [regression, day-plan]
     direction: DOWN
     centerElement: true
 - assertVisible: ".*11:50.*"
-- takeScreenshot: 193-4-saved-${APP_LANG}
+- takeScreenshot: quick-log-4-saved-${APP_LANG}
 - swipe:
     start: "50%,30%"
     end: "50%,90%"
@@ -97,5 +97,5 @@ tags: [regression, day-plan]
     visible: "${OVERLAP}"
     timeout: 5000
 - assertVisible: ".*11:50.*12:00.*"
-- takeScreenshot: 193-5-overlap-${APP_LANG}
+- takeScreenshot: quick-log-5-overlap-${APP_LANG}
 - tapOn: "${CHANGE}"
