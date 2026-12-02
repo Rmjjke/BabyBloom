@@ -231,6 +231,12 @@ struct OnboardingView: View {
             schedule: dayPlanOn ? schedule : nil
         )
         modelContext.insert(created.baby)
+        // A time the parent set on the schedule page; a default kept is none.
+        if dayPlanOn {
+            for field in SleepScheduleStore.changedFields(schedule, from: .init()) {
+                DayPlanUsage.record(.scheduleChanged(field, .onboarding))
+            }
+        }
         // Absent when the parent answered "I don't remember" — the app then
         // starts with an empty history, which every growth surface already
         // handles as its ordinary first-run state.

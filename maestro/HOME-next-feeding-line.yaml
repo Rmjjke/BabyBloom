@@ -1,0 +1,140 @@
+# Home's next-feeding line, with the day plan on:
+#   - no line before a feeding is logged;
+#   - a bottle logged at 11:30 → "Next feeding ≈ <time>" under the sleep card;
+#   - after that time the line shows the last feeding's exact start, 11:30;
+#   - 12 hours after that start the line is gone;
+#   - with the day plan off there is no line;
+#   - past 12 months there is no line, a feeding logged or not (the age seeds
+#     sit on the day before a month birthday: age18m is 17 months old).
+# The day is pinned (-BBNow), and the add sheet stamps a feeding with that clock.
+#   en: maestro test -e APP_LANG=en HOME-next-feeding-line.yaml
+#   ru: maestro test -e APP_LANG=ru HOME-next-feeding-line.yaml
+appId: com.nenita.app
+tags: [regression, day-plan]
+---
+# 1. Nothing logged, then a bottle at 11:30.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "dayOnPlan"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- assertNotVisible:
+    id: "home.next_feeding"
+- tapOn:
+    id: "tabbar.feeding"
+- tapOn:
+    id: "feeding.add"
+- tapOn:
+    id: "feeding.type.formula"
+- tapOn:
+    id: "feeding.save"
+- waitForAnimationToEnd
+- tapOn:
+    point: "10%,93%"
+- scrollUntilVisible:
+    element:
+      id: "home.next_feeding"
+    direction: DOWN
+- assertNotVisible:
+    text: ".*11:30.*"
+    id: "home.next_feeding"
+- takeScreenshot: next-feeding-1-next-${APP_LANG}
+
+# 2. Later the same day: the last feeding, exact.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBNow": "2026-11-30T23:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "home.next_feeding"
+    direction: DOWN
+- assertVisible:
+    text: ".*11:30.*"
+    id: "home.next_feeding"
+- takeScreenshot: next-feeding-2-last-${APP_LANG}
+
+# 3. Twelve hours after its start, a minute on: gone.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBNow": "2026-11-30T23:31:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- assertNotVisible:
+    id: "home.next_feeding"
+
+# 4. The day plan off: no line.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "off"
+      "-BBNow": "2026-11-30T12:00:00"
+- extendedWaitUntil:
+    visible:
+      id: "tabbar.feeding"
+    timeout: 15000
+- assertNotVisible:
+    id: "home.next_feeding"
+
+# 5. Past twelve months: no line after a feeding.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "age18m"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    id: "tabbar.feeding"
+- tapOn:
+    id: "feeding.add"
+- tapOn:
+    id: "feeding.type.formula"
+- tapOn:
+    id: "feeding.save"
+- waitForAnimationToEnd
+- tapOn:
+    point: "10%,93%"
+- assertVisible:
+    id: "home.next_sleep"
+- assertNotVisible:
+    id: "home.next_feeding"

@@ -22,6 +22,7 @@ final class Analytics {
     nonisolated static let dailyActivityDayKey = "analytics.dailyActivityDay"
     nonisolated static let pendingPurchasesKey = "analytics.pendingPurchasePlans"
     nonisolated static let historyLockDaysKey = "analytics.historyLockDays"
+    nonisolated static let dayPlanUsesKey = "analytics.dayPlanUses"
 
     /// Counts one local day's entries per kind; nil when there is no baby yet.
     typealias DayCounter = @MainActor (DateInterval) -> AnalyticsEvent.DayCounts?
@@ -64,6 +65,8 @@ final class Analytics {
 
     func setEnabled(_ enabled: Bool) {
         defaults.set(enabled, forKey: Self.enabledKey)
+        // The day plan's uses kept for tomorrow are the parent's to withdraw.
+        if !enabled { defaults.removeObject(forKey: Self.dayPlanUsesKey) }
         backendPrepared = true
         backend.setOptedOut(!enabled)
     }
@@ -93,6 +96,7 @@ final class Analytics {
         // The foregrounding that should report yesterday can land before this
         // call on a cold launch; running the check here too closes that gap.
         reportPreviousDayIfDue()
+        reportDayPlanIfDue()
     }
 
     // MARK: - Sending
@@ -140,6 +144,7 @@ final class Analytics {
     func appBecameActive() async {
         guard !isInert else { return }
         reportPreviousDayIfDue()
+        reportDayPlanIfDue()
         await checkWidgetIfDue()
     }
 
@@ -175,6 +180,99 @@ final class Analytics {
         let noon = calendar.date(bySettingHour: 12, minute: 0, second: 0, of: yesterday) ?? yesterday
         if track(.dailyActivity(AnalyticsEvent.DailyActivity(counts, reportedAt: noon))) {
             defaults.set(today, forKey: Self.dailyActivityDayKey)
+        }
+    }
+
+    // MARK: - Day plan
+
+    /// The day is kept as its calendar date ("2026-12-02"), not an instant:
+    /// a start of day moves with the time zone, so after a flight a day's key
+    /// would read as yesterday's or as a second today.
+    private struct DayPlanDay: Codable {
+        var day: String
+        var uses: [AnalyticsEvent.DayPlanUse]
+    }
+
+    private func dayKey(_ date: Date) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+
+    /// A day's uses in one fixed order, never the order they happened in: the
+    /// backend numbers events as they arrive, so that order would rebuild the
+    /// day's sequence of care states even under one noon timestamp.
+    private static func ordered(_ uses: [AnalyticsEvent.DayPlanUse]) -> [AnalyticsEvent.DayPlanUse] {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        let keyed = uses.map { (String(decoding: (try? encoder.encode($0)) ?? Data(), as: UTF8.self), $0) }
+        return keyed.sorted { $0.0 < $1.0 }.map(\.1)
+    }
+
+    /// Keeps one use of the day plan for today's report, sent tomorrow; a use
+    /// already kept today is not kept twice. Nothing while opted out, so such
+    /// a day is never sent.
+    func noteDayPlan(_ use: AnalyticsEvent.DayPlanUse) {
+        guard !isInert, isEnabled else { return }
+        let today = dayKey(clock())
+        var days = dayPlanDays
+        if let index = days.firstIndex(where: { $0.day == today }) {
+            guard !days[index].uses.contains(use) else { return }
+            days[index].uses = Self.ordered(days[index].uses + [use])
+        } else {
+            days.append(DayPlanDay(day: today, uses: [use]))
+        }
+        dayPlanDays = days
+    }
+
+    /// Every kept day before today, each use once, stamped at noon of its own
+    /// day and outside any session. Unlike `daily_activity` an older day is
+    /// sent too: its uses were kept on that day, nothing is counted later. A
+    /// day goes once sent, and unsent once the parent has opted out; it stays
+    /// while the backend merely cannot send.
+    private func reportDayPlanIfDue() {
+        let today = dayKey(clock())
+        // A day in the future (the clock moved back, or the day-offset hook)
+        // is pulled back into today, as the other day markers are.
+        var days = dayPlanDays.filter { $0.day <= today }
+        let ahead = dayPlanDays.filter { $0.day > today }.flatMap(\.uses)
+        if !ahead.isEmpty {
+            let kept = days.first { $0.day == today }?.uses ?? []
+            let merged = Self.ordered(Array(Set(kept + ahead)))
+            days = days.filter { $0.day != today } + [DayPlanDay(day: today, uses: merged)]
+        }
+        let due = days.filter { $0.day < today }
+        var unsent: [DayPlanDay] = []
+        if !due.isEmpty, isEnabled {
+            prepareBackend()
+            for day in due {
+                let parts = day.day.split(separator: "-").compactMap { Int($0) }
+                // Noon by the calendar, as for `daily_activity`.
+                guard backend.canSend, parts.count == 3,
+                      let noon = calendar.date(from: DateComponents(year: parts[0], month: parts[1],
+                                                                    day: parts[2], hour: 12)) else {
+                    unsent.append(day)
+                    continue
+                }
+                // Every use is offered even after a refusal; the day stays
+                // unless all of them went.
+                let sent = Self.ordered(day.uses).reduce(true) { track(.dayPlanUsed($1, reportedAt: noon)) && $0 }
+                if !sent { unsent.append(day) }
+            }
+        }
+        dayPlanDays = unsent + days.filter { $0.day >= today }
+    }
+
+    private var dayPlanDays: [DayPlanDay] {
+        get {
+            defaults.data(forKey: Self.dayPlanUsesKey)
+                .flatMap { try? JSONDecoder().decode([DayPlanDay].self, from: $0) } ?? []
+        }
+        set {
+            if newValue.isEmpty {
+                defaults.removeObject(forKey: Self.dayPlanUsesKey)
+            } else {
+                defaults.set(try? JSONEncoder().encode(newValue), forKey: Self.dayPlanUsesKey)
+            }
         }
     }
 

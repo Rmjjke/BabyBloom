@@ -371,6 +371,7 @@ private struct SleepRemindersForm: View {
         var value = reminder(kind)
         value.isOn = isOn
         store(kind, value)
+        DayPlanUsage.record(.reminderSwitched(.init(kind), isOn: isOn))
         if isOn { askIfNotAsked() }
     }
 
@@ -390,6 +391,7 @@ private struct SleepRemindersForm: View {
         guard var reminder = own.first(where: { $0.id == id }) else { return }
         reminder.isOn = isOn
         save(reminder)
+        DayPlanUsage.record(.reminderSwitched(.own, isOn: isOn))
         if isOn { askIfNotAsked() }
     }
 

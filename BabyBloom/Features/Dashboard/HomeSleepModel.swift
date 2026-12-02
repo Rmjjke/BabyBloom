@@ -25,10 +25,31 @@ final class HomeSleepModel {
         let summary: SleepDaySummary?
         /// Under the card: the next feeding, or the last one once it is due.
         let feeding: FeedingLine?
+        /// The start of the day it was read on: a reading left from the last
+        /// session is not today's.
+        let day: Date
 
         var card: SleepCardContent { SleepCardContent(now, schedule: schedule) }
         /// The day-plan screen's list, from the same moment as the card.
         var list: SleepPlanList { SleepPlanList(now, summary: summary) }
+
+        /// What Home shows of the day plan, for the day's analytics report.
+        var dayPlanUses: [AnalyticsEvent.DayPlanUse] {
+            [.cardSeen(.init(now.card.state))] + (feeding.map { [.feedingLineShown(.init($0))] } ?? [])
+        }
+
+        struct DayPlanSeen: Equatable {
+            let day: Date
+            let uses: [AnalyticsEvent.DayPlanUse]
+        }
+
+        var dayPlanSeen: DayPlanSeen { DayPlanSeen(day: day, uses: dayPlanUses) }
+
+        /// The uses to record now: none from a reading made on another day,
+        /// such as the one left from last night until Home reads again.
+        func dayPlanUses(at now: Date) -> [AnalyticsEvent.DayPlanUse] {
+            Calendar.current.isDate(day, inSameDayAs: now) ? dayPlanUses : []
+        }
 
         var notice: SleepNoticeContent? {
             now.notice.map {
@@ -72,16 +93,15 @@ final class HomeSleepModel {
         let new = Reading(babyID: baby.id, now: read, schedule: plan.schedule,
                           age: SleepNoticeContent.Age(month: plan.month, isCorrected: corrected != baby.birthDate),
                           running: plan.running, continuable: plan.continuable, summary: plan.summary,
-                          feeding: feedingLine(baby, now: now))
+                          feeding: feedingLine(baby, now: now), day: Calendar.current.startOfDay(for: now))
         if new != reading { reading = new }
     }
 
-    /// The widget's forecast from the same feedings. From 12 months by the
-    /// birth date the forecast ends, so does the line.
+    /// The widget's forecast from the same feedings the feeding reminder
+    /// reads. From 12 months by the birth date the forecast ends, so does the
+    /// line.
     private func feedingLine(_ baby: Baby, now: Date) -> FeedingLine? {
-        var newest = FetchDescriptor<FeedingEntry>(sortBy: [SortDescriptor(\.startTime, order: .reverse)])
-        newest.fetchLimit = FeedingRhythm.rhythmWindow
-        let starts = ((try? context().fetch(newest)) ?? []).map(\.startTime)
+        let starts = TimerActions.recentFeedingTimes(in: context())
         let forecast = FeedingRhythm.forecast(newestFirst: starts, ageMonths: Baby.months(from: baby.birthDate, to: now))
         return FeedingLine.read(forecast, now: now)
     }
@@ -137,11 +157,13 @@ final class HomeSleepModel {
     func hideForToday(_ hint: SleepHint.Kind, now: Date = AppClock.now) {
         guard let reading else { return }
         settings.dismissUntilTomorrow(hint.rawValue, day: reading.now.today.day)
+        DayPlanUsage.record(.hintDismissed(.init(hint), .today))
         refresh(now: now)
     }
 
     func turnOff(_ hint: SleepHint.Kind, now: Date = AppClock.now) {
         settings.hide(hint.rawValue)
+        DayPlanUsage.record(.hintDismissed(.init(hint), .forGood))
         refresh(now: now)
     }
 
@@ -154,7 +176,7 @@ final class HomeSleepModel {
            baby.id == reading?.babyID {
             var saved = SleepScheduleEdit.Saved(baby)
             saved.bedtimeMinutes = minutes
-            SleepScheduleStore.save(saved, to: baby, in: context)
+            SleepScheduleStore.save(saved, to: baby, from: .home, in: context)
         }
         refresh(now: now)
     }

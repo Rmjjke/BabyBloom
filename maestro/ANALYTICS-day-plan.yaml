@@ -1,0 +1,112 @@
+# The day plan's uses go out the next day: a day on the plan (the next-sleep
+# card seen, a bottle logged so the next-feeding line shows, the plan opened
+# from Home and from the Sleep tab, a sleep reminder switched), then a launch
+# one day ahead (-BBAnalyticsDayOffset 1) sends each distinct use once,
+# stamped at the previous day's noon, outside any session.
+# The simulator-only spy (-BBAnalyticsSpy) writes each payload to the unified
+# log instead of sending it; the flow drives the walk and the events are read
+# from the log afterwards. The spy switches on only in a build that carries an
+# analytics key: any dummy value in Config/Secrets.xcconfig does.
+#   xcrun simctl spawn <udid> log show --last 10m --info --style compact \
+#     --predicate 'subsystem == "com.nenita.app" AND category == "Analytics"'
+# The notification prompt's button is the simulator's language (ALLOW_BUTTON).
+#   maestro test -e APP_LANG=en -e ALLOW_BUTTON="Allow" ANALYTICS-day-plan.yaml
+appId: com.nenita.app
+tags: [analytics, day-plan]
+---
+# Day 1: the uses.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "healthy"
+      "-BBAnalyticsSpy": "true"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 20000
+- assertNotVisible:
+    id: "home.next_feeding"
+- tapOn:
+    id: "tabbar.feeding"
+- tapOn:
+    id: "feeding.add"
+- tapOn:
+    id: "feeding.type.formula"
+- tapOn:
+    id: "feeding.save"
+- waitForAnimationToEnd
+- tapOn:
+    id: "tabbar.home"
+- scrollUntilVisible:
+    element:
+      id: "home.next_feeding"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: UP
+- tapOn:
+    id: "home.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.screen"
+    timeout: 10000
+- tapOn:
+    id: "tabbar.sleep"
+- tapOn:
+    id: "sleep.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.screen"
+    timeout: 10000
+- tapOn:
+    id: "tabbar.more"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      id: "settings.sleep_reminders"
+    direction: DOWN
+- tapOn:
+    id: "settings.sleep_reminders"
+- tapOn:
+    id: "sleepreminders.allow"
+- tapOn: "${ALLOW_BUTTON}"
+- waitForAnimationToEnd
+# The switch, not its label (a tap on the label leaves it as it was): off,
+# then on again, as the reminder was.
+- assertVisible:
+    id: "sleepreminders.before_nap"
+    checked: true
+- tapOn:
+    point: "360,194"
+- assertVisible:
+    id: "sleepreminders.before_nap"
+    checked: false
+- tapOn:
+    point: "360,194"
+- assertVisible:
+    id: "sleepreminders.before_nap"
+    checked: true
+
+# Day 2: the same store, one day ahead for the analytics clock only.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBAnalyticsSpy": "true"
+      "-BBAnalyticsDayOffset": "1"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 20000

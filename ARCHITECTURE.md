@@ -118,8 +118,11 @@ rule and `now`; it builds the adapter's input with running sleep left out and
 every piece held at `now` (one begun later dropped, one ending later cut).
 Home's today (`total(day:)`), the weekly summary and its chart, the doctor
 report (`Input.sleepRule`), the PDF Summary card (`sleepSummary`; a night of
-several pieces is one sleep) and the offer cards' sleep figures all take an
-optional reading, so a day's total cannot differ between them. The store
+several pieces is one sleep), the offer cards' sleep figures and the Sleep
+tab's Today tiles and weekly bars (`SleepTabCounts`; its episodes are the
+day's records, `pieceCount(day:)`, so a night with one waking is two) all
+take an optional reading, so a day's total cannot differ between them. The
+Sleep tab's History list stays records by start time. The store
 bridges fill it only with `DayPlanFlag` on (`SleepDayReading.current`); a
 reader given none counts records as 1.4.0 did. The report's longest sleep
 is the longest piece, the CSV stays one row a record, the offer cards' bars
@@ -2718,7 +2721,8 @@ remote config (no event data) until the process exits.
 **Once-only markers are spent on delivery.** `track` answers whether the event
 reached a backend that `canSend`. `first_entry` kinds, the `daily_activity` day,
 the `history_lock_shown` surface-day, the `widget_installed` flag and an Ask to
-Buy marker are recorded only on a yes, so a retired backend burns none of them.
+Buy marker are recorded only on a yes (and a kept day-plan day is dropped only on
+a yes), so a retired backend burns none of them.
 The one deliberate exception is the parent's own opt-out: a kind logged while
 opted out is still marked seen (no false "first" after opting back in), and an
 opted-out day is marked handled (never back-filled with data from a period the
@@ -2784,6 +2788,40 @@ re-read `Configuration`, `TrackingOptions`, `ContextPlugin`, `Sessions`,
 | `offer_shown` | `content`: `first_result_days` \| `first_result_point` \| `first_week` \| `history_edge` \| `month_report` \| `growth_point` | `OfferService.recordShown`, once per card however often Home redraws |
 | `offer_closed` | `content`, `expired`: Bool | `OfferService.recordClosed` (×, `expired: false`), or `evaluate` when a card's 3 days ran out (`expired: true`) |
 | `offer_tapped` | `content` | `OfferService.recordTapped`; the paywall it opens sends its own `paywall_shown` with `source: offer` the content as the `content` property |
+| `sleep_card_state_seen` | `state`: `topping_up` \| `sleep_running` \| `empty` \| `night_waking` \| `early_morning` \| `night_not_logged` \| `day_not_started` \| `night_only` \| `seems_not_logged` \| `getting_acquainted` \| `time_to_sleep` \| `just_woke` \| `soon` \| `next_sleep` | `HomeSleepSection`, from `Reading.dayPlanUses`, while Home is in front. Day plan: kept for the day, sent the next day (below) |
+| `home_sleep_logged` | `action`: `fell_asleep` \| `woke_up` | `SleepLogModel.logged` on a `.saved` result, for Home's block only (`isOnHome`); not the Sleep screen's block, a changed start or Home's add-sleep sheet. Day plan |
+| `sleep_question_answered` | `topic`: `start` \| `type` \| `wake` \| `early` \| `midnight`; `answer`: `time_kept` \| `time_changed` \| `nap` \| `night` | `SleepQuestionSession.answer`, when an answer was saved (never a refused one, never "Continue Timer"); the time itself never goes out. Day plan |
+| `sleep_hint_dismissed` | `hint`: `early_bedtime` \| `awake_long` \| `nap_count_misfit` \| `short_night` \| `short_nap` \| `nap_count_changed` \| `sleeping_longer` \| `bedtime_moved`; `how`: `today` \| `for_good` | `HomeSleepModel.hideForToday` / `turnOff`. Day plan |
+| `sleep_schedule_changed` | `field`: `wake` \| `bedtime` \| `naps`; `source`: `schedule` \| `home` \| `onboarding` | `SleepScheduleStore.save(_:to:from:in:)`, one per field the save changed (`changedFields`), never the value; the onboarding's schedule page from `OnboardingView.createAndFinish` against the empty schedule. Day plan |
+| `sleep_reminder_switched` | `reminder`: `before_nap` \| `before_bedtime` \| `before_wake` \| `own`; `on`: Bool | `SleepRemindersView`, the three plan switches and the switch of any own reminder. Day plan |
+| `day_plan_opened` | `from`: `home` \| `sleep` | `DayPlanView(from:).onAppear`. Day plan |
+| `next_feeding_shown` | `line`: `next` \| `last` | `HomeSleepSection` with the card, from `Reading.dayPlanUses`. Day plan |
+
+**The day plan's events are sent the next day.** Each of the eight events
+above marked "Day plan" happens at a moment of the baby's care — the card's
+state at 3:00, a sleep logged, a question after a stop — so none is sent when
+it happens: its own client time under the persistent id would rebuild the care
+timeline `daily_activity` exists to avoid. A call site hands the use to
+`DayPlanUsage.record` (a seam tests replace with a spy; the facade is a no-op
+in the test host), which calls `Analytics.noteDayPlan`. The facade keeps each
+DISTINCT use per local day in `analytics.dayPlanUses` — the tenth look at the
+same state that day adds nothing — and `reportDayPlanIfDue`, run from `start`
+and `appBecameActive`, sends every stored day before today, each use once,
+stamped at noon of its own day with `sessionId -1`, like `daily_activity`.
+A day's uses are kept and sent in one fixed order (sorted by their encoding),
+never the order they happened in: the backend numbers events as they arrive,
+so arrival order alone would replay the night's card states. A day is keyed by
+its calendar date ("2026-12-02"), not an instant, so a time-zone change neither
+finishes today early nor opens a second today; a day ahead of the clock is
+pulled back into today, as the other day markers are. A day is dropped only
+once every one of its uses reached a backend that `canSend`; a retired backend
+keeps it for the next launch. Home records from a reading made today only
+(`Reading.dayPlanUses(at:)`), so the card left from last night is not counted
+for the morning before Home reads again. Opted out, nothing is kept, and
+turning the setting off removes the stored days. So a chart reads "on how many
+days was this used", never "how often" or "when". A view-level site (card seen,
+a reminder, the plan opened) is checked with `-BBAnalyticsSpy` on the simulator,
+not by a unit test.
 
 Every event also carries `build_channel`. `Resources/PrivacyInfo.xcprivacy`
 declares Product Interaction, Device ID and Purchase History (Analytics) and

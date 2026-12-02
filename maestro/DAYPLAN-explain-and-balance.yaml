@@ -1,0 +1,204 @@
+# The day plan screen's last two parts, with the day plan on:
+#   - "How the Plan Works" opens a sheet of steps, the guide line last, and closes;
+#   - the day balance is off until its switch on the Sleep Schedule screen is on;
+#     then it shows the day's sleep against the usual range, and its result line
+#     only once the night has begun; under 4 months a softer line takes its place;
+#   - on a day with missing sleeps and on a night-only day there is no balance.
+# A launch with a seed starts with the switch off, so each part turns it on.
+#
+# The switch is tapped by point once the schedule screen is scrolled to its end
+# (iPhone 17, text size Large): a tap on a switch row's label does not flip it.
+# The row that opens the schedule is found by text, from -e:
+#   en: maestro test -e APP_LANG=en -e SCHEDULE="Sleep Schedule" DAYPLAN-explain-and-balance.yaml
+#   ru: maestro test -e APP_LANG=ru -e SCHEDULE="Режим сна" DAYPLAN-explain-and-balance.yaml
+appId: com.nenita.app
+tags: [regression, day-plan]
+---
+# 1. 11:30: no balance by default; the explanation sheet.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "dayOnPlan"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.day_plan"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+- tapOn:
+    id: "home.day_plan"
+- scrollUntilVisible:
+    element:
+      id: "dayplan.how"
+    direction: DOWN
+- assertNotVisible:
+    id: "dayplan.balance"
+- tapOn:
+    id: "dayplan.how"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.how.times"
+    timeout: 5000
+- takeScreenshot: explain-1-sheet-${APP_LANG}
+- scrollUntilVisible:
+    element:
+      id: "dayplan.how.guide"
+    direction: DOWN
+- assertVisible:
+    id: "dayplan.how.feeding"
+- takeScreenshot: explain-2-sheet-end-${APP_LANG}
+- tapOn:
+    id: "dayplan.how.close"
+- extendedWaitUntil:
+    notVisible:
+      id: "dayplan.how.guide"
+    timeout: 5000
+- assertVisible:
+    id: "dayplan.how"
+
+# 2. The switch on: the balance shows, without a result before the night.
+- tapOn:
+    point: "90%,93%"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      text: "${SCHEDULE}"
+    direction: DOWN
+    centerElement: true
+- tapOn: "${SCHEDULE}"
+- scrollUntilVisible:
+    element:
+      id: "schedule.balance"
+    direction: DOWN
+- scroll
+- scroll
+- waitForAnimationToEnd
+- tapOn:
+    point: "86%,77%"
+- assertVisible:
+    id: "schedule.balance"
+    checked: true
+- tapOn:
+    point: "10%,93%"
+- scrollUntilVisible:
+    element:
+      id: "dayplan.balance"
+    direction: DOWN
+- takeScreenshot: explain-3-balance-day-${APP_LANG}
+
+# 3. 03:00, after the night began: the result line.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "nightWaking0300"
+      "-BBNow": "2026-11-30T03:00:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.day_plan"
+    timeout: 15000
+- tapOn:
+    point: "90%,93%"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      text: "${SCHEDULE}"
+    direction: DOWN
+    centerElement: true
+- tapOn: "${SCHEDULE}"
+- scrollUntilVisible:
+    element:
+      id: "schedule.balance"
+    direction: DOWN
+- scroll
+- scroll
+- waitForAnimationToEnd
+- tapOn:
+    point: "86%,77%"
+- assertVisible:
+    id: "schedule.balance"
+    checked: true
+- tapOn:
+    point: "10%,93%"
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+- tapOn:
+    id: "home.day_plan"
+- scrollUntilVisible:
+    element:
+      id: "dayplan.balance"
+    direction: DOWN
+- takeScreenshot: explain-4-balance-night-${APP_LANG}
+
+# 4. A day with missing sleeps: no balance with the switch on.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "dayAbandoned"
+      "-BBNow": "2026-11-30T15:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.day_plan"
+    timeout: 15000
+- tapOn:
+    point: "90%,93%"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      text: "${SCHEDULE}"
+    direction: DOWN
+    centerElement: true
+- tapOn: "${SCHEDULE}"
+- scrollUntilVisible:
+    element:
+      id: "schedule.balance"
+    direction: DOWN
+- scroll
+- scroll
+- waitForAnimationToEnd
+- tapOn:
+    point: "86%,77%"
+- assertVisible:
+    id: "schedule.balance"
+    checked: true
+- tapOn:
+    point: "10%,93%"
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+- tapOn:
+    id: "home.day_plan"
+- scrollUntilVisible:
+    element:
+      id: "dayplan.how"
+    direction: DOWN
+- assertVisible:
+    id: "dayplan.note.reason"
+- assertNotVisible:
+    id: "dayplan.balance"

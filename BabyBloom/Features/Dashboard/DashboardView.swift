@@ -54,7 +54,7 @@ struct DashboardView: View {
     /// back while Home has stayed on screen.
     @State private var returningFromBackground = false
     @AppStorage("weekly.hiddenWeek") private var hiddenWeek = ""
-    @State private var sleepLog = SleepLogModel(hasAwakeTitle: true)
+    @State private var sleepLog = SleepLogModel(hasAwakeTitle: true, isOnHome: true)
     /// The sleep card's and its notice's own sheets and push.
     @State private var sleepScreen = HomeSleepScreen()
     /// Cancels the running sleep; Home deletes no finished one.

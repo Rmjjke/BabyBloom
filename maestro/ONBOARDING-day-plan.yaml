@@ -1,0 +1,138 @@
+# The onboarding with the day plan on: ten pages, the schedule page right
+# after Birth, and Home opens on the next-sleep card with the base plan's next
+# slot (a time; VoiceOver reads its "≈" as "about"). Notifications are skipped
+# ("Not now"), so no system prompt is raised. With the day plan off: the nine
+# pages, no schedule page.
+# The name field is found by its placeholder, from -e:
+#   en: maestro test -e APP_LANG=en -e NAME_FIELD="Baby's name" ONBOARDING-day-plan.yaml
+#   ru: maestro test -e APP_LANG=ru -e NAME_FIELD="Имя ребёнка" ONBOARDING-day-plan.yaml
+appId: com.nenita.app
+tags: [regression, day-plan, onboarding]
+---
+# 1. The day plan on: ten pages.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.welcome"
+    timeout: 20000
+- takeScreenshot: onboarding-1-welcome-${APP_LANG}
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.name"
+    timeout: 20000
+- tapOn: "${NAME_FIELD}"
+- inputText: "Mia"
+- pressKey: Enter
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.birth"
+    timeout: 20000
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.schedule"
+    timeout: 20000
+- assertVisible:
+    id: "onboarding.schedule.preview"
+- assertNotVisible:
+    id: "onboarding.schedule.fit"
+- takeScreenshot: onboarding-2-schedule-${APP_LANG}
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.feeding"
+    timeout: 20000
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.growth"
+    timeout: 20000
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.fact"
+    timeout: 20000
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.growth_showcase"
+    timeout: 20000
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.notifications"
+    timeout: 20000
+- takeScreenshot: onboarding-3-notifications-${APP_LANG}
+- tapOn:
+    id: "onboarding.skip"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.widgets"
+    timeout: 20000
+- takeScreenshot: onboarding-4-widgets-${APP_LANG}
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 20000
+- assertVisible:
+    id: "home.next_sleep.hero"
+    text: ".*[0-9]:[0-9][0-9].*"
+- assertNotVisible:
+    id: "home.notice"
+- takeScreenshot: onboarding-5-home-${APP_LANG}
+
+# 2. The day plan off: no schedule page after Birth.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "off"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.welcome"
+    timeout: 20000
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.name"
+    timeout: 20000
+- tapOn: "${NAME_FIELD}"
+- inputText: "Mia"
+- pressKey: Enter
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.birth"
+    timeout: 20000
+- tapOn:
+    id: "onboarding.next"
+- extendedWaitUntil:
+    visible:
+      id: "onboarding.page.feeding"
+    timeout: 20000
+- assertNotVisible:
+    id: "onboarding.page.schedule"

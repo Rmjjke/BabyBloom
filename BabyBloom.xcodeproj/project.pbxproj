@@ -95,6 +95,7 @@
 		2545546E391C7F033313B63D /* CustomEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50258D2BEF608D26A2639534 /* CustomEvent.swift */; };
 		257A70228DB3ABDABF6484D9 /* MedicationReportSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 674082C5CACCFB2C1153391A /* MedicationReportSummaryTests.swift */; };
 		25A9F7B411CB9EFB0793C827 /* SleepTimeField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07B0233B708FF5D9F9C61A00 /* SleepTimeField.swift */; };
+		260238CEAE39715BE65744B0 /* AnalyticsEvent+DayPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A4C5D4C2862A2DC41EE0E20 /* AnalyticsEvent+DayPlan.swift */; };
 		26568783E2D6605496745637 /* WHOGrowthStandard+Length.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE1C953E6C9361CC62C31C5A /* WHOGrowthStandard+Length.swift */; };
 		26C2AF0C818E19D8A69B484F /* FormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A99868F52DF430ACD72633A /* FormattingTests.swift */; };
 		2712D54D13E24ADCB4DE0672 /* RecentActivityDayLabelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1FACAF9EAB18D2F44141D94 /* RecentActivityDayLabelTests.swift */; };
@@ -706,6 +707,7 @@
 		390F8BD3D44D73D72C6D2893 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
 		3A043F4693581CD831487FD2 /* FeedingLine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedingLine.swift; sourceTree = "<group>"; };
 		3A2DCA65186F68E00645DF02 /* BBFab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BBFab.swift; sourceTree = "<group>"; };
+		3A4C5D4C2862A2DC41EE0E20 /* AnalyticsEvent+DayPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AnalyticsEvent+DayPlan.swift"; sourceTree = "<group>"; };
 		3B9D2F77E9AE7A5CB89E5132 /* SleepPlanDeviceSettings+Timer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SleepPlanDeviceSettings+Timer.swift"; sourceTree = "<group>"; };
 		3BE30C0F950B6399116428B2 /* QuestionSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuestionSheet.swift; sourceTree = "<group>"; };
 		3BE5DE7DE3C944320C882395 /* pt-PT.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "pt-PT.json"; sourceTree = "<group>"; };
@@ -2002,6 +2004,7 @@
 				788C49E15D8A3D66502ADD8D /* Analytics.swift */,
 				D63179AF1B5A54A645E0AB24 /* AnalyticsBackend.swift */,
 				16311BC78AF28F08F304583D /* AnalyticsEvent.swift */,
+				3A4C5D4C2862A2DC41EE0E20 /* AnalyticsEvent+DayPlan.swift */,
 				C47139363776A0047D8C4653 /* DailyActivityCounter.swift */,
 				C9C0635F821A377DF6E6181B /* LoggingAnalyticsBackend.swift */,
 			);
@@ -2372,6 +2375,7 @@
 				949FFE0B196C5DD898EC866D /* AmplitudeAnalyticsBackend.swift in Sources */,
 				F9B386AEF053A4238E530F8C /* Analytics.swift in Sources */,
 				1E34D33370F1AD7BFCB9693F /* AnalyticsBackend.swift in Sources */,
+				260238CEAE39715BE65744B0 /* AnalyticsEvent+DayPlan.swift in Sources */,
 				F251C878780E8A4C77140E27 /* AnalyticsEvent.swift in Sources */,
 				B7356C1F4BAE165CACDEE760 /* AppAppearance.swift in Sources */,
 				07E46BD1A3FDE2140DAACDE4 /* AppClock.swift in Sources */,

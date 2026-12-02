@@ -22,8 +22,10 @@ struct SleepView: View {
 
     private var baby: Baby? { babies.first }
 
-    private var todayEntries: [SleepEntry] {
-        entries.filter { Calendar.current.isDate($0.startTime, inSameDayAs: AppClock.now) }
+    /// The Today tiles and the weekly bars; built once per read, so the
+    /// chart's seven days share one flag check.
+    private var counts: SleepTabCounts {
+        SleepTabCounts.current(entries: entries, baby: baby)
     }
 
     private var activeEntry: SleepEntry? {
@@ -35,10 +37,6 @@ struct SleepView: View {
     private var recentSleeps: [SleepPiece] {
         let since = AppClock.now.addingTimeInterval(-SleepDays.lookBack)
         return entries.filter { $0.isActive || $0.startTime >= since }.map { SleepPiece($0) }
-    }
-
-    private var totalSleepToday: TimeInterval {
-        todayEntries.filter { !$0.isActive }.reduce(0) { $0 + $1.duration }
     }
 
     var body: some View {
@@ -115,7 +113,7 @@ struct SleepView: View {
                 .padding(.bottom, BBTheme.Spacing.md)
         }
         .bbScreenTitle("tab.sleep".l)
-        .navigationDestination(isPresented: $showsPlan) { DayPlanView() }
+        .navigationDestination(isPresented: $showsPlan) { DayPlanView(from: .sleep) }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
@@ -181,18 +179,19 @@ struct SleepView: View {
 
     // MARK: - Today
     private var todaySection: some View {
-        VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
+        let counts = counts
+        return VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
             BBSectionHeader(title: "section.today")
             BBStatGrid {
                 BBStatCard(
                     title: "stat.sleep_episodes",
-                    value: "\(todayEntries.count)",
+                    value: "\(counts.episodesToday)",
                     icon: "moon.fill",
                     color: BBTheme.Colors.sleep
                 )
                 BBStatCard(
                     title: "stat.total",
-                    value: DurationText.minutes(Int(totalSleepToday) / 60),
+                    value: DurationText.minutes(Int(counts.totalToday) / 60),
                     icon: "clock.fill",
                     color: BBTheme.Colors.primary
                 )
@@ -202,21 +201,15 @@ struct SleepView: View {
 
     // MARK: - Weekly Chart
     private var weeklyChartSection: some View {
-        WeeklyChartSection(tracker: .sleep, valueFor: sleepHoursOn, onUnlock: { paywallSource = .weeklyChart }) {
+        let counts = counts
+        return WeeklyChartSection(tracker: .sleep, valueFor: counts.hours(on:), onUnlock: { paywallSource = .weeklyChart }) {
             BBWeeklyBarChart(
-                valueFor: sleepHoursOn,
+                valueFor: counts.hours(on:),
                 color: BBTheme.Colors.sleep,
                 formatValue: { v in v == 0 ? "0" : v.appDecimal(1) },
                 voiceOverValue: Self.chartVoiceOverValue(hours:)
             )
         }
-    }
-
-    private func sleepHoursOn(_ date: Date) -> Double {
-        let dayEntries = entries.filter {
-            Calendar.current.isDate($0.startTime, inSameDayAs: date) && !$0.isActive
-        }
-        return dayEntries.reduce(0) { $0 + $1.duration } / 3600
     }
 
     /// A day's bar as VoiceOver reads it: the day's sleep in whole minutes,
@@ -281,6 +274,59 @@ struct SleepView: View {
     private func deleteAll(_ items: [SleepEntry]) {
         deleter.dropLine()
         TimerActions.delete(sleeps: items, in: modelContext)
+    }
+}
+
+// MARK: - Today tiles and weekly bars
+/// What the Sleep tab counts. With the day plan on, a day is its sleep day,
+/// read as Home's tile reads it: last night whole on this morning, tonight's
+/// on tomorrow, so Home, the Total tile and today's bar say the same. Off,
+/// every record started that day, as 1.4.0 counted. The History list below
+/// stays records by start time either way, like the CSV.
+struct SleepTabCounts {
+    var entries: [SleepEntry]
+    /// Nil with the day plan off or no baby: the 1.4.0 count.
+    var rule: SleepJoinRule?
+    var now: Date
+    var calendar: Calendar = .current
+
+    static func current(entries: [SleepEntry], baby: Baby?, now: Date = AppClock.now,
+                        on: Bool = DayPlanFlag.isOn) -> SleepTabCounts {
+        SleepTabCounts(entries: entries, rule: on ? baby?.sleepJoinRule : nil, now: now)
+    }
+
+    /// Records, not sleeps: a night with one waking is two.
+    var episodesToday: Int {
+        guard let reading = reading(for: now) else { return started(on: now).count }
+        return reading.pieceCount(day: now, calendar: calendar)
+    }
+
+    var totalToday: TimeInterval {
+        guard let reading = reading(for: now) else { return finishedTotal(on: now) }
+        return reading.total(day: now, calendar: calendar)
+    }
+
+    /// A bar of the weekly chart; today's is the Total tile in hours.
+    func hours(on date: Date) -> Double {
+        guard let reading = reading(for: date) else { return finishedTotal(on: date) / 3600 }
+        return reading.total(day: date, calendar: calendar) / 3600
+    }
+
+    /// Each day takes the pieces from `lookBack` before its midnight on, as
+    /// Home's tile does, so a past week of the chart has its first night too.
+    private func reading(for day: Date) -> SleepDayReading? {
+        guard let rule else { return nil }
+        let since = calendar.startOfDay(for: day).addingTimeInterval(-SleepDays.lookBack)
+        let kept = entries.filter { $0.startTime >= since }
+        return SleepDayReading(pieces: kept.map(SleepPiece.init), rule: rule, now: now)
+    }
+
+    private func started(on day: Date) -> [SleepEntry] {
+        entries.filter { calendar.isDate($0.startTime, inSameDayAs: day) }
+    }
+
+    private func finishedTotal(on day: Date) -> TimeInterval {
+        started(on: day).filter { !$0.isActive }.reduce(0) { $0 + $1.duration }
     }
 }
 

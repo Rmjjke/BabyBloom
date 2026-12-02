@@ -1,0 +1,288 @@
+# Sleep reminders under Profile → Notifications, with the day plan on:
+#   - before notifications are asked: the "not allowed yet" notice with Allow;
+#     before a nap and before bedtime on at 20 min, before a nap's planned end off;
+#   - an own reminder needs a text that is more than spaces, and a deleted one goes;
+#   - five own reminders: no Add;
+#   - refused by iOS: the "off" notice with one button to Settings, the switches
+#     shown off without their lead times, and Home's next-sleep card unchanged;
+#   - allowed: no notice, the lead times shown;
+#   - with the day plan off the row is not there.
+# A launch with clearState returns the notification answer to "not asked"; the
+# last part reads that back. Each launch leaves the notification permission
+# unset: by default the driver answers the iOS alert with Allow by itself before
+# the flow's own tap, so a refusal would come out allowed on an English device.
+#
+# Texts come from -e: the delete alert's button (app language) and the iOS
+# permission alert's buttons (the simulator's language, e.g. English "Allow" /
+# "Don’t Allow" with a curly apostrophe, matched by a regex dot):
+#   maestro test -e APP_LANG=en -e DELETE=Delete -e ALLOW=Allow -e DENY="Don.t Allow" SLEEP-reminders-settings.yaml
+#   maestro test -e APP_LANG=ru -e DELETE=Удалить -e ALLOW=Allow -e DENY="Don.t Allow" SLEEP-reminders-settings.yaml
+appId: com.nenita.app
+tags: [regression, day-plan]
+---
+# 1. Not asked yet: the defaults, then an own reminder added and deleted.
+- launchApp:
+    permissions:
+      notifications: unset
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "dayOnPlan"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    point: "90%,93%"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      id: "settings.sleep_reminders"
+    direction: DOWN
+- tapOn:
+    id: "settings.sleep_reminders"
+- extendedWaitUntil:
+    visible:
+      id: "sleepreminders.allow"
+    timeout: 5000
+- assertVisible:
+    id: "sleepreminders.before_nap"
+    checked: true
+- assertVisible:
+    id: "sleepreminders.before_nap.lead"
+    text: ".*20.*"
+- assertVisible:
+    id: "sleepreminders.before_bedtime"
+    checked: true
+- assertVisible:
+    id: "sleepreminders.before_bedtime.lead"
+    text: ".*20.*"
+- assertVisible:
+    id: "sleepreminders.before_wake"
+    checked: false
+- assertNotVisible:
+    id: "sleepreminders.before_wake.lead"
+- takeScreenshot: reminders-1-not-asked-${APP_LANG}
+- scrollUntilVisible:
+    element:
+      id: "sleepreminders.add"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "sleepreminders.add"
+- tapOn:
+    id: "sleepreminders.edit.text"
+- inputText: "   "
+- assertVisible:
+    id: "sleepreminders.edit.bar_save"
+    enabled: false
+- inputText: "Walk"
+- assertVisible:
+    id: "sleepreminders.edit.bar_save"
+    enabled: true
+- tapOn:
+    id: "sleepreminders.edit.bar_save"
+- extendedWaitUntil:
+    visible:
+      id: "sleepreminders.own.0"
+      text: "Walk.*"
+    timeout: 5000
+- tapOn:
+    id: "sleepreminders.own.0"
+- scrollUntilVisible:
+    element:
+      id: "sleepreminders.edit.delete"
+    direction: DOWN
+- tapOn:
+    id: "sleepreminders.edit.delete"
+- tapOn:
+    text: "${DELETE}"
+    index: 0
+- extendedWaitUntil:
+    notVisible:
+      id: "sleepreminders.own.0"
+    timeout: 5000
+
+# 2. Five own reminders: no Add. Refused: the notice, the switches off.
+- launchApp:
+    permissions:
+      notifications: unset
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "remindersFull"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    point: "90%,93%"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      id: "settings.sleep_reminders"
+    direction: DOWN
+- tapOn:
+    id: "settings.sleep_reminders"
+- scrollUntilVisible:
+    element:
+      id: "sleepreminders.own.4"
+    direction: DOWN
+- assertNotVisible:
+    id: "sleepreminders.add"
+- takeScreenshot: reminders-2-five-${APP_LANG}
+- scrollUntilVisible:
+    element:
+      id: "sleepreminders.allow"
+    direction: UP
+- tapOn:
+    id: "sleepreminders.allow"
+- tapOn:
+    text: "${DENY}"
+- extendedWaitUntil:
+    visible:
+      id: "sleepreminders.open_settings"
+    timeout: 5000
+- assertVisible:
+    id: "sleepreminders.before_nap"
+    checked: false
+- assertNotVisible:
+    id: "sleepreminders.before_nap.lead"
+- takeScreenshot: reminders-3-refused-${APP_LANG}
+# The plan and the card do not change.
+- launchApp:
+    permissions:
+      notifications: unset
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "remindersFull"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep.hero"
+    timeout: 15000
+- takeScreenshot: reminders-3-refused-home-${APP_LANG}
+
+# 3. Allowed: no notice, the lead times shown.
+- launchApp:
+    permissions:
+      notifications: unset
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "remindersFull"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    point: "90%,93%"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      id: "settings.sleep_reminders"
+    direction: DOWN
+- tapOn:
+    id: "settings.sleep_reminders"
+- tapOn:
+    id: "sleepreminders.allow"
+- tapOn:
+    text: "${ALLOW}"
+- extendedWaitUntil:
+    notVisible:
+      id: "sleepreminders.allow"
+    timeout: 5000
+- assertNotVisible:
+    id: "sleepreminders.open_settings"
+- assertVisible:
+    id: "sleepreminders.before_nap.lead"
+- takeScreenshot: reminders-4-allowed-${APP_LANG}
+
+# 4. The day plan off: no row.
+- launchApp:
+    permissions:
+      notifications: unset
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "off"
+      "-BBSeedScenario": "dayOnPlan"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.quick.sleep"
+    timeout: 15000
+- tapOn:
+    point: "90%,93%"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      id: "settings.reminders"
+    direction: DOWN
+- assertNotVisible:
+    id: "settings.sleep_reminders"
+- takeScreenshot: reminders-5-off-${APP_LANG}
+
+# 5. Back to "not asked" after a clearState launch.
+- launchApp:
+    permissions:
+      notifications: unset
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "dayOnPlan"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    point: "90%,93%"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      id: "settings.sleep_reminders"
+    direction: DOWN
+- tapOn:
+    id: "settings.sleep_reminders"
+- extendedWaitUntil:
+    visible:
+      id: "sleepreminders.allow"
+    timeout: 5000

@@ -1,0 +1,203 @@
+# The questions a sleep's start and stop raise on Home, with the day plan on.
+# Each is asked after the record is saved and only in its case:
+#   - a start before the planned end of the last nap slot is a nap, asked nothing;
+#   - a start after it (and before the hour ahead of bedtime) asks nap or night;
+#   - a planned nap started late asks when the baby fell asleep;
+#   - a nap stopped well short asks whether the baby is awake, and
+#     "Continue Timer" puts the sleep back to running;
+#   - a nap stopped well past its plan asks for the wake time;
+#   - a short nap that crossed midnight asks both on one sheet; an answered
+#     question keeps its title and shows what was saved.
+#
+# Ids drive the screens; the one text is the running card's button, from -e
+# (Maestro 2.x lets a header `env:` override -e):
+#   en: maestro test -e APP_LANG=en -e WOKE="Woke Up" SLEEP-start-stop-questions.yaml
+#   ru: maestro test -e APP_LANG=ru -e WOKE="Проснулся" SLEEP-start-stop-questions.yaml
+appId: com.nenita.app
+tags: [regression, day-plan]
+---
+# 1. 16:30, inside the day's nap slots: a nap, no question.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "napOrNightAsk"
+      "-BBNow": "2026-11-30T16:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    id: "sleep.log.primary"
+- extendedWaitUntil:
+    visible:
+      id: "sleep.log.primary"
+      text: "${WOKE}"
+    timeout: 5000
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "sleep.question.type"
+
+# 2. 18:00, after the last slot: nap or night, answered "Nap".
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "napOrNightAsk"
+      "-BBNow": "2026-11-30T18:00:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    id: "sleep.log.primary"
+- extendedWaitUntil:
+    visible:
+      id: "sleep.question.type"
+    timeout: 5000
+- takeScreenshot: questions-1-nap-or-night-${APP_LANG}
+- tapOn:
+    id: "sleep.question.type.first"
+- extendedWaitUntil:
+    notVisible:
+      id: "sleep.question.type"
+    timeout: 5000
+
+# 3. A planned nap started late.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "napLateStart"
+      "-BBNow": "2026-11-30T10:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    id: "sleep.log.primary"
+- extendedWaitUntil:
+    visible:
+      id: "sleep.question.start"
+    timeout: 5000
+- takeScreenshot: questions-2-late-start-${APP_LANG}
+
+# 4. A 15-minute nap: "Is your baby awake?", then "Continue Timer".
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "napWokeEarly"
+      "-BBNow": "2026-11-30T09:45:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    id: "sleep.log.primary"
+- extendedWaitUntil:
+    visible:
+      id: "sleep.question.early"
+    timeout: 5000
+- takeScreenshot: questions-3-woke-early-${APP_LANG}
+- tapOn:
+    id: "sleep.question.early.second"
+- extendedWaitUntil:
+    visible:
+      id: "sleep.log.primary"
+      text: "${WOKE}"
+    timeout: 5000
+- takeScreenshot: questions-4-continued-${APP_LANG}
+
+# 5. A two-hour nap: the wake time is asked.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "napOverlong"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    id: "sleep.log.primary"
+- extendedWaitUntil:
+    visible:
+      id: "sleep.question.wake"
+    timeout: 5000
+- takeScreenshot: questions-5-wake-time-${APP_LANG}
+
+# 6. 23:30 to 00:05 as a nap: two questions on one sheet.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "napCrossedMidnight"
+      "-BBNow": "2026-11-30T00:05:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- tapOn:
+    id: "sleep.log.primary"
+- extendedWaitUntil:
+    visible:
+      id: "sleep.question.title"
+    timeout: 5000
+- assertVisible:
+    id: "sleep.question.early"
+- assertVisible:
+    id: "sleep.question.midnight"
+- takeScreenshot: questions-6-pair-${APP_LANG}
+- tapOn:
+    id: "sleep.question.early.first"
+- extendedWaitUntil:
+    visible:
+      id: "sleep.question.early.saved"
+    timeout: 5000
+- assertVisible:
+    id: "sleep.question.early"
+- assertNotVisible:
+    id: "sleep.question.early.first"
+- takeScreenshot: questions-7-pair-answered-${APP_LANG}
+- scrollUntilVisible:
+    element:
+      id: "sleep.question.midnight.first"
+    direction: DOWN
+- tapOn:
+    id: "sleep.question.midnight.first"
+- extendedWaitUntil:
+    notVisible:
+      id: "sleep.question.midnight"
+    timeout: 5000

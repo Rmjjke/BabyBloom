@@ -116,25 +116,36 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 Текст напоминания **не** подстраивается под интервал — это фиксированные строки
 `notification.feeding_title` / `notification.feeding_body`; изменяется только момент срабатывания.
 
-> `onFeedingTimerStopped(ageMonths:)` перепланирует `bb.feeding.reminder` по «сырой»
-> возрастной таблице `feedingInterval(...)`, а **не** по умному интервалу (у него нет
-> списка недавних кормлений).
+> При выключенном плане дня `onFeedingTimerStopped` перепланирует `bb.feeding.reminder`
+> по «сырой» возрастной таблице `feedingInterval(...)`, а **не** по умному интервалу.
+
+**При включённом плане дня** (`dayPlanOn`, по умолчанию `DayPlanFlag.isOn`; `TimerActions`
+передаёт его через свой шов `TimerActions.dayPlanOn`) все три события — сохранение, остановка,
+удаление — ставят `bb.feeding.reminder` на время `FeedingRhythm.forecast(...).next`: тот же
+прогноз, что показывают строка «следующее кормление» на главной и виджет. Вход — до 7 новейших
+начал кормлений **после** изменения (`TimerActions.recentFeedingTimes(in:)`, идущее кормление
+включено), возраст — по дате рождения. Задержка = прогноз − сейчас
+(`forecastDelay(newestFirst:ageMonths:now:)`); если время прогноза уже прошло или прогноза нет
+(ничего не записано, 12+ месяцев) — напоминание только отменяется, новое не ставится.
+Тексты, ключи и `bb.feeding.active.bf` не меняются.
 
 ---
 
 ## 4. События и планирование
 
-### Кормление — `onFeedingSaved(ageMonths:babyName:isActiveBF:recentFeedingTimes:)`
+### Кормление — `onFeedingSaved(ageMonths:babyName:isActiveBF:recentFeedingTimes:feedingsNow:dayPlanOn:)`
 1. Сохраняет имя ребёнка (`bb.storedBabyName`).
 2. Если это **первое** кормление (флаг `hasLoggedFirstFeeding` ещё не стоял):
    ставит флаг, планирует `bb.engage.measurements`, активирует напоминания о подгузнике
    (см. §5, гейт первой активации).
-3. Перепланирует `bb.feeding.reminder` от «сейчас» через умный/возрастной интервал (§3).
+3. Перепланирует `bb.feeding.reminder` от «сейчас» через умный/возрастной интервал (§3);
+   при включённом плане дня — на время прогноза по `feedingsNow` (§3).
 4. Если `isActiveBF == true` — планирует `bb.feeding.active.bf` через 40 мин (time-sensitive).
 
-### Остановка таймера ГВ — `onFeedingTimerStopped(ageMonths:)`
+### Остановка таймера ГВ — `onFeedingTimerStopped(ageMonths:feedingsNow:dayPlanOn:)`
 Отменяет `bb.feeding.active.bf` и `bb.feeding.reminder`, затем перепланирует
-`bb.feeding.reminder` по возрастной таблице.
+`bb.feeding.reminder` по возрастной таблице; при включённом плане дня — на время прогноза,
+которое считается от начала кормления и остановкой не сдвигается (§3).
 
 ### Начало сна — `onSleepStarted(ageMonths:babyName:isNight:dayPlanOn:)`
 1. Сохраняет имя. 2. Первый сон → ставит `hasLoggedFirstSleep`, активирует напоминания о подгузнике.
@@ -184,7 +195,7 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 
 | Метод | Поведение |
 |---|---|
-| `onFeedingDeleted(ageMonths:remainingActive:remainingFeedingTimes:)` | Всегда отменяет `bb.feeding.reminder`; `bb.feeding.active.bf` — только если активной сессии ГВ не осталось. Затем перепривязывает `bb.feeding.reminder` к последнему оставшемуся кормлению. |
+| `onFeedingDeleted(ageMonths:remainingActive:remainingFeedingTimes:dayPlanOn:)` | Всегда отменяет `bb.feeding.reminder`; `bb.feeding.active.bf` — только если активной сессии ГВ не осталось. Затем перепривязывает `bb.feeding.reminder` к последнему оставшемуся кормлению; при включённом плане дня — ставит его на время прогноза по оставшимся кормлениям (§3). |
 | `onSleepDeleted(ageMonths:remainingActive:lastRemainingSleepEnd:dayPlanOn:)` | При включённом плане дня — ничего: сохранение удаления запускает проход `SleepReminderSync` (§ 8.2). Пока идёт активный сон — ничего. Иначе отменяет `bb.sleep.active` и `bb.sleep.wake_window` и перепривязывает окно бодрствования к концу последнего оставшегося сна. |
 | `onDiaperDeleted(ageMonths:babyName:lastRemainingDiaperTime:)` | Отменяет `bb.diaper.reminder` и перепривязывает его к последнему оставшемуся подгузнику. |
 

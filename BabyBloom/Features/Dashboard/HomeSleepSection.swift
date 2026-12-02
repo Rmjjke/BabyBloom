@@ -35,6 +35,11 @@ struct HomeSleepSection: View {
             .onChange(of: seen(reading), initial: true) { _, notice in
                 if let notice { home.wasOnScreen(notice) }
             }
+            // Keyed on the day too: the same state read again on a new day is
+            // that day's use.
+            .onChange(of: isInFront ? reading.dayPlanSeen : nil, initial: true) { _, seen in
+                if seen != nil { reading.dayPlanUses(at: AppClock.now).forEach { DayPlanUsage.record($0) } }
+            }
         }
     }
 

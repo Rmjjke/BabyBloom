@@ -23,8 +23,13 @@ final class SleepQuestionTests: XCTestCase {
     private var afterChangeCalls = 0
     private var savedAfterChange: (@MainActor () -> Void)!
     private var context: ModelContext!
+    private var savedRecord: (@MainActor (AnalyticsEvent.DayPlanUse) -> Void)!
+    private var uses: [AnalyticsEvent.DayPlanUse] = []
 
     override func setUp() async throws {
+        savedRecord = DayPlanUsage.record
+        uses = []
+        DayPlanUsage.record = { [unowned self] in self.uses.append($0) }
         suiteName = "SleepQuestionTests.\(UUID().uuidString)"
         suite = UserDefaults(suiteName: suiteName)
         settings = SleepPlanDeviceSettings(defaults: suite)
@@ -40,6 +45,7 @@ final class SleepQuestionTests: XCTestCase {
     }
 
     override func tearDown() async throws {
+        DayPlanUsage.record = savedRecord
         TimerActions.afterChange = savedAfterChange
         suite.removePersistentDomain(forName: suiteName)
         context = nil
@@ -448,6 +454,30 @@ final class SleepQuestionTests: XCTestCase {
         asked.choose(.night, now: now, in: context)
         XCTAssertEqual(sleep.type, .night)
         XCTAssertTrue(asked.isFinished)
+    }
+
+    /// Each answer is kept once for the day's report: which question, and a
+    /// time changed or kept, or nap or night; never the time. A double tap
+    /// and a refused answer keep nothing.
+    func testEachAnswerIsKeptOnceWithoutItsTime() throws {
+        try addDays(naps: 2)
+        let sleep = try log(.nap, from: at(1060, seconds: 30), to: nil)
+        let asked = try session(sleep, .start(viaEarlier: false), now: at(1062))
+        asked.save(at(1055), now: at(1062), in: context)
+        asked.choose(.night, now: at(1062), in: context)
+        asked.release()
+        asked.choose(.night, now: at(1062), in: context)
+        XCTAssertEqual(uses, [.questionAnswered(.start, .timeChanged), .questionAnswered(.type, .night)])
+    }
+
+    func testAKeptTimeIsKeptAndARefusedOneIsNot() throws {
+        try addDays(naps: 0)
+        let kept = try log(.nap, from: at(570, seconds: 12), to: at(650, seconds: 34))
+        let stop = try session(kept, .stop, now: at(652))
+        stop.save(at(660), now: at(652), in: context)
+        XCTAssertEqual(uses, [], "a refused time is no answer")
+        stop.save(at(650), now: at(652), in: context)
+        XCTAssertEqual(uses, [.questionAnswered(.wake, .timeKept)])
     }
 
     func testANapAnswerKeepsTheOtherQuestion() throws {

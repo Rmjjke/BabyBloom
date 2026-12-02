@@ -13,6 +13,13 @@ struct DayPlanView: View {
 
     private enum Header: Hashable { case top, summary, next, done, balance }
 
+    /// Which row opened it, for the analytics report.
+    private let entry: AnalyticsEvent.PlanEntry
+
+    init(from entry: AnalyticsEvent.PlanEntry) {
+        self.entry = entry
+    }
+
     private var home: HomeSleepModel { .shared }
 
     /// What moves when it changes: a section coming or going, a row moving
@@ -51,6 +58,7 @@ struct DayPlanView: View {
         .onAppear {
             balanceOn = SleepPlanDeviceSettings().balanceOn
             home.refresh()
+            DayPlanUsage.record(.planOpened(entry))
         }
         .sheet(isPresented: $showsHow) { DayPlanHowSheet() }
         .homeSleepPresentations(screen)

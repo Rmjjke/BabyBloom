@@ -193,7 +193,7 @@ private struct SleepScheduleForm: View {
         make(&after)
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
             now = moment
-            SleepScheduleStore.save(after.saved, to: baby, in: modelContext)
+            SleepScheduleStore.save(after.saved, to: baby, from: .schedule, in: modelContext)
             held = SleepScheduleEdit.Held(times: after.held, over: after.saved)
         }
         announce(after, saysNaps: saysNaps, saysFit: before.misfit == nil && after.misfit != nil)
