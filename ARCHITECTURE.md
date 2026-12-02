@@ -1907,19 +1907,42 @@ drift this project has already paid for.
 
 ## Onboarding
 
-Nine pages, and **the enum's case order is the flow**: `OnboardingStep` —
-welcome, name, birth, feeding, growth, fact, growthShowcase, notifications,
-widgets. The first four after welcome are the quiz (`isQuiz`, progress bar,
-shared bottom nav); the four info pages after `growth` — fact, growthShowcase,
-notifications, widgets — are not, so inserting or reordering among them
-touches neither `quizProgress` nor the nav (DECISIONS 2026-09-01).
+Nine pages, ten with the day plan, and **the enum's case order is the flow**:
+`OnboardingStep` — welcome, name, birth, schedule, feeding, growth, fact,
+growthShowcase, notifications, widgets. `OnboardingStep.flow(dayPlanOn:)`
+drops `schedule` with the flag off, and `next`/`previous` walk that list;
+`OnboardingView` reads the flag once, so a flow never changes shape halfway.
+The pages after welcome up to `growth` are the quiz (`isQuiz`, progress bar,
+shared bottom nav; `quizProgress(dayPlanOn:)` 0.18/0.40/0.62/0.82/1.0 with the
+schedule page, 0.22/0.50/0.78/1.0 without); the four info pages after
+`growth` — fact, growthShowcase, notifications, widgets — are not, so
+inserting or reordering among them touches neither `quizProgress` nor the nav
+(DECISIONS 2026-09-01).
+
+**The schedule page** (`SchedulePage`, day plan only) asks the usual wake time
+and bedtime right after Birth, whose date and weeks give the defaults. It is
+`SleepScheduleEdit` with nothing stored: `OnboardingView` holds `Saved` (nil =
+the age's default) and the held times in `@State`, builds the edit at the
+corrected age from the birth page's answers and settles it when that age
+changes, so a time the parent never touched follows a new birth date and one
+they changed stays. The pickers (`BBScheduleTimes`) and the fit check
+(`BBScheduleFit`, without "not saved") are the schedule screen's, ids under
+`onboarding.schedule.`; Next waits while the check shows
+(`OnboardingView.scheduleFits`), and the preview (naps, first nap, night)
+hides while it does. The nap count is not asked. `createAndFinish` passes the
+`Saved` to `OnboardingBabyBuilder.build(schedule:)`, which stores only the
+parent's times, so a default keeps following the age; Home then opens on the
+card's empty state, the base plan's next slot. With the flag on, the welcome
+page's promise replaces the tagline, and the notifications page, three facts
+(`OnboardingFacts.dayPlanKeys`) and the last page take the `onboarding.plan.*`
+texts.
 
 Onboarding sells nothing and needs nothing from the store: no product load, no
 price, no plan, no Premium page, and no `SubscriptionManager` in any of its
 views (`OnboardingFlowTests` hosts every page through the flow's switch without one). The last page,
 `WidgetShowcasePage`, says what is free and what Premium adds in
 `OnboardingFreeCard` (fixed strings, no icons, lock or price, the paid half set
-quieter) and its button is the end of onboarding: it calls
+quieter; with the day plan the free half only, and nothing says Premium) and its button is the end of onboarding: it calls
 `createAndFinish()`, which tracks `onboarding_completed`, builds and saves the
 profile, refreshes the widget and hands over to Home 0.4 s later; its
 `isCreating` guard keeps the button disabled from the first tap, so a second
@@ -2741,8 +2764,8 @@ re-read `Configuration`, `TrackingOptions`, `ContextPlugin`, `Sessions`,
 
 | Event | Properties | Emitted from |
 |---|---|---|
-| `onboarding_page_viewed` | `page`: `welcome` \| `name` \| `birth` \| `feeding` \| `growth` \| `fact` \| `growth_showcase` \| `notifications` \| `widgets` (ids, never indexes; `generating` and `premium` are retired with the flow that ended on the paywall, kept so the ids are never reused); `flow_version` (Int, 2) | `OnboardingView`, `.onChange(of: step, initial: true)` — forward and back |
-| `onboarding_completed` | `birth_measurements_known`; `flow_version` (Int, 2) | `OnboardingView.createAndFinish`, from the widgets page's button; its guard sends it once, and Home then replaces onboarding for good |
+| `onboarding_page_viewed` | `page`: `welcome` \| `name` \| `birth` \| `feeding` \| `growth` \| `fact` \| `growth_showcase` \| `notifications` \| `widgets` \| `schedule` (day plan only; ids, never indexes, so no page after it shifts; `generating` and `premium` are retired with the flow that ended on the paywall, kept so the ids are never reused); `flow_version` (Int: 2, or 3 with the day plan's ten pages) | `OnboardingView`, `.onChange(of: step, initial: true)` — forward and back |
+| `onboarding_completed` | `birth_measurements_known`; `flow_version` (Int: 2, or 3 with the day plan) | `OnboardingView.createAndFinish`, from the widgets page's button; its guard sends it once, and Home then replaces onboarding for good |
 | `paywall_shown` | `source`: `settings` \| `history_lock` \| `locked_card` \| `weekly_chart` \| `doctor_report` \| `offer` (`events` is retired: creating an event is free and nothing raises it; `onboarding` is retired: onboarding has no paywall since 1.4.0); `content` (the offer card's name) only with `offer`; `tracker` (`feeding` \| `sleep` \| `diaper`) only with `weekly_chart` | `PaywallView`, once StoreKit has answered AND the parent is not premium — a subscriber who opens the settings row sees the badge, not an offer. `PaywallView(source:)` has no default, so every presentation site names one |
 | `plan_selected` | `plan`: `weekly` \| `monthly` \| `yearly` | `PlanPickerSection`, on a CHANGE of plan |
 | `purchase_result` | `plan`, `result`: `success` \| `cancelled` \| `failed` \| `pending` \| `already_subscribed` | `SubscriptionManager.purchase`, each branch once, BEFORE `refreshEntitlements()` publishes, so it precedes anything the new entitlement triggers. `already_subscribed` is StoreKit's `.userCancelled` for an Apple ID that owns a plan. An Ask to Buy approved later arrives only via `Transaction.updates`: the listener reports `success` once for a plan the facade saw go `.pending` (`analytics.pendingPurchasePlans`, plan → when), and only for the parent's own purchase (`ownershipType == .purchased`, not family-shared), dated at or after that moment, with `tx.reason == .purchase`; the next purchase attempt and any restore clear the marker |

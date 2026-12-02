@@ -6,6 +6,9 @@ enum OnboardingStep: Int, CaseIterable {
     case welcome
     case name
     case birth
+    /// With the day plan only. Right after Birth: its defaults need the birth
+    /// date and the weeks of pregnancy.
+    case schedule
     case feeding
     case growth
     case fact
@@ -13,30 +16,53 @@ enum OnboardingStep: Int, CaseIterable {
     case notifications
     case widgets
 
+    /// The pages a parent walks, in order: ten with the day plan, the nine of
+    /// 1.4.0 without it.
+    static func flow(dayPlanOn: Bool = DayPlanFlag.isOn) -> [OnboardingStep] {
+        allCases.filter { dayPlanOn || $0 != .schedule }
+    }
+
     /// Quiz pages show the progress bar and bottom nav. The four info pages
     /// that follow Growth — fact, growthShowcase, notifications, widgets — are
     /// not quiz pages, so neither the bar nor `quizProgress`'s denominator
     /// moves when the flow grows or is reordered.
     var isQuiz: Bool {
         switch self {
-        case .name, .birth, .feeding, .growth: return true
+        case .name, .birth, .schedule, .feeding, .growth: return true
         default: return false
         }
     }
 
-    /// Goal Gradient Effect: front-loaded progress across the quiz pages.
-    var quizProgress: Double {
-        switch self {
-        case .name:    return 0.22
-        case .birth:   return 0.50
-        case .feeding: return 0.78
-        case .growth:  return 1.0
-        default:       return 0
+    /// Goal Gradient Effect: front-loaded progress across the quiz pages. With
+    /// one more page the bar starts lower, and no step is longer than the
+    /// longest of the four-page bar (0.28).
+    func quizProgress(dayPlanOn: Bool = DayPlanFlag.isOn) -> Double {
+        switch (self, dayPlanOn) {
+        case (.name, false):     return 0.22
+        case (.birth, false):    return 0.50
+        case (.feeding, false):  return 0.78
+        case (.name, true):      return 0.18
+        case (.birth, true):     return 0.40
+        case (.schedule, true):  return 0.62
+        case (.feeding, true):   return 0.82
+        case (.growth, _):       return 1.0
+        default:                 return 0
         }
     }
 
-    var next: OnboardingStep? { OnboardingStep(rawValue: rawValue + 1) }
-    var previous: OnboardingStep? { OnboardingStep(rawValue: rawValue - 1) }
+    func next(dayPlanOn: Bool = DayPlanFlag.isOn) -> OnboardingStep? {
+        neighbour(by: 1, dayPlanOn: dayPlanOn)
+    }
+
+    func previous(dayPlanOn: Bool = DayPlanFlag.isOn) -> OnboardingStep? {
+        neighbour(by: -1, dayPlanOn: dayPlanOn)
+    }
+
+    private func neighbour(by offset: Int, dayPlanOn: Bool) -> OnboardingStep? {
+        let flow = Self.flow(dayPlanOn: dayPlanOn)
+        guard let index = flow.firstIndex(of: self), flow.indices.contains(index + offset) else { return nil }
+        return flow[index + offset]
+    }
 }
 
 // MARK: - Helpers

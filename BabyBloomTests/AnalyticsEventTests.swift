@@ -19,9 +19,10 @@ final class AnalyticsEventTests: XCTestCase {
         case token(Set<String>)
     }
 
-    /// The pages the current flow walks, in no particular order.
+    /// The pages the current flow walks, in no particular order; `schedule`
+    /// with the day plan only.
     private static let stepPages: Set<String> = [
-        "welcome", "name", "birth", "feeding", "growth", "fact",
+        "welcome", "name", "birth", "schedule", "feeding", "growth", "fact",
         "growth_showcase", "notifications", "widgets",
     ]
     /// Every id the token may carry: the current pages plus the two retired
@@ -198,6 +199,17 @@ final class AnalyticsEventTests: XCTestCase {
         for event in events {
             XCTAssertEqual(event.properties[.flowVersion], .int(2), "\(event)")
         }
+    }
+
+    /// The day plan's flow has one more page, so it is a flow of its own; the
+    /// pages it shares keep their ids, as the ids are not positions.
+    func testTheDayPlansFlowIsVersionThreeAndShiftsNoPage() {
+        XCTAssertEqual(AnalyticsEvent.OnboardingPage.flowVersion(dayPlanOn: true), 3)
+        XCTAssertEqual(AnalyticsEvent.OnboardingPage.flowVersion(dayPlanOn: false), 2)
+        XCTAssertEqual(AnalyticsEvent.OnboardingPage(.schedule).rawValue, "schedule")
+        let without = OnboardingStep.flow(dayPlanOn: false).map { AnalyticsEvent.OnboardingPage($0).rawValue }
+        let with = OnboardingStep.flow(dayPlanOn: true).map { AnalyticsEvent.OnboardingPage($0).rawValue }
+        XCTAssertEqual(with.filter { $0 != "schedule" }, without)
     }
 
     @MainActor func testPlanComesOnlyFromTheThreeProductIDs() {

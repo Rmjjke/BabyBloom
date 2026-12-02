@@ -23,11 +23,22 @@ struct OnboardingView: View {
     @State private var gestationalWeeks: Double = 34
     @State private var wasBornEarly: Bool = false
     @State private var isCreating = false
+    /// The schedule page's times, held until the baby is created on the last
+    /// page: `nil` is the age's default, so a time the parent never touched
+    /// follows a birth date changed afterwards. `scheduleHeld` is a change
+    /// that does not fit yet; it survives Back on purpose, so a parent who
+    /// changes the birth date sees the check run again on the same times.
+    @State private var schedule = SleepScheduleEdit.Saved()
+    @State private var scheduleHeld: [SleepScheduleEdit.Time: Int] = [:]
+    /// Read once: the flow must not change shape halfway through.
+    private let dayPlanOn: Bool
 
     /// The app always starts at the welcome page; tests open the flow on any
     /// page to host every page through this same switch.
-    init(onComplete: @escaping () -> Void, startingAt first: OnboardingStep = .welcome) {
+    init(onComplete: @escaping () -> Void, startingAt first: OnboardingStep = .welcome,
+         dayPlanOn: Bool = DayPlanFlag.isOn) {
         self.onComplete = onComplete
+        self.dayPlanOn = dayPlanOn
         _step = State(initialValue: first)
     }
 
@@ -50,19 +61,23 @@ struct OnboardingView: View {
                 // Pages
                 Group {
                     switch step {
-                    case .welcome: WelcomePage(onStart: next)
+                    case .welcome: WelcomePage(dayPlanOn: dayPlanOn, onStart: next)
                     case .name: NamePage(name: $babyName, onBack: back)
                     case .birth: BirthPage(birthDate: $birthDate, gender: $gender,
                                            gestationalWeeks: $gestationalWeeks,
                                            wasBornEarly: $wasBornEarly,
                                            onBack: back)
+                    case .schedule: SchedulePage(edit: scheduleEdit,
+                                                 onSet: { time, minutes in changeSchedule { $0.set(time, to: minutes) } },
+                                                 onFix: { bedtime in changeSchedule { $0.applyFix(bedtime: bedtime) } },
+                                                 onBack: back)
                     case .feeding: FeedingPage(feedingType: $feedingType, babyName: babyName, onBack: back)
                     case .growth: GrowthPage(weightKg: $growthWeightKg, heightCm: $growthHeightCm,
                                              headCm: $growthHeadCm, includeHead: $growthIncludeHead,
                                              knowsMeasurements: $knowsBirthMeasurements,
                                              onBack: back)
                     case .fact: FactPage(babyName: babyName, birthDate: birthDate,
-                                         feedingType: feedingType, onContinue: next)
+                                         feedingType: feedingType, dayPlanOn: dayPlanOn, onContinue: next)
                     case .growthShowcase:
                         // The measurements page's opt-out is what nil means
                         // here — see `OnboardingGrowthPreview`. Same expression
@@ -73,11 +88,11 @@ struct OnboardingView: View {
                                            birthWeightKg: knowsBirthMeasurements ? growthWeightKg : nil,
                                            gestationalWeeks: wasBornEarly ? Int(gestationalWeeks) : nil,
                                            onContinue: next)
-                    case .notifications: NotificationsPage(babyName: babyName, onContinue: next)
+                    case .notifications: NotificationsPage(babyName: babyName, dayPlanOn: dayPlanOn, onContinue: next)
                     // The last page: its button creates the profile, and the
                     // flag keeps it disabled from the first tap until Home shows.
                     case .widgets: WidgetShowcasePage(babyName: babyName, isFinishing: isCreating,
-                                                      onFinish: createAndFinish)
+                                                      dayPlanOn: dayPlanOn, onFinish: createAndFinish)
                     }
                 }
                 .onboardingPageIdentifier(pageIdentifier)
@@ -100,6 +115,9 @@ struct OnboardingView: View {
         .onChange(of: step, initial: true) { _, page in
             Analytics.shared.track(.onboardingPageViewed(.init(page)))
         }
+        // Back to Birth for another date or number of weeks: held times that
+        // now fit are kept, and the check runs again.
+        .onChange(of: scheduleEdit.ageMonths) { changeSchedule { $0.settle() } }
     }
 
     // MARK: Progress bar
@@ -110,7 +128,7 @@ struct OnboardingView: View {
                 Capsule()
                     .fill(LinearGradient(colors: [BBTheme.Colors.primary, BBTheme.Colors.accent],
                                          startPoint: .leading, endPoint: .trailing))
-                    .frame(width: geo.size.width * step.quizProgress, height: 4)
+                    .frame(width: geo.size.width * step.quizProgress(dayPlanOn: dayPlanOn), height: 4)
                     .animation(.spring(response: 0.5, dampingFraction: 0.8), value: step)
             }
         }
@@ -123,6 +141,7 @@ struct OnboardingView: View {
         case .welcome: "onboarding.page.welcome"
         case .name: "onboarding.page.name"
         case .birth: "onboarding.page.birth"
+        case .schedule: "onboarding.page.schedule"
         case .feeding: "onboarding.page.feeding"
         case .growth: "onboarding.page.growth"
         case .fact: "onboarding.page.fact"
@@ -135,27 +154,63 @@ struct OnboardingView: View {
     // MARK: Bottom nav
     private var bottomNav: some View {
         VStack(spacing: BBTheme.Spacing.sm) {
-            BBPrimaryButton("button.next".l, icon: "arrow.right") {
+            let button = BBPrimaryButton("button.next".l, icon: "arrow.right") {
                 withAnimation(.easeInOut(duration: 0.3)) { next() }
             }
             .accessibilityIdentifier("onboarding.next")
             .disabled(!canAdvance)
             .opacity(canAdvance ? 1 : 0.45)
+            // The schedule page's Next says what it waits for; the other
+            // pages' stays as it was.
+            if step == .schedule {
+                button.accessibilityHint("onboarding.plan.a11y_next_hint".l)
+            } else {
+                button
+            }
         }
     }
 
     private var canAdvance: Bool {
-        step == .name ? !babyName.trimmingCharacters(in: .whitespaces).isEmpty : true
+        switch step {
+        case .name: !babyName.trimmingCharacters(in: .whitespaces).isEmpty
+        case .schedule: Self.scheduleFits(scheduleEdit)
+        default: true
+        }
+    }
+
+    /// Next waits until the times fit: the fit check on the page is its
+    /// visible reason. The limits never hold it, as the pickers stay inside them.
+    static func scheduleFits(_ edit: SleepScheduleEdit) -> Bool {
+        edit.misfit == nil && !edit.isHeld
     }
 
     private func next() {
-        guard let nextStep = step.next else { return }
+        guard let nextStep = step.next(dayPlanOn: dayPlanOn) else { return }
         withAnimation(.easeInOut(duration: 0.3)) { step = nextStep }
     }
 
     private func back() {
-        guard let previousStep = step.previous else { return }
+        guard let previousStep = step.previous(dayPlanOn: dayPlanOn) else { return }
         withAnimation(.easeInOut(duration: 0.3)) { step = previousStep }
+    }
+
+    // MARK: Schedule
+
+    /// At the corrected age from the birth page's answers, as the profile
+    /// will read it once the baby exists.
+    private var scheduleEdit: SleepScheduleEdit {
+        SleepScheduleEdit(saved: schedule, held: scheduleHeld,
+                          ageMonths: SleepUsualTable.correctedAgeMonths(
+                              birthDate: birthDate,
+                              gestationalWeeks: wasBornEarly ? Int(gestationalWeeks) : nil,
+                              now: AppClock.now))
+    }
+
+    private func changeSchedule(_ make: (inout SleepScheduleEdit) -> Void) {
+        var edit = scheduleEdit
+        make(&edit)
+        schedule = edit.saved
+        scheduleHeld = edit.held
     }
 
     private func createAndFinish() {
@@ -172,7 +227,8 @@ struct OnboardingView: View {
                         heightCm: growthHeightCm,
                         headCircumferenceCm: growthIncludeHead ? growthHeadCm : nil)
                 : nil,
-            gestationalWeeks: wasBornEarly ? Int(gestationalWeeks) : nil
+            gestationalWeeks: wasBornEarly ? Int(gestationalWeeks) : nil,
+            schedule: dayPlanOn ? schedule : nil
         )
         modelContext.insert(created.baby)
         // Absent when the parent answered "I don't remember" — the app then

@@ -78,10 +78,23 @@ enum OnboardingFacts {
         return candidates[abs(seed) % candidates.count]
     }
 
+    /// With the day plan, the facts whose second sentence spoke of the old
+    /// tracking say what the log keeps instead; the first sentence and its
+    /// number stay.
+    static let dayPlanKeys: [String: String] = [
+        "onboarding.fact.newborn2": "onboarding.plan.fact_newborn2",
+        "onboarding.fact.infant2": "onboarding.plan.fact_infant2",
+        "onboarding.fact.formula1": "onboarding.plan.fact_formula1",
+    ]
+
+    static func key(for fact: Fact, dayPlanOn: Bool = DayPlanFlag.isOn) -> String {
+        dayPlanOn ? dayPlanKeys[fact.key] ?? fact.key : fact.key
+    }
+
     /// Body text with the name substituted.
-    static func body(for fact: Fact, name: String) -> String {
+    static func body(for fact: Fact, name: String, dayPlanOn: Bool = DayPlanFlag.isOn) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        return fill(fact.key.l, name: trimmed.isEmpty ? "baby.default_name".l : trimmed)
+        return fill(key(for: fact, dayPlanOn: dayPlanOn).l, name: trimmed.isEmpty ? "baby.default_name".l : trimmed)
     }
 
     /// Only a text that takes a string argument (`%@`, `%1$@`) goes through

@@ -1,9 +1,10 @@
 import SwiftUI
 
-// MARK: - Widget showcase (page 9 of 9)
+// MARK: - Widget showcase (the last page)
 
 /// Onboarding's last page: the widget the parent can put on the Home Screen,
-/// and what is free and what Premium adds. Its button creates the profile and
+/// and what is free and what Premium adds (with the day plan, only what is
+/// free: everything in it is). Its button creates the profile and
 /// opens the app; there is no page after it.
 ///
 /// The real widget views, not a screenshot: `BabyBloomMediumWidgetView` is the
@@ -14,6 +15,7 @@ struct WidgetShowcasePage: View {
     let babyName: String
     /// True from the button's first tap until Home replaces onboarding.
     let isFinishing: Bool
+    var dayPlanOn = DayPlanFlag.isOn
     let onFinish: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -47,7 +49,7 @@ struct WidgetShowcasePage: View {
             // phone the content scrolls and the button under it stays put.
             onboardingCenteredScroll {
             VStack(spacing: BBTheme.Spacing.xl) {
-                BBSteppedText("onboarding.widget.free_title".l)
+                BBSteppedText((dayPlanOn ? "onboarding.plan.free_title" : "onboarding.widget.free_title").l)
                     .foregroundStyle(BBTheme.Colors.textPrimary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -68,7 +70,7 @@ struct WidgetShowcasePage: View {
                 }
                 .opacity(appear ? 1 : 0)
 
-                OnboardingFreeCard()
+                OnboardingFreeCard(dayPlanOn: dayPlanOn)
                     .offset(y: appear ? 0 : 20)
                     .opacity(appear ? 1 : 0)
             }
@@ -78,7 +80,8 @@ struct WidgetShowcasePage: View {
 
             // Disabled from the first tap: a second tap must not create a
             // second profile while the 0.4 s hand-over to Home runs.
-            BBPrimaryButton("onboarding.widget.cta".l, icon: "arrow.right", action: onFinish)
+            BBPrimaryButton((dayPlanOn ? "onboarding.plan.widget_cta" : "onboarding.widget.cta").l,
+                            icon: "arrow.right", action: onFinish)
                 .disabled(isFinishing)
                 .accessibilityIdentifier("onboarding.next")
                 .padding(.horizontal, BBTheme.Spacing.lg)

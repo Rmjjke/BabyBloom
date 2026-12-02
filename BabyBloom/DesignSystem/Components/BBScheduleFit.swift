@@ -6,6 +6,8 @@ struct BBScheduleFit: View {
     let misfit: SleepScheduleMisfit
     /// Says that the times on screen are not saved yet.
     var isHeld = false
+    /// The card's and its button's ids start with it.
+    var identifierPrefix = "schedule"
     /// Takes the bedtime the button names.
     let onMove: (_ bedtimeMinutes: Int) -> Void
 
@@ -23,14 +25,14 @@ struct BBScheduleFit: View {
                 }
                 // Without it, the whole List row takes the tap.
                 .buttonStyle(.borderless)
-                .accessibilityIdentifier("schedule.fit.move")
+                .accessibilityIdentifier(identifierPrefix + ".fit.move")
             } else {
                 line("schedule.fit_change_wake".l)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("schedule.fit")
+        .accessibilityIdentifier(identifierPrefix + ".fit")
     }
 
     private func line(_ text: String) -> some View {
