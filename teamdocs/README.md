@@ -13,16 +13,17 @@ to their owners; this file only points at them.
 | Doctor-visit report | design | design/m2-doctor-report.md | 2026-11-04 | 2026-11-18 | fresh |
 | Medications | design | design/m3-medications.md | 2026-11-13 | 2026-11-18 | fresh |
 | Day plan: Home with the next-sleep card, sleep logging, the question sheets, the record messages (§§ 1–11); the plan screen, the sleep schedule screen, the sleep reminders screen, the onboarding (§§ 12–15, on main 995364e) | design | design/m6-day-plan.md | 2026-12-01 | — | unchecked |
-| Voice, terms, surface rules | content | content/voice.md | 2026-11-20 | 2026-10-28 | unchecked |
-| Paywall + Settings copy rules | content | content/paywall-and-settings.md | 2026-11-20 | 2026-10-28 | unchecked |
-| Free and Premium from 1.4.0 (the line every Premium string is checked against) | content | content/free-premium.md | 2026-11-20 | — | unchecked |
+| Voice, terms, surface rules | content | content/voice.md | 2026-12-02 | 2026-10-28 | unchecked |
+| Paywall + Settings copy rules | content | content/paywall-and-settings.md | 2026-12-02 | 2026-10-28 | unchecked |
+| Free and Premium from 1.4.0 (the line every Premium string is checked against) | content | content/free-premium.md | 2026-12-02 | — | unchecked |
 | Weekly card + notification rules | content | content/weekly-and-notifications.md | 2026-11-04 | 2026-10-28 | unchecked |
 | Doctor-visit report copy | content | content/doctor-report.md | 2026-11-12 | — | unchecked |
 | Medications copy | content | content/medications.md | 2026-11-12 | — | unchecked |
-| Localization rules (engine, plurals, arguments, formats) | content | content/localization.md | 2026-11-11 | — | unchecked |
-| Glossary per language | content | content/glossary.md | 2026-11-12 | — | unchecked |
+| Localization rules (engine, plurals, arguments, formats) | content | content/localization.md | 2026-12-02 | — | unchecked |
+| Glossary per language | content | content/glossary.md | 2026-12-02 | — | unchecked |
 | Tone per language | content | content/tone.md | 2026-11-11 | — | unchecked |
 | Usual sleep by age (the table the day plan reads, with its sources) | content | content/sleep-usual-table.md | 2026-12-01 | — | unchecked |
+| Day plan copy: what the texts may say, the terms, numbers and times, the 1.4.0 texts with a new key (on main 7035f15) | content | content/day-plan.md | 2026-12-02 | — | unchecked |
 | QA overview (tree, checklists, bugs) | qa | qa/README.md | 2026-11-20 | 2026-10-28 | unchecked |
 
 Status: `fresh` (check passed on the date, and the section has not

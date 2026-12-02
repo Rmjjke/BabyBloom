@@ -200,7 +200,9 @@ Notes:
 | bedtime | відбій | Schlafenszeit | coucher | 就寝時刻 | 취침 시간 | 就寢時間 | hora de dormir | hora de deitar | läggdags / läggtid | leggetid | sengetid | nukkumaanmeno |
 | time awake | час без сну | Wachphase | temps d’éveil | 起きている時間 | 깨어 있는 시간 | 清醒時間 | tempo sem dormir | tempo acordado | vaken tid | våken tid | vågentid | hereilläoloaika |
 | sleep schedule | розклад сну | Schlafzeiten | horaires de sommeil | 睡眠スケジュール | 수면 일정 | 睡眠排程 | horários de sono | horário de sono | sovschema | sovetider | sovetider | uniajat |
-| day plan ⁴ | план дня | Tagesplan | plan de la journée | 1日のプラン | 하루 계획 | 每日計畫 | plano do dia | plano do dia | dagsplan | dagsplan | dagsplan | päivän suunnitelma |
+| day plan ⁴ | план дня | Tagesplan | plan de la journée | 一日のプラン | 하루 계획 | 每日計畫 | plano do dia | plano do dia | dagsplan | dagsplan | dagsplan | päivän suunnitelma |
+| wake time (in the schedule) | час пробудження | Aufwachzeit | heure du réveil | 起床時刻 | 기상 시간 | 起床時間 | hora de acordar | hora de acordar | uppvaknande | oppvåkning | opvågning | heräämisaika |
+| plan hints ⁴ | підказки плану | Hinweise zum Plan | indications du plan | プランのヒント | 계획 힌트 | 計畫提示 | dicas do plano | dicas do plano | plantips | plantips | plantips | suunnitelman vihjeet |
 | diaper | підгузок | Windel | couche | おむつ | 기저귀 | 尿布 | fralda | fralda | blöja | bleie | ble | vaippa |
 | wet / dirty | мокрий / брудний | nass / voll | mouillée / sale | おしっこ / うんち | 소변 / 대변 | 濕 / 髒 | molhada / suja | molhada / suja | blöt / bajs | våt / bæsj | våd / bæ | märkä / kakka |
 | stool (parent-facing) | випорожнення | Stuhl | selles | うんち | 대변 | 大便 | cocô | cocó | bajs | bæsj | afføring | kakka |
@@ -224,7 +226,10 @@ Notes:
   - zh-Hant: Apple uses 醒來時間 for this and also for the time of waking up, so the app writes 清醒時間.
   - fr, da and fi follow the words the app already uses; ja 起きている時間 is the everyday wording. The others
     follow Apple, in running-text form.
-  - sv, nb, da: Apple's words for "Wake Time" mean time spent awake. The time of waking up needs another word.
+  - sv, nb, da: Apple's words for "Wake Time" mean time spent awake. The time of waking up needs another word:
+    the noun for waking up, «uppvaknande», «oppvåkning», «opvågning», as parents' sleep guides write it (nb
+    babyverden.no, da Vejen municipality's sleep handbook).
+- **ja writes 一日 in kanji** in the day plan's words, as the app's strings do. Digits before 日 read as a count.
 - **"Fell asleep" without gender.** The button pairs with "Woke up" and follows its form. uk «Сон почався» ("sleep
   has started") avoids a gendered past tense; fr takes a noun, like «Réveil».
 - **Feeding is one word for every kind** (breast, bottle, formula, pumped). The tab, the event, the timer and the
