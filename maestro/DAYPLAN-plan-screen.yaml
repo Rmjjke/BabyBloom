@@ -1,0 +1,188 @@
+# The day plan screen, with the day plan on: pushed from Home's next-sleep card,
+# from the Sleep tab, and inside the Sleep sheet that Home's quick action opens.
+#   - an awake stretch lists Now, Next (the first row a planned nap) and Done;
+#   - a day with missing sleeps leads with the reason line;
+#   - during the night the summary of the day that ended comes first;
+#   - with the day plan off neither Home nor the Sleep tab has the row.
+# Ids only; the language comes from -e:
+#   maestro test -e APP_LANG=en DAYPLAN-plan-screen.yaml
+#   maestro test -e APP_LANG=ru DAYPLAN-plan-screen.yaml
+appId: com.nenita.app
+tags: [regression, day-plan]
+---
+# 1. 11:30, awake after the morning nap: Home's row, then the Sleep tab's.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "dayOnPlan"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+- tapOn:
+    id: "home.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.screen"
+    timeout: 5000
+- assertVisible:
+    id: "dayplan.now"
+- assertVisible:
+    id: "dayplan.next.0"
+- assertNotVisible:
+    id: "dayplan.summary"
+- takeScreenshot: plan-screen-1-home-${APP_LANG}
+- scrollUntilVisible:
+    element:
+      id: "dayplan.done"
+    direction: DOWN
+- assertVisible:
+    id: "dayplan.done.0"
+# The Sleep tab keeps its own stack.
+- tapOn:
+    point: "50%,93%"
+- scrollUntilVisible:
+    element:
+      id: "sleep.day_plan"
+    direction: DOWN
+- tapOn:
+    id: "sleep.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.screen"
+    timeout: 5000
+- assertVisible:
+    id: "dayplan.now"
+- takeScreenshot: plan-screen-2-sleep-tab-${APP_LANG}
+
+# 2. The Sleep sheet from Home's quick action pushes the plan inside the sheet.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "dayOnPlan"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "home.quick.sleep"
+    direction: DOWN
+- tapOn:
+    id: "home.quick.sleep"
+- scrollUntilVisible:
+    element:
+      id: "sleep.day_plan"
+    direction: DOWN
+- takeScreenshot: plan-screen-3-sheet-${APP_LANG}
+- tapOn:
+    id: "sleep.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.screen"
+    timeout: 5000
+- assertVisible:
+    id: "dayplan.now"
+- takeScreenshot: plan-screen-4-sheet-push-${APP_LANG}
+
+# 3. 15:30 on a day with missing sleeps: the reason line leads.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "dayAbandoned"
+      "-BBNow": "2026-11-30T15:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+- tapOn:
+    id: "home.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.note.reason"
+    timeout: 5000
+
+# 4. 03:00, a night waking: the day that ended comes first.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "on"
+      "-BBSeedScenario": "nightWaking0300"
+      "-BBNow": "2026-11-30T03:00:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.next_sleep"
+    timeout: 15000
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+- tapOn:
+    id: "home.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.summary"
+    timeout: 5000
+- assertNotVisible:
+    id: "dayplan.next"
+- takeScreenshot: plan-screen-5-night-${APP_LANG}
+
+# 5. The day plan off: no row on Home or on the Sleep tab.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBDayPlan": "off"
+      "-BBSeedScenario": "dayOnPlan"
+      "-BBNow": "2026-11-30T11:30:00"
+- extendedWaitUntil:
+    visible:
+      id: "home.quick.sleep"
+    timeout: 15000
+- assertNotVisible:
+    id: "home.next_sleep"
+- assertNotVisible:
+    id: "home.day_plan"
+- tapOn:
+    point: "50%,93%"
+- waitForAnimationToEnd
+- assertNotVisible:
+    id: "sleep.day_plan"
+- takeScreenshot: plan-screen-6-off-${APP_LANG}
