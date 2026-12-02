@@ -8,18 +8,22 @@
 #   - allowed: no notice, the lead times shown;
 #   - with the day plan off the row is not there.
 # A launch with clearState returns the notification answer to "not asked"; the
-# last part reads that back.
+# last part reads that back. Each launch leaves the notification permission
+# unset: by default the driver answers the iOS alert with Allow by itself before
+# the flow's own tap, so a refusal would come out allowed on an English device.
 #
 # Texts come from -e: the delete alert's button (app language) and the iOS
 # permission alert's buttons (the simulator's language, e.g. English "Allow" /
-# "Don't Allow"):
-#   maestro test -e APP_LANG=en -e DELETE=Delete -e ALLOW=Allow -e DENY="Don't Allow" SLEEP-reminders-settings.yaml
-#   maestro test -e APP_LANG=ru -e DELETE=Удалить -e ALLOW=Allow -e DENY="Don't Allow" SLEEP-reminders-settings.yaml
+# "Don’t Allow" with a curly apostrophe, matched by a regex dot):
+#   maestro test -e APP_LANG=en -e DELETE=Delete -e ALLOW=Allow -e DENY="Don.t Allow" SLEEP-reminders-settings.yaml
+#   maestro test -e APP_LANG=ru -e DELETE=Удалить -e ALLOW=Allow -e DENY="Don.t Allow" SLEEP-reminders-settings.yaml
 appId: com.nenita.app
 tags: [regression, day-plan]
 ---
 # 1. Not asked yet: the defaults, then an own reminder added and deleted.
 - launchApp:
+    permissions:
+      notifications: unset
     clearState: true
     stopApp: true
     arguments:
@@ -108,6 +112,8 @@ tags: [regression, day-plan]
 
 # 2. Five own reminders: no Add. Refused: the notice, the switches off.
 - launchApp:
+    permissions:
+      notifications: unset
     clearState: true
     stopApp: true
     arguments:
@@ -159,6 +165,8 @@ tags: [regression, day-plan]
 - takeScreenshot: reminders-3-refused-${APP_LANG}
 # The plan and the card do not change.
 - launchApp:
+    permissions:
+      notifications: unset
     stopApp: true
     arguments:
       "-BBSkipSplash": "true"
@@ -176,6 +184,8 @@ tags: [regression, day-plan]
 
 # 3. Allowed: no notice, the lead times shown.
 - launchApp:
+    permissions:
+      notifications: unset
     clearState: true
     stopApp: true
     arguments:
@@ -216,6 +226,8 @@ tags: [regression, day-plan]
 
 # 4. The day plan off: no row.
 - launchApp:
+    permissions:
+      notifications: unset
     clearState: true
     stopApp: true
     arguments:
@@ -244,6 +256,8 @@ tags: [regression, day-plan]
 
 # 5. Back to "not asked" after a clearState launch.
 - launchApp:
+    permissions:
+      notifications: unset
     clearState: true
     stopApp: true
     arguments:
