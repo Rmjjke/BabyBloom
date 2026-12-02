@@ -239,13 +239,14 @@ struct ProbedIdealWidth: Layout {
 }
 
 /// A Settings switch with a line under its title: what the switch does or
-/// when its notification comes. The switch stands beside the texts while every
-/// word keeps whole there, else under them at the title's x, sm 8 under the
-/// hint; under at every accessibility size. VoiceOver reads one switch with
+/// when its notification comes; none where the title says it. The switch
+/// stands beside the texts while every word keeps whole there, else under
+/// them at the title's x, sm 8 under the hint; under at every accessibility
+/// size. VoiceOver reads one switch with
 /// the title and the hint either way.
 struct SettingsSwitchRow: View {
     let title: String
-    let hint: String
+    let hint: String?
     let systemImage: String
     @Binding var isOn: Bool
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -262,7 +263,7 @@ struct SettingsSwitchRow: View {
                         // narrowest the drawn row keeps every word whole at.
                         Toggle(isOn: .constant(false)) {
                             Label {
-                                texts(title.oneWordALine, hint.oneWordALine)
+                                texts(title.oneWordALine, hint?.oneWordALine)
                             } icon: {
                                 icon
                             }
@@ -307,9 +308,11 @@ struct SettingsSwitchRow: View {
         } words: { sizes in
             Text(title.oneWordALine)
                 .dynamicTypeSize(sizes.title)
-            Text(hint.oneWordALine)
-                .font(.footnote)
-                .dynamicTypeSize(sizes.detail)
+            if let hint {
+                Text(hint.oneWordALine)
+                    .font(.footnote)
+                    .dynamicTypeSize(sizes.detail)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -322,16 +325,18 @@ struct SettingsSwitchRow: View {
     /// The system's text styles follow the environment's size, so a size
     /// given here steps the text the way the reader's setting would.
     @ViewBuilder
-    private func texts(_ title: String, _ hint: String,
+    private func texts(_ title: String, _ hint: String?,
                        sizes: SettingsRowTextSizes? = nil) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(title)
                 .foregroundStyle(BBTheme.Colors.textPrimary)
                 .dynamicTypeSize(sizes?.title ?? dynamicTypeSize)
-            Text(hint)
-                .font(.footnote)
-                .foregroundStyle(BBTheme.Colors.textSecondary)
-                .dynamicTypeSize(sizes?.detail ?? dynamicTypeSize)
+            if let hint {
+                Text(hint)
+                    .font(.footnote)
+                    .foregroundStyle(BBTheme.Colors.textSecondary)
+                    .dynamicTypeSize(sizes?.detail ?? dynamicTypeSize)
+            }
         }
     }
 }
