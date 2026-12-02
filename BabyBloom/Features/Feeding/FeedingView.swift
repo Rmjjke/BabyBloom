@@ -579,12 +579,12 @@ struct AddFeedingSheet: View {
     private func save() {
         let ml: Double? = (selectedType == .formula || selectedType == .pumped) ? volumeML : nil
         let entry = FeedingEntry(
-            startTime: Date(),
+            startTime: AppClock.now,
             type: selectedType,
             side: selectedType == .breast ? selectedSide : nil,
             volumeML: ml
         )
-        if !startTimer { entry.endTime = Date() }
+        if !startTimer { entry.endTime = entry.startTime }
         entry.baby = babies.first
         modelContext.insert(entry)
         try? modelContext.save()
@@ -595,7 +595,8 @@ struct AddFeedingSheet: View {
             babyName: baby?.name ?? "baby.default_name".l,
             isActiveBF: selectedType == .breast && startTimer,
             recentFeedingTimes: Array(feedings.prefix(7).map(\.startTime)),
-            feedingsNow: TimerActions.recentFeedingTimes(in: modelContext)
+            feedingsNow: TimerActions.recentFeedingTimes(in: modelContext),
+            dayPlanOn: TimerActions.dayPlanOn()
         )
         // This sheet can start a timer of any type, so the Lock Screen
         // must hear about it like any other mutation.

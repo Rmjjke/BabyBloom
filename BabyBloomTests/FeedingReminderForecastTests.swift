@@ -5,8 +5,9 @@ import XCTest
 
 /// The feeding reminder. With the day plan on it fires at the forecast Home's
 /// next-feeding line shows, rebuilt on a save, a stop and a delete; off, at
-/// 1.4.0's times. The test host runs with the flag off, so the store's own
-/// paths (`TimerActions`) show the off side and the on side passes the flag.
+/// 1.4.0's times. Both sides run through the store's own paths
+/// (`TimerActions`), with the flag set through its seam, and the on side is
+/// checked against the line Home itself reads.
 @MainActor
 final class FeedingReminderForecastTests: XCTestCase {
 
@@ -15,13 +16,19 @@ final class FeedingReminderForecastTests: XCTestCase {
     private let gap: TimeInterval = 150 * 60
     private var context: ModelContext!
     private var baby: Baby!
+    private var suite: UserDefaults!
+    private var suiteName = ""
     private var savedAfterChange: (@MainActor () -> Void)!
+    private var savedDayPlanOn: (@MainActor () -> Bool)!
+    private var savedRecord: (@MainActor (AnalyticsEvent.DayPlanUse) -> Void)!
 
     override func setUp() async throws {
         try await super.setUp()
         let manager = manager
         let previousCenter = manager.center
         savedAfterChange = TimerActions.afterChange
+        savedDayPlanOn = TimerActions.dayPlanOn
+        savedRecord = DayPlanUsage.record
         let defaults = UserDefaults.standard
         let keys = ["hasLoggedFirstFeeding", "bb.storedBabyName"]
         let saved = keys.map { defaults.object(forKey: $0) }
@@ -31,9 +38,26 @@ final class FeedingReminderForecastTests: XCTestCase {
         }
         manager.center = center
         TimerActions.afterChange = {}
+        DayPlanUsage.record = { _ in }
         // Not the first feeding: its one-off requests stay out of the way.
         defaults.set(true, forKey: "hasLoggedFirstFeeding")
+        suiteName = "FeedingReminderForecastTests.\(UUID().uuidString)"
+        suite = UserDefaults(suiteName: suiteName)
+        try newStore()
+    }
 
+    override func tearDown() async throws {
+        TimerActions.afterChange = savedAfterChange
+        TimerActions.dayPlanOn = savedDayPlanOn
+        DayPlanUsage.record = savedRecord
+        suite.removePersistentDomain(forName: suiteName)
+        try await super.tearDown()
+    }
+
+    // MARK: Helpers
+
+    /// An empty store with a baby of 4 months, and no pending request.
+    private func newStore() throws {
         let schema = AppSchema.schema
         let container = try ModelContainer(for: schema, configurations: [
             ModelConfiguration(schema: schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none),
@@ -44,14 +68,12 @@ final class FeedingReminderForecastTests: XCTestCase {
         context.insert(baby)
         try context.save()
         XCTAssertEqual(baby.ageInMonths, 4)
+        center.remove(Array(center.requests.keys))
     }
 
-    override func tearDown() async throws {
-        TimerActions.afterChange = savedAfterChange
-        try await super.tearDown()
+    private func flag(_ on: Bool) {
+        TimerActions.dayPlanOn = { on }
     }
-
-    // MARK: Helpers
 
     /// A breastfeed when `running`, else a 20-minute bottle.
     @discardableResult
@@ -67,16 +89,21 @@ final class FeedingReminderForecastTests: XCTestCase {
     }
 
     /// `count` finished feedings `gap` apart, the newest at `newest`.
-    private func feeds(_ count: Int, newest: Date) throws {
-        for step in 0..<count { try feed(at: newest.addingTimeInterval(-Double(step) * gap)) }
+    @discardableResult
+    private func feeds(_ count: Int, newest: Date) throws -> [FeedingEntry] {
+        try (0..<count).map { try feed(at: newest.addingTimeInterval(-Double($0) * gap)) }
     }
 
     private var feedingsNow: [Date] { TimerActions.recentFeedingTimes(in: context) }
 
-    /// The time Home's line shows: its forecast over the same store, while ahead.
+    /// The time Home's next-feeding line shows, read by Home's own model;
+    /// nil once it shows the last feeding or nothing.
     private func lineTime() -> Date? {
-        let forecast = FeedingRhythm.forecast(newestFirst: feedingsNow, ageMonths: baby.ageInMonths)
-        guard case .next(let next) = FeedingLine.read(forecast, now: AppClock.now) else { return nil }
+        let context = context!
+        let model = HomeSleepModel(settings: SleepPlanDeviceSettings(defaults: suite),
+                                   context: { context }, storePutDown: { _ in })
+        model.refresh(now: AppClock.now)
+        guard case .next(let next) = model.reading?.feeding else { return nil }
         return next
     }
 
@@ -84,6 +111,8 @@ final class FeedingReminderForecastTests: XCTestCase {
     private var reminderDelay: TimeInterval? {
         (center.requests["bb.feeding.reminder"]?.trigger as? UNTimeIntervalNotificationTrigger)?.timeInterval
     }
+
+    private var longFeedAlert: UNNotificationRequest? { center.requests["bb.feeding.active.bf"] }
 
     private func delay(to date: Date?) throws -> TimeInterval {
         try XCTUnwrap(date).timeIntervalSince(AppClock.now)
@@ -94,21 +123,26 @@ final class FeedingReminderForecastTests: XCTestCase {
     /// A breastfeed 14:00 to 14:30 among feedings 150 min apart: on, the push
     /// comes at 16:40, the line's time; off, the age's interval after the stop.
     func testAStoppedBreastfeedPushesAtTheLinesTime() throws {
-        let start = AppClock.now.addingTimeInterval(-30 * 60)
-        try feeds(6, newest: start.addingTimeInterval(-gap))
-        let running = try feed(at: start, running: true)
-        let due = start.addingTimeInterval(gap + 10 * 60)
-        XCTAssertEqual(lineTime(), due)
+        for on in [false, true] {
+            try newStore()
+            flag(on)
+            let start = AppClock.now.addingTimeInterval(-30 * 60)
+            try feeds(6, newest: start.addingTimeInterval(-gap))
+            let running = try feed(at: start, running: true)
+            let due = start.addingTimeInterval(gap + 10 * 60)
+            XCTAssertEqual(lineTime(), due)
 
-        XCTAssertTrue(TimerActions.stop(entryID: running.id, kind: .feeding, in: context))
-        let table = try XCTUnwrap(FeedingRhythm.interval(ageMonths: 4))
-        XCTAssertEqual(try XCTUnwrap(reminderDelay), table, accuracy: 2, "off: 1.4.0, from the stop")
-        XCTAssertNotEqual(table, try delay(to: due), accuracy: 60, "the case the change is for")
-
-        manager.onFeedingTimerStopped(ageMonths: baby.ageInMonths, feedingsNow: feedingsNow, dayPlanOn: true)
-        XCTAssertEqual(lineTime(), due, "a stop leaves the line where it was")
-        XCTAssertEqual(try XCTUnwrap(reminderDelay), try delay(to: due), accuracy: 2)
-        XCTAssertNil(center.requests["bb.feeding.active.bf"])
+            XCTAssertTrue(TimerActions.stop(entryID: running.id, kind: .feeding, in: context))
+            XCTAssertNil(longFeedAlert)
+            if on {
+                XCTAssertEqual(lineTime(), due, "a stop leaves the line where it was")
+                XCTAssertEqual(try XCTUnwrap(reminderDelay), try delay(to: due), accuracy: 2)
+            } else {
+                let table = try XCTUnwrap(FeedingRhythm.interval(ageMonths: 4))
+                XCTAssertEqual(try XCTUnwrap(reminderDelay), table, accuracy: 2, "off: 1.4.0, from the stop")
+                XCTAssertNotEqual(table, try delay(to: due), accuracy: 60, "the case the change is for")
+            }
+        }
     }
 
     // MARK: Save
@@ -117,19 +151,22 @@ final class FeedingReminderForecastTests: XCTestCase {
     /// learned from the feedings before it, from now. The long-feed alert
     /// stays as it was either way.
     func testASaveFollowsTheForecast() throws {
-        try feeds(6, newest: AppClock.now.addingTimeInterval(-100 * 60))
-        let before = feedingsNow
-        TimerActions.startBreastfeed(in: context)
-        let learned = try XCTUnwrap(FeedingRhythm.interval(ageMonths: 4, recentFeedings: before))
-        XCTAssertEqual(try XCTUnwrap(reminderDelay), learned, accuracy: 2, "off: 1.4.0")
-        XCTAssertNotNil(center.requests["bb.feeding.active.bf"])
-
-        manager.onFeedingSaved(ageMonths: baby.ageInMonths, babyName: baby.name, isActiveBF: true,
-                               recentFeedingTimes: before, feedingsNow: feedingsNow, dayPlanOn: true)
-        let line = try delay(to: lineTime())
-        XCTAssertEqual(try XCTUnwrap(reminderDelay), line, accuracy: 2)
-        XCTAssertNotEqual(learned, line, accuracy: 60, "the 100-minute gap counts once it is logged")
-        XCTAssertNotNil(center.requests["bb.feeding.active.bf"], "the long-feed alert as before")
+        for on in [false, true] {
+            try newStore()
+            flag(on)
+            try feeds(6, newest: AppClock.now.addingTimeInterval(-100 * 60))
+            let before = feedingsNow
+            TimerActions.startBreastfeed(in: context)
+            XCTAssertNotNil(longFeedAlert, "the long-feed alert as before")
+            let learned = try XCTUnwrap(FeedingRhythm.interval(ageMonths: 4, recentFeedings: before))
+            if on {
+                let line = try delay(to: lineTime())
+                XCTAssertEqual(try XCTUnwrap(reminderDelay), line, accuracy: 2)
+                XCTAssertNotEqual(learned, line, accuracy: 60, "the 100-minute gap counts once it is logged")
+            } else {
+                XCTAssertEqual(try XCTUnwrap(reminderDelay), learned, accuracy: 2, "off: 1.4.0")
+            }
+        }
     }
 
     // MARK: Delete
@@ -137,33 +174,69 @@ final class FeedingReminderForecastTests: XCTestCase {
     /// On, the forecast of the feedings left; off, 1.4.0's re-anchoring on
     /// the newest of them.
     func testADeleteRebuildsOnTheFeedingsLeft() throws {
-        try feeds(4, newest: AppClock.now.addingTimeInterval(-40 * 60))
-        let mistake = try feed(at: AppClock.now.addingTimeInterval(-5 * 60))
-        TimerActions.delete(feedings: [mistake], in: context)
-        let left = feedingsNow
-        let reanchored = try XCTUnwrap(manager.reanchoredDelay(
-            interval: FeedingRhythm.interval(ageMonths: 4, recentFeedings: left), anchor: left.first))
-        XCTAssertEqual(try XCTUnwrap(reminderDelay), reanchored, accuracy: 2, "off: 1.4.0")
+        for on in [false, true] {
+            try newStore()
+            flag(on)
+            try feeds(4, newest: AppClock.now.addingTimeInterval(-40 * 60))
+            let mistake = try feed(at: AppClock.now.addingTimeInterval(-5 * 60))
+            TimerActions.delete(feedings: [mistake], in: context)
+            let left = feedingsNow
+            if on {
+                XCTAssertEqual(try XCTUnwrap(reminderDelay), try delay(to: lineTime()), accuracy: 2)
+            } else {
+                let reanchored = try XCTUnwrap(manager.reanchoredDelay(
+                    interval: FeedingRhythm.interval(ageMonths: 4, recentFeedings: left), anchor: left.first))
+                XCTAssertEqual(try XCTUnwrap(reminderDelay), reanchored, accuracy: 2, "off: 1.4.0")
+            }
+        }
+    }
 
-        manager.onFeedingDeleted(ageMonths: baby.ageInMonths, remainingActive: false,
-                                 remainingFeedingTimes: left, dayPlanOn: true)
-        XCTAssertEqual(try XCTUnwrap(reminderDelay), try delay(to: lineTime()), accuracy: 2)
+    /// On, an older feeding deleted while a breastfeed runs: the push counts
+    /// from the running feed's start, at the line's time, and the long-feed
+    /// alert stays.
+    func testADeleteWhileAFeedRunsKeepsItsAlertAndAnchorsOnIt() throws {
+        flag(true)
+        let older = try feeds(6, newest: AppClock.now.addingTimeInterval(-gap))
+        TimerActions.startBreastfeed(in: context)
+        XCTAssertNotNil(longFeedAlert)
+        TimerActions.delete(feedings: [older[1]], in: context)
+        let line = try XCTUnwrap(lineTime())
+        XCTAssertEqual(try delay(to: feedingsNow.first), 0, accuracy: 2, "the running feed is the anchor")
+        XCTAssertEqual(try XCTUnwrap(reminderDelay), try delay(to: line), accuracy: 2)
+        XCTAssertNotNil(longFeedAlert, "a feed still runs")
     }
 
     // MARK: No push
 
     /// On, a forecast already past posts nothing and takes the old request
-    /// away, as a delete does in 1.4.0; so does an age with no forecast.
+    /// away, as a delete does in 1.4.0; so does an age with no forecast and a
+    /// delete of the only feeding.
     func testATimeAlreadyPastOrNoForecastPostsNothing() throws {
-        let start = AppClock.now.addingTimeInterval(-3 * 3600)
-        try feeds(6, newest: start.addingTimeInterval(-gap))
-        let running = try feed(at: start, running: true)
-        XCTAssertTrue(TimerActions.stop(entryID: running.id, kind: .feeding, in: context))
-        XCTAssertNotNil(reminderDelay, "off: the age's interval from the stop")
-        XCTAssertNil(lineTime(), "the line shows the last feeding")
+        for on in [false, true] {
+            try newStore()
+            flag(on)
+            let start = AppClock.now.addingTimeInterval(-3 * 3600)
+            try feeds(6, newest: start.addingTimeInterval(-gap))
+            let running = try feed(at: start, running: true)
+            manager.onFeedingSaved(ageMonths: 4, babyName: baby.name, isActiveBF: true,
+                                   feedingsNow: [start], dayPlanOn: false)
+            XCTAssertNotNil(reminderDelay, "a request from before to take away")
+            XCTAssertTrue(TimerActions.stop(entryID: running.id, kind: .feeding, in: context))
+            XCTAssertNil(lineTime(), "the line shows the last feeding")
+            if on {
+                XCTAssertNil(reminderDelay, "a time already past: no push, the old one gone")
+            } else {
+                XCTAssertNotNil(reminderDelay, "off: the age's interval from the stop")
+            }
+        }
 
-        manager.onFeedingTimerStopped(ageMonths: baby.ageInMonths, feedingsNow: feedingsNow, dayPlanOn: true)
-        XCTAssertNil(reminderDelay)
+        flag(true)
+        try newStore()
+        let only = TimerActions.startBreastfeed(in: context)
+        XCTAssertNotNil(reminderDelay)
+        TimerActions.delete(feedings: [only], in: context)
+        XCTAssertNil(reminderDelay, "nothing left, no forecast")
+        XCTAssertNil(longFeedAlert, "no feed runs")
 
         manager.onFeedingSaved(ageMonths: 12, babyName: baby.name, isActiveBF: false,
                                feedingsNow: [AppClock.now], dayPlanOn: true)

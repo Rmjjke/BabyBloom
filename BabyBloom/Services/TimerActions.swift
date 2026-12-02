@@ -19,6 +19,10 @@ enum TimerActions {
     /// so an in-memory store never reconciles real activities on the simulator.
     static var afterChange: @MainActor () -> Void = { LiveActivitySync.shared.reconcile() }
 
+    /// Whether the feeding reminder follows the day plan's forecast. A seam
+    /// for the unit tests, which run both sides of the flag through here.
+    static var dayPlanOn: @MainActor () -> Bool = { DayPlanFlag.isOn }
+
     // MARK: Start
 
     @discardableResult
@@ -38,7 +42,8 @@ enum TimerActions {
             babyName: baby?.name ?? "baby.default_name".l,
             isActiveBF: true,
             recentFeedingTimes: recent,
-            feedingsNow: recentFeedingTimes(in: context)
+            feedingsNow: recentFeedingTimes(in: context),
+            dayPlanOn: dayPlanOn()
         )
         afterChange()
         return entry
@@ -95,7 +100,8 @@ enum TimerActions {
             try? context.save()
             WidgetRefresh.entriesChanged()
             NotificationManager.shared.onFeedingTimerStopped(ageMonths: ageMonths,
-                                                             feedingsNow: recentFeedingTimes(in: context))
+                                                             feedingsNow: recentFeedingTimes(in: context),
+                                                             dayPlanOn: dayPlanOn())
         case .sleep:
             guard let entry = fetchOne(SleepEntry.self, id: entryID, in: context),
                   entry.endTime == nil else { return false }
@@ -357,7 +363,8 @@ enum TimerActions {
         NotificationManager.shared.onFeedingDeleted(
             ageMonths: firstBaby(in: context)?.ageInMonths ?? 0,
             remainingActive: remaining.contains { $0.isActive },
-            remainingFeedingTimes: Array(remaining.prefix(7).map(\.startTime))
+            remainingFeedingTimes: Array(remaining.prefix(FeedingRhythm.rhythmWindow).map(\.startTime)),
+            dayPlanOn: dayPlanOn()
         )
         afterChange()
     }

@@ -97,12 +97,11 @@ final class HomeSleepModel {
         if new != reading { reading = new }
     }
 
-    /// The widget's forecast from the same feedings. From 12 months by the
-    /// birth date the forecast ends, so does the line.
+    /// The widget's forecast from the same feedings the feeding reminder
+    /// reads. From 12 months by the birth date the forecast ends, so does the
+    /// line.
     private func feedingLine(_ baby: Baby, now: Date) -> FeedingLine? {
-        var newest = FetchDescriptor<FeedingEntry>(sortBy: [SortDescriptor(\.startTime, order: .reverse)])
-        newest.fetchLimit = FeedingRhythm.rhythmWindow
-        let starts = ((try? context().fetch(newest)) ?? []).map(\.startTime)
+        let starts = TimerActions.recentFeedingTimes(in: context())
         let forecast = FeedingRhythm.forecast(newestFirst: starts, ageMonths: Baby.months(from: baby.birthDate, to: now))
         return FeedingLine.read(forecast, now: now)
     }
