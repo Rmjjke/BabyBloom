@@ -21,20 +21,23 @@ Read these before the first batch, in this order:
 | `medications.md` | The rules for medication strings. They bind every language word for word in meaning. |
 | `doctor-report.md` | The closed word list of the doctor report: measurements only, no verdicts. |
 | `weekly-and-notifications.md`, `paywall-and-settings.md` | The rules for those screens. |
+| `day-plan.md` | What the day plan's strings may say, their terms, formats and glyph-button names. |
 
 A rule in these files beats this brief. A rule that does not seem to fit a language is raised as a
 question before anyone writes around it.
 
 ## 2. The keys and the batches
 
-en.json has about 700 keys. They are translated in batches of 60–80 keys, and each batch comes from one
+en.json has about 1,000 keys. They are translated in batches of 60–80 keys, and each batch comes from one
 group. The groups run in the order below in every language, so the strings with the highest risk get the
-most careful pass:
+most careful pass. "Day plan" has no number because it was added after the first seven. Its strings are a
+set of their own:
 
 | # | Group | Key prefixes | Risk |
 |---|---|---|---|
 | 1 | Medication safety | `medication.*`, `notification.medication_*`, `export.csv.medication`, `export.csv.dose` | **(S)** A wrong word can change a dose, an interval or a maximum. |
 | 2 | Health and growth | `percentile.*`, `velocity.*`, `trend.*`, `nutrition.*`, `newborn.*`, `breakdown.*`, `growth.*`, `chart.*`, `diaper.*` warnings, `source.*` | **(S)** WHO terms, reference ranges, "see a doctor" lines. |
+| — | Day plan | `dayplan.*`, `nextsleep.*`, `planhint.*`, `notice.*`, `newage.*`, `schedule.*`, `sleeplog.*`, `sleeprecord.*`, `sleepcheck.*`, `sleepreminders.*`, `notification.plan_*`, `onboarding.plan.*`, `form.preterm_plan_hint`, `settings.notifications_ios` | Guidance on a baby's sleep: "usual", never a norm; no promise; no instruction about waking or night feeds. |
 | 3 | System surfaces | `notification.*`, InfoPlist (the app name and the permission texts), `live_activity.*`, `widget.*` | Short fixed spaces; the parent reads them outside the app. |
 | 4 | Core logging | `tab.*`, `button.*`, `form.*`, `feeding.*`, `sleep.*`, `event.*`, `stat.*`, `filter.*`, `history.*`, `empty.*`, `confirm.*` and the rest of the screens | Daily words; length limits. |
 | 5 | Onboarding and Premium | `onboarding.*`, `premium.*`, `settings.*` | Persuasion that must stay honest; prices are never in the text. |
