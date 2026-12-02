@@ -92,6 +92,12 @@ final class DayPlanTestHooksTests: XCTestCase {
             "BabyBloom/Core/SleepPlan/SleepUsualTable.swift",
             "BabyBloom/Core/SleepPlan/SleepBasePlan.swift",
             "BabyBloom/Core/SleepPlan/SleepScheduleFit.swift",
+            "BabyBloom/Core/SleepRecords/SleepWallTime.swift",
+            "BabyBloom/Core/SleepRecords/SleepFormTimes.swift",
+            "BabyBloom/Core/SleepRecords/SleepRecordCheck.swift",
+            "BabyBloom/Features/Sleep/SleepRecordDeleter.swift",
+            "BabyBloom/Features/Sleep/SleepRecordMessage.swift",
+            "BabyBloom/Features/Sleep/SleepRecordRow.swift",
         ]
         // Whole words only: `startDate()` is a call of our own, not a reading.
         let reading = try Regex(#"\b(Date\(\)|Date\.now\b|isDateInToday\b|isDateInYesterday\b)"#)

@@ -277,6 +277,36 @@ most one notice, no hint back within 10 minutes of leaving).
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
 its history.
 
+**A sleep record is checked where it is saved.** With the day plan on, every
+form saves through `TimerActions.save(_:location:lengthConfirmed:now:in:)`,
+which reads the store, runs `SleepRecordCheck.problem` (`Core/SleepRecords/`,
+pure) and stores the record or returns the first problem: a skipped time, a
+future time, an overlap, a length over the table's sane one for the age at its
+start. Only the length can be confirmed. `SleepRecordMessage` writes the words
+of every problem. Overlaps are compared in whole minutes, since a timer stores
+seconds no form shows; `SleepRecordCheck.aligned` then stores the other
+sleep's exact second where the two meet, so a record saved from a form touches
+its neighbour instead of sharing its seconds (in one minute only the start is
+joined, and an end it passes moves with it). A draft with no end (the "still
+asleep" switch, absent while a sleep runs) is saved as a running sleep, so its
+timer starts where the parent said. `AddSleepSheet(editing:)` is the same form
+for a finished record. Its times are `SleepFormTimes`, two `SleepWallTime`s:
+the wall clock laid on GMT, shown by pickers that count in GMT
+(`sleepWallClock()`) and resolved to dates on save, in the zone the form
+opened in. A wall time is no date where the clocks skip it and two where they
+repeat it; the form takes the pair that is in order and not ahead of now, or
+an end ahead of now, which the check refuses. A timer's own start and stop
+(`startSleep`, `stop`) are not checked. No form can save over a running sleep,
+so only a record that an earlier version stored can overlap one.
+`SleepRecordDeleter` is the delete of the Sleep screen and Recent activity: it
+asks about a record that ended over 5 hours ago, asks before cancelling a
+running timer, and leaves a `BBUndoLine` in the deleted row's place
+(`BBHistorySlot`) until the screen is left. The delete is real at once; Undo
+writes a `SleepRecordSnapshot` back with every field, its seconds included,
+unless another sleep has taken its time since. `SwipeToDeleteRow(mayKeepRow:)`
+is for these rows alone; every other list that uses it keeps the default. With
+the flag off, the add form, the delete and the rows are 1.4.0's.
+
 **Visits and questions change only through `DoctorVisitActions`**
 (`Services/`), the same idea as `TimerActions`. A visit stamps the questions
 asked at it (`askedAt` + `visit`) in the same save that writes it, and
@@ -1852,7 +1882,7 @@ list owes it a delete path over the *unwindowed* array, and all four that can
 delete have one: `BBHistorySection` hands `onDeleteAll` the full
 picker-filtered range, and `EventsView` grew a `BBDeleteHistoryButton` for
 exactly this reason — its older events had no swipe to reach them and export is
-itself paid. (`RecentActivityView` has none by design: it is a read-only view
+itself paid. (`RecentActivityView` has none by design: it is a view
 onto four lists that each have their own, and every row it can reach stays
 swipe-deletable.) `BBDeleteHistoryButton` warns whenever
 `deletable.count > visible.count` — deliberately broader than the footer's
@@ -2024,7 +2054,10 @@ through `Services/TimerActions.swift`: the Feeding and Sleep screens, Recent
 activity, the Stop intent and the widget's Start feeding button
 (`StartFeedingIntent`, see Navigation). Each call saves, reloads the widget,
 fires the matching `NotificationManager` hook (a side change has none) and then
-`TimerActions.afterChange`, which reconciles the Live Activity. The add-feeding sheet keeps its own insert but
+`TimerActions.afterChange`, which reconciles the Live Activity. A sleep
+record's save and Undo with the day plan on are here too (see the Domain
+model); they fire a hook only for a sleep saved as running, because the
+plan's reminders follow every save. The add-feeding sheet keeps its own insert but
 calls `afterChange` too. The review prompt stays in the views: a Lock Screen
 stop never asks.
 
