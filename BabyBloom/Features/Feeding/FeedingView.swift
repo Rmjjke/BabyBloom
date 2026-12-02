@@ -594,7 +594,8 @@ struct AddFeedingSheet: View {
             ageMonths: baby?.ageInMonths ?? 0,
             babyName: baby?.name ?? "baby.default_name".l,
             isActiveBF: selectedType == .breast && startTimer,
-            recentFeedingTimes: Array(feedings.prefix(7).map(\.startTime))
+            recentFeedingTimes: Array(feedings.prefix(7).map(\.startTime)),
+            feedingsNow: TimerActions.recentFeedingTimes(in: modelContext)
         )
         // This sheet can start a timer of any type, so the Lock Screen
         // must hear about it like any other mutation.

@@ -1,8 +1,9 @@
 import SwiftData
 import SwiftUI
 
-/// Home's day group: the sleep card and at most one notice under it. Empty,
-/// with no gap, while there is no baby to plan for.
+/// Home's day group: the sleep card, the next-feeding line and at most one
+/// notice under them. Empty, with no gap, while there is no baby to plan
+/// for.
 struct HomeSleepSection: View {
     let screen: HomeSleepScreen
     let log: SleepLogModel
@@ -20,6 +21,9 @@ struct HomeSleepSection: View {
         if let reading = home.reading {
             VStack(spacing: BBTheme.Spacing.md) {
                 card(reading)
+                if let line = reading.feeding?.text {
+                    feedingLine(line)
+                }
                 if let notice = reading.now.notice, let content = reading.notice {
                     self.notice(notice, content)
                         .id(content.id)
@@ -55,6 +59,26 @@ struct HomeSleepSection: View {
             SleepLogControls(running: running, continuable: reading.continuable, model: log,
                              deleter: deleter) { home.refresh() }
         }
+    }
+
+    // MARK: The next feeding
+
+    /// Not a button: feeding is logged from the quick actions.
+    private func feedingLine(_ line: SleepCardContent.Value) -> some View {
+        BBValueRow(shape: .byFit) {
+            Text(line.label)
+                .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded))
+                .foregroundStyle(BBTheme.Colors.textSecondary)
+                .wordFitTypesetting()
+        } value: {
+            BBTheme.Typography.metricSmall(line.value.shown)
+                .foregroundStyle(BBTheme.Colors.textPrimary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .bbCard()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(line.label), \(line.value.spoken)")
+        .accessibilityIdentifier("home.next_feeding")
     }
 
     private func act(_ action: SleepCardContent.Action) {

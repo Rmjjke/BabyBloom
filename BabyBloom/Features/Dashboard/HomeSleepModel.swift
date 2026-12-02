@@ -23,6 +23,8 @@ final class HomeSleepModel {
         let running: SleepPiece?
         let continuable: SleepPiece?
         let summary: SleepDaySummary?
+        /// Under the card: the next feeding, or the last one once it is due.
+        let feeding: FeedingLine?
 
         var card: SleepCardContent { SleepCardContent(now, schedule: schedule) }
         /// The day-plan screen's list, from the same moment as the card.
@@ -69,8 +71,19 @@ final class HomeSleepModel {
                                                 gestationalWeeks: baby.gestationalWeeks, now: now)
         let new = Reading(babyID: baby.id, now: read, schedule: plan.schedule,
                           age: SleepNoticeContent.Age(month: plan.month, isCorrected: corrected != baby.birthDate),
-                          running: plan.running, continuable: plan.continuable, summary: plan.summary)
+                          running: plan.running, continuable: plan.continuable, summary: plan.summary,
+                          feeding: feedingLine(baby, now: now))
         if new != reading { reading = new }
+    }
+
+    /// The widget's forecast from the same feedings. From 12 months by the
+    /// birth date the forecast ends, so does the line.
+    private func feedingLine(_ baby: Baby, now: Date) -> FeedingLine? {
+        var newest = FetchDescriptor<FeedingEntry>(sortBy: [SortDescriptor(\.startTime, order: .reverse)])
+        newest.fetchLimit = FeedingRhythm.rhythmWindow
+        let starts = ((try? context().fetch(newest)) ?? []).map(\.startTime)
+        let forecast = FeedingRhythm.forecast(newestFirst: starts, ageMonths: Baby.months(from: baby.birthDate, to: now))
+        return FeedingLine.read(forecast, now: now)
     }
 
     /// For a refresh nobody asked for: the clock, or a save made elsewhere.

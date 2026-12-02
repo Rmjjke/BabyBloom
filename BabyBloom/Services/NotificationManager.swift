@@ -173,10 +173,15 @@ final class NotificationManager: @unchecked Sendable {
     // MARK: - Feeding events
 
     /// Call every time a feeding entry is created.
-    /// - Parameter recentFeedingTimes: dates of the last ≤7 feedings (supplied by the view).
-    ///   When ≥3 are available, the reminder uses the observed average interval
-    ///   (+10 min buffer); otherwise it falls back to the age-based table.
-    func onFeedingSaved(ageMonths: Int, babyName: String, isActiveBF: Bool, recentFeedingTimes: [Date] = []) {
+    /// - Parameters:
+    ///   - recentFeedingTimes: dates of the last ≤7 feedings before this one
+    ///     (supplied by the view). When ≥3 are available, the reminder uses the
+    ///     observed average interval (+10 min buffer); otherwise it falls back
+    ///     to the age-based table.
+    ///   - feedingsNow: the newest starts after the save, newest first. With
+    ///     the day plan on the reminder follows their forecast instead.
+    func onFeedingSaved(ageMonths: Int, babyName: String, isActiveBF: Bool, recentFeedingTimes: [Date] = [],
+                        feedingsNow: [Date], dayPlanOn: Bool = DayPlanFlag.isOn) {
         storeBabyName(babyName)
         let isFirst = !UserDefaults.standard.bool(forKey: kFirstFeeding)
         if isFirst {
@@ -186,12 +191,9 @@ final class NotificationManager: @unchecked Sendable {
         }
         // Re-schedule feeding reminder from now.
         cancel(.feedingReminder)
-        if let interval = feedingReminderInterval(ageMonths: ageMonths, recentFeedingTimes: recentFeedingTimes) {
-            post(id: .feedingReminder,
-                 title: .init("notification.feeding_title"),
-                 body:  .init("notification.feeding_body"),
-                 in:    interval)
-        }
+        postFeedingReminder(in: dayPlanOn
+            ? forecastDelay(newestFirst: feedingsNow, ageMonths: ageMonths)
+            : feedingReminderInterval(ageMonths: ageMonths, recentFeedingTimes: recentFeedingTimes))
         // BF active-session alert
         cancel(.feedingActiveBF)
         if isActiveBF {
@@ -203,16 +205,35 @@ final class NotificationManager: @unchecked Sendable {
         }
     }
 
-    /// Call when a breastfeeding timer is stopped.
-    func onFeedingTimerStopped(ageMonths: Int) {
+    /// Call when a feeding timer is stopped. With the day plan on the
+    /// reminder keeps the forecast's time, which counts from the feed's start
+    /// (`feedingsNow`: the newest starts, newest first); off, it runs the
+    /// age's interval from the stop.
+    func onFeedingTimerStopped(ageMonths: Int, feedingsNow: [Date], dayPlanOn: Bool = DayPlanFlag.isOn) {
         cancel(.feedingActiveBF)
         cancel(.feedingReminder)
-        if let interval = feedingInterval(ageMonths: ageMonths) {
-            post(id: .feedingReminder,
-                 title: .init("notification.feeding_title"),
-                 body:  .init("notification.feeding_body"),
-                 in:    interval)
-        }
+        postFeedingReminder(in: dayPlanOn
+            ? forecastDelay(newestFirst: feedingsNow, ageMonths: ageMonths)
+            : feedingInterval(ageMonths: ageMonths))
+    }
+
+    /// With the day plan on, the feeding reminder fires at the time Home's
+    /// next-feeding line and the widget show: `FeedingRhythm.forecast` over
+    /// the feedings as they stand after the change, a running one included.
+    /// nil with no forecast (nothing logged, 12 months) or once that time has
+    /// gone by: as on a delete, no push for a moment already past.
+    func forecastDelay(newestFirst starts: [Date], ageMonths: Int, now: Date = AppClock.now) -> TimeInterval? {
+        guard let next = FeedingRhythm.forecast(newestFirst: starts, ageMonths: ageMonths)?.next else { return nil }
+        let delay = next.timeIntervalSince(now)
+        return delay > 0 ? delay : nil
+    }
+
+    private func postFeedingReminder(in delay: TimeInterval?) {
+        guard let delay else { return }
+        post(id: .feedingReminder,
+             title: .init("notification.feeding_title"),
+             body:  .init("notification.feeding_body"),
+             in:    delay)
     }
 
     // MARK: - Sleep events
@@ -283,21 +304,20 @@ final class NotificationManager: @unchecked Sendable {
     ///   - remainingActive: whether an active breastfeeding session still exists.
     ///     The active-BF alert is cancelled only when no active session remains.
     ///   - remainingFeedingTimes: start times of the feedings that SURVIVE the
-    ///     delete. The generic reminder is re-anchored on the newest of them.
-    func onFeedingDeleted(ageMonths: Int, remainingActive: Bool, remainingFeedingTimes: [Date]) {
+    ///     delete, newest first. The generic reminder is re-anchored on the
+    ///     newest of them; with the day plan on, on their forecast.
+    func onFeedingDeleted(ageMonths: Int, remainingActive: Bool, remainingFeedingTimes: [Date],
+                          dayPlanOn: Bool = DayPlanFlag.isOn) {
         cancel(.feedingReminder)
         if !remainingActive {
             cancel(.feedingActiveBF)
         }
-        guard let delay = reanchoredDelay(
-            interval: feedingReminderInterval(ageMonths: ageMonths,
-                                              recentFeedingTimes: remainingFeedingTimes),
-            anchor: remainingFeedingTimes.max()
-        ) else { return }
-        post(id: .feedingReminder,
-             title: .init("notification.feeding_title"),
-             body:  .init("notification.feeding_body"),
-             in:    delay)
+        postFeedingReminder(in: dayPlanOn
+            ? forecastDelay(newestFirst: remainingFeedingTimes, ageMonths: ageMonths)
+            : reanchoredDelay(
+                interval: feedingReminderInterval(ageMonths: ageMonths,
+                                                  recentFeedingTimes: remainingFeedingTimes),
+                anchor: remainingFeedingTimes.max()))
     }
 
     /// Call when a sleep entry is deleted.

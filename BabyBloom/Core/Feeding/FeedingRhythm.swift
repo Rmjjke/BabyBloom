@@ -16,7 +16,7 @@ enum FeedingRhythm {
     private static let graceMinutes: Double = 10
     private static let fallbackAverageMinutes: Double = 120
     /// Only the last few feedings describe today's rhythm.
-    private static let rhythmWindow = 7
+    static let rhythmWindow = 7
 
     /// `nil` means reminders are off for this age group — from a year old the
     /// app deliberately stops telling parents when to feed.
@@ -49,6 +49,23 @@ enum FeedingRhythm {
               let interval = interval(ageMonths: ageMonths, recentFeedings: recentFeedings)
         else { return nil }
         return last.addingTimeInterval(interval)
+    }
+
+    /// The newest feeding and the moment due after it.
+    struct Forecast: Equatable, Sendable {
+        let last: Date
+        let next: Date
+    }
+
+    /// What the widget and Home's line read, from the feedings' start times,
+    /// newest first: the newest one is the anchor and the window's starts
+    /// set the rhythm. nil as `nextFeed` is.
+    static func forecast(newestFirst starts: [Date], ageMonths: Int) -> Forecast? {
+        guard let last = starts.first,
+              let next = nextFeed(afterLastFeedingAt: last, ageMonths: ageMonths,
+                                  recentFeedings: Array(starts.prefix(rhythmWindow)))
+        else { return nil }
+        return Forecast(last: last, next: next)
     }
 
     static func averageGapMinutes(_ times: [Date]) -> Double {
