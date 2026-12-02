@@ -49,12 +49,30 @@ struct SleepPlanList: Equatable, Sendable {
         case soft
     }
 
+    /// The day's sleep against the age's usual range, for the rows the
+    /// parent can turn on. The plan decides the result; the screen compares
+    /// nothing.
+    struct Balance: Equatable, Sendable {
+        enum Result: Equatable, Sendable { case above, below, within }
+
+        /// The logged day sleep so far; the ended day's once its night has begun.
+        let daySleepMinutes: Int
+        let usual: ClosedRange<Int>
+        /// nil until the night sleep has begun: before it the total still
+        /// grows, and "below" would hold every morning.
+        let result: Result?
+        /// The age's row is weak evidence: one softer sentence in place of the result.
+        let soft: Bool
+    }
+
     let state: SleepCard.State
     let top: Top?
     let next: [Entry]
     let done: [Entry]
     let notes: [Note]
     let summary: SleepDaySummary?
+    /// nil where the total is incomplete or there is nothing to read it against.
+    let balance: Balance?
 
     /// The states whose top section is the card's own words and no time.
     static let settleStates: Set<SleepCard.State> = [
@@ -147,6 +165,35 @@ struct SleepPlanList: Equatable, Sendable {
         }
         if card.weakEvidence, topIsPlanned || next.contains(where: \.isPlanned) { notes.append(.soft) }
         self.notes = notes
+        balance = Self.balance(now, summary: summary)
+    }
+
+    /// The states without a balance: a sleep may be missing, the record is
+    /// too short to read, or no naps are planned.
+    static let balanceHiddenIn: Set<SleepCard.State> = [
+        .seemsNotLogged, .gettingAcquainted, .empty, .dayNotStarted, .nightNotLogged, .nightOnly,
+    ]
+
+    /// Once the night has begun, the ended day as the summary counts it, so
+    /// the two rows of "Day sleep" on the screen agree; before that, today's
+    /// naps so far, a running one to now. An abandoned day has gaps that may
+    /// hold a sleep nobody logged.
+    private static func balance(_ now: SleepNow, summary: SleepDaySummary?) -> Balance? {
+        guard let usual = now.usualDaySleep, !balanceHiddenIn.contains(now.card.state) else { return nil }
+        let soft = now.card.weakEvidence
+        // The card's state alone misses a running sleep: on the first day or
+        // a day with no naps it reads "asleep", yet the total means nothing.
+        if let summary {
+            guard !summary.abandoned, !summary.firstDay, !summary.nightOnly else { return nil }
+            let slept = summary.daySleepMinutes
+            let result: Balance.Result = slept > usual.upperBound ? .above
+                : slept < usual.lowerBound ? .below : .within
+            return Balance(daySleepMinutes: slept, usual: usual, result: result, soft: soft)
+        }
+        let today = now.today
+        guard !now.plan.abandoned, !now.plan.base.isNightOnly, today.facts.history != .firstDay else { return nil }
+        let slept = today.facts.naps.reduce(0) { $0 + max(0, ($1.end ?? today.nowMinutes) - $1.start) }
+        return Balance(daySleepMinutes: slept, usual: usual, result: nil, soft: soft)
     }
 
     /// The states where the note about missing sleeps is not shown: their own

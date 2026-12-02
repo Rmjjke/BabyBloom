@@ -24,6 +24,9 @@ struct SleepNow: Equatable, Sendable {
     let notice: SleepNotice?
     /// To be stored for the day when it changed.
     let memory: SleepCardMemory
+    /// The age's usual day sleep, from the table: what the day's balance is
+    /// read against. nil past the table.
+    var usualDaySleep: ClosedRange<Int>? = nil
 
     var figures: SleepCardFigures { SleepCardFigures(today: today, plan: plan, card: card) }
 
@@ -70,6 +73,7 @@ struct SleepNow: Equatable, Sendable {
         } else {
             notice = hint.map(SleepNotice.hint)
         }
-        return SleepNow(today: today, plan: plan, card: card, notice: notice, memory: memory)
+        return SleepNow(today: today, plan: plan, card: card, notice: notice, memory: memory,
+                        usualDaySleep: row?.daySleep)
     }
 }

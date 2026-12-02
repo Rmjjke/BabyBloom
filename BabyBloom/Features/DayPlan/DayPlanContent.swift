@@ -30,6 +30,20 @@ struct DayPlanContent: Equatable {
         let text: String
     }
 
+    /// "Day sleep" and "Usual at this age", then the sentence once the night
+    /// has begun.
+    struct Balance: Equatable {
+        let rows: [Value]
+        let sentence: String?
+    }
+
+    /// One step of "How the Plan Works".
+    struct Step: Equatable {
+        let id: SleepPlanStep
+        let title: String
+        let body: SpokenText
+    }
+
     let notes: [Note]
     /// The day that ended; nil while it has not.
     let summary: [Value]?
@@ -40,6 +54,8 @@ struct DayPlanContent: Equatable {
     let action: SleepCardContent.Action?
     let next: [Row]
     let done: [Row]
+    /// Shown only while the parent has the switch on.
+    let balance: Balance?
 
     init(_ list: SleepPlanList, card: SleepCardContent) {
         notes = list.notes.map { note in
@@ -65,6 +81,50 @@ struct DayPlanContent: Equatable {
         action = card.action
         next = list.next.map(Self.row)
         done = list.done.map(Self.row)
+        balance = list.balance.map(Self.balance)
+    }
+
+    private static func balance(_ balance: SleepPlanList.Balance) -> Balance {
+        // Each end held together, so the range breaks only after its dash.
+        let low = ReportFormat.glued(DurationText.minutes(balance.usual.lowerBound))
+        let high = ReportFormat.glued(DurationText.minutes(balance.usual.upperBound))
+        let usual = SpokenText(String(format: "dayplan.range_fmt".l, low, high),
+                               spoken: String(format: "dayplan.a11y_span_fmt".l, low, high))
+        let sentence = balance.result.map { result -> String in
+            if balance.soft { return "dayplan.balance_soft".l }
+            switch result {
+            case .above: return "dayplan.balance_above".l
+            case .below: return "dayplan.balance_below".l
+            case .within: return "dayplan.balance_within".l
+            }
+        }
+        return Balance(rows: [Value(label: "dayplan.day_sleep".l,
+                                    value: SpokenText(DurationText.minutes(balance.daySleepMinutes))),
+                              Value(label: "dayplan.balance_usual".l, value: usual)],
+                       sentence: sentence)
+    }
+
+    /// The sheet's steps, in order, the guide line last. The two values a
+    /// step names are the engine's own: the hours in which a sleep typed as
+    /// night reads as a nap, and the earliest bedtime the plan moves to.
+    static var howSteps: [Step] {
+        SleepPlanStep.allCases.map { step in
+            let body: SpokenText
+            switch step {
+            case .records:
+                let hours = SleepPlanText.clockRange(SleepDays.afternoonNapStartHour * 60
+                                                     ... SleepDays.afternoonNapEndHour * 60)
+                body = SpokenText(String(format: step.bodyKey.l, hours.shown),
+                                  spoken: String(format: step.bodyKey.l, hours.spoken))
+            case .bedtime:
+                body = SpokenText(String(format: step.bodyKey.l, SleepPlanText.clock(SleepDayRules.earliestBedtimeMinutes)))
+            case .rounding:
+                body = SpokenText(step.bodyKey.l, spoken: "dayplan.how.a11y_rounding_body".l)
+            default:
+                body = SpokenText(step.bodyKey.l)
+            }
+            return Step(id: step, title: step.titleKey.l, body: body)
+        }
     }
 
     private static func top(_ top: SleepPlanList.Top, state: SleepCard.State, card: SleepCardContent) -> Top {
