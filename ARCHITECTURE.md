@@ -329,9 +329,21 @@ most one notice, no hint back within 10 minutes of leaving).
 
 **Home's card and notice are drawn from one shared reading.** With the day
 plan on, Home's day group is `HomeSleepSection`: `BBNextSleepCard` (the
-state, the logging block, the state's own action) and under it at most one
-`BBNoticeCard`. Both draw ready texts: `SleepCardContent` and
+state, the logging block, the state's own action), under it the next-feeding
+line and at most one `BBNoticeCard`. Both draw ready texts: `SleepCardContent` and
 `SleepNoticeContent` turn the reading into words and compute nothing.
+The next-feeding line has no forecast of its own: the reading takes
+`FeedingRhythm.forecast` (`Core/Feeding/`), the function the widget's "next
+feeding" reads, over the same newest feedings (a running one included), and
+`FeedingLine.read` picks the forecast's time while it is ahead, then the
+newest feeding's start as a fact, nothing 12 hours after that start or
+once the forecast ends at 12 months by the birth date. With the day plan on,
+the feeding reminder is rebuilt on every save, stop and delete of a feeding
+for that same forecast's time (`NotificationManager.forecastDelay`), so the
+push comes when the line and the widget say; a time already past posts
+nothing. Off, it keeps 1.4.0's anchors: the save moment with the feedings
+before it, a stopped feed's end with the age's interval, a delete's newest
+remaining start.
 `HomeSleepModel.shared` holds the reading (the day, the schedule, the age and
 the running sleep or the one "Continue Timer" can bring back, all of one
 moment) and runs the buttons. A reading writes to

@@ -37,7 +37,8 @@ enum TimerActions {
             ageMonths: baby?.ageInMonths ?? 0,
             babyName: baby?.name ?? "baby.default_name".l,
             isActiveBF: true,
-            recentFeedingTimes: recent
+            recentFeedingTimes: recent,
+            feedingsNow: recentFeedingTimes(in: context)
         )
         afterChange()
         return entry
@@ -93,7 +94,8 @@ enum TimerActions {
             entry.endTime = date
             try? context.save()
             WidgetRefresh.entriesChanged()
-            NotificationManager.shared.onFeedingTimerStopped(ageMonths: ageMonths)
+            NotificationManager.shared.onFeedingTimerStopped(ageMonths: ageMonths,
+                                                             feedingsNow: recentFeedingTimes(in: context))
         case .sleep:
             guard let entry = fetchOne(SleepEntry.self, id: entryID, in: context),
                   entry.endTime == nil else { return false }
@@ -387,9 +389,10 @@ enum TimerActions {
         FetchDescriptor<FeedingEntry>(sortBy: [SortDescriptor(\.startTime, order: .reverse)])
     }
 
-    private static func recentFeedingTimes(in context: ModelContext) -> [Date] {
+    /// The newest starts, newest first: the feedings the rhythm learns from.
+    static func recentFeedingTimes(in context: ModelContext) -> [Date] {
         var descriptor = feedsNewestFirst
-        descriptor.fetchLimit = 7
+        descriptor.fetchLimit = FeedingRhythm.rhythmWindow
         return ((try? context.fetch(descriptor)) ?? []).map(\.startTime)
     }
 

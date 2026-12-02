@@ -135,12 +135,10 @@ struct BabyBloomProvider: TimelineProvider {
         let now = AppClock.now
         let todayCount = feedings.filter { Calendar.current.isDate($0.startTime, inSameDayAs: now) }.count
 
-        // The same arithmetic the feeding reminder is scheduled on, so the
-        // widget and the push cannot contradict each other.
-        let recent = Array(feedings.prefix(7).map(\.startTime))
-        let nextFeed = FeedingRhythm.nextFeed(afterLastFeedingAt: feedings.first?.startTime,
-                                              ageMonths: baby.ageInMonths,
-                                              recentFeedings: recent)
+        // Home's next-feeding line reads the same function, and with the day
+        // plan on so does the feeding reminder.
+        let nextFeed = FeedingRhythm.forecast(newestFirst: feedings.map(\.startTime),
+                                              ageMonths: baby.ageInMonths)?.next
 
         // Latest sleep entry.
         var sleepDescriptor = FetchDescriptor<SleepEntry>(

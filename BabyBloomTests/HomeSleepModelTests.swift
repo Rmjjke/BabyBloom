@@ -120,6 +120,65 @@ final class HomeSleepModelTests: XCTestCase {
         XCTAssertEqual(try read(launch(), at: now).age, .init(month: 30, isCorrected: false))
     }
 
+    // MARK: The next feeding
+
+    @discardableResult
+    private func feed(_ baby: Baby, at time: String, running: Bool = false) throws -> FeedingEntry {
+        let start = try at(time)
+        let entry = FeedingEntry(startTime: start, type: .formula, volumeML: 120)
+        entry.endTime = running ? nil : start.addingTimeInterval(900)
+        entry.baby = baby
+        context.insert(entry)
+        try context.save()
+        return entry
+    }
+
+    /// The widget's read of the store, copied: its timeline needs the App
+    /// Group, so this checks the inputs and the function, not its code.
+    private func widgetForecast(_ baby: Baby, at now: Date) throws -> FeedingRhythm.Forecast? {
+        var newest = FetchDescriptor<FeedingEntry>(sortBy: [SortDescriptor(\.startTime, order: .reverse)])
+        newest.fetchLimit = 50
+        return FeedingRhythm.forecast(newestFirst: try context.fetch(newest).map(\.startTime),
+                                      ageMonths: Baby.months(from: baby.birthDate, to: now))
+    }
+
+    func testTheFeedingLineIsTheWidgetsForecastThenTheLastFeeding() throws {
+        let (baby, now) = try seed(.dayOnPlan, at: "13:00")
+        XCTAssertNil(try read(launch(), at: now).feeding, "nothing logged, no forecast")
+        for time in ["06:40", "09:50", "12:30"] { try feed(baby, at: time) }
+        let forecast = try XCTUnwrap(widgetForecast(baby, at: now))
+        XCTAssertEqual(forecast.last, try at("12:30"))
+        XCTAssertEqual(try read(launch(), at: now).feeding, .next(forecast.next))
+        XCTAssertEqual(try read(launch(), at: forecast.next.addingTimeInterval(-1)).feeding, .next(forecast.next))
+        XCTAssertEqual(try read(launch(), at: forecast.next).feeding, .last(forecast.last), "a fact once due")
+        let late = forecast.last.addingTimeInterval(FeedingLine.shownFor)
+        XCTAssertEqual(try read(launch(), at: late).feeding, .last(forecast.last))
+        XCTAssertNil(try read(launch(), at: late.addingTimeInterval(1)).feeding, "12 hours on, nothing")
+    }
+
+    /// The forecast counts from the newest start, a running feed's too.
+    func testARunningFeedIsTheNewestFeeding() throws {
+        let (baby, now) = try seed(.dayOnPlan, at: "13:00")
+        for time in ["06:40", "09:50"] { try feed(baby, at: time) }
+        try feed(baby, at: "12:50", running: true)
+        let forecast = try XCTUnwrap(widgetForecast(baby, at: now))
+        XCTAssertEqual(forecast.last, try at("12:50"))
+        XCTAssertEqual(try read(launch(), at: now).feeding, .next(forecast.next))
+    }
+
+    /// From 12 months by the birth date, not the corrected age.
+    func testTheLineEndsAtTwelveMonths() throws {
+        let (baby, now) = try seed(.dayOnPlan, at: "13:00")
+        try feed(baby, at: "12:30")
+        let calendar = Calendar.current
+        baby.birthDate = try XCTUnwrap(calendar.date(byAdding: .month, value: -12, to: now))
+        baby.gestationalWeeks = 30
+        XCTAssertNil(try read(launch(), at: now).feeding)
+        XCTAssertNil(try widgetForecast(baby, at: now), "the widget's forecast ends there too")
+        baby.birthDate = try XCTUnwrap(calendar.date(byAdding: .day, value: 1, to: baby.birthDate))
+        XCTAssertNotNil(try read(launch(), at: now).feeding, "a day short of 12 months")
+    }
+
     // MARK: "Check your schedule"
 
     func testAnUpdatedParentSeesCheckYourScheduleOnce() throws {

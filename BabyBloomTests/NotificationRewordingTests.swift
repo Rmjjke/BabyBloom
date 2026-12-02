@@ -7,27 +7,7 @@ import XCTest
 @MainActor
 final class NotificationRewordingTests: XCTestCase {
 
-    /// Holds requests as the system centre would: an add under a pending id
-    /// replaces it.
-    private final class FakeCenter: NotificationCenterSeam, @unchecked Sendable {
-        private let lock = NSLock()
-        private var store: [String: UNNotificationRequest] = [:]
-
-        var requests: [String: UNNotificationRequest] { lock.withLock { store } }
-
-        func pending() async -> [UNNotificationRequest] { lock.withLock { Array(store.values) } }
-
-        func add(_ request: UNNotificationRequest, then: (@Sendable () -> Void)?) {
-            lock.withLock { store[request.identifier] = request }
-            then?()
-        }
-
-        func remove(_ identifiers: [String]) {
-            lock.withLock { identifiers.forEach { store[$0] = nil } }
-        }
-    }
-
-    private let center = FakeCenter()
+    private let center = FakeNotificationCenter()
     private let babyName = "Mia"
 
     /// Every kind the manager posts. `bb.engage.monthly_growth` is only ever
@@ -72,7 +52,7 @@ final class NotificationRewordingTests: XCTestCase {
         let calendar = Calendar.current
         switch scenario {
         case .awake:
-            manager.onFeedingSaved(ageMonths: 0, babyName: babyName, isActiveBF: true)
+            manager.onFeedingSaved(ageMonths: 0, babyName: babyName, isActiveBF: true, feedingsNow: [now])
             manager.onSleepEnded(ageMonths: 0, endedAt: now)
             manager.scheduleIdleReminder()
             UserDefaults.standard.set(3600, forKey: "BBWeeklyNotifyIn")
