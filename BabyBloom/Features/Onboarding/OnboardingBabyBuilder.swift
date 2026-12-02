@@ -30,13 +30,16 @@ enum OnboardingBabyBuilder {
     ///   - gestationalWeeks: nil unless the parent said the baby was born early.
     ///     Prematurity is a fact some parents genuinely do not have, and nil
     ///     means "unknown" downstream.
+    ///   - schedule: the schedule page's times, nil without that page. Only a
+    ///     time the parent changed (by hand or with the fix) is non-nil there.
     static func build(
         name: String,
         birthDate: Date,
         gender: Baby.Gender,
         feedingType: Baby.FeedingType,
         measurements: BirthMeasurements?,
-        gestationalWeeks: Int?
+        gestationalWeeks: Int?,
+        schedule: SleepScheduleEdit.Saved? = nil
     ) -> (baby: Baby, firstEntry: GrowthEntry?) {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         let baby = Baby(
@@ -65,6 +68,12 @@ enum OnboardingBabyBuilder {
         // recorded.
         baby.birthWeightKg = measurements?.weightKg
         baby.gestationalWeeks = gestationalWeeks
+        // A default shown on the page stays unset, so it keeps following the
+        // age as the baby grows; the nap count was not asked and stays Auto.
+        if let schedule {
+            baby.sleepWakeMinutes = schedule.wakeMinutes
+            baby.sleepBedtimeMinutes = schedule.bedtimeMinutes
+        }
 
         // No measurements, no entry: an unknown birth weight must not become a
         // point on the chart either. A fabricated first point is worse there

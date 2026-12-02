@@ -6,12 +6,15 @@ import SwiftUI
 struct BBScheduleTimes: View {
     let schedule: SleepSchedule
     let focus: AccessibilityFocusState<SleepScheduleEdit.Time?>.Binding
+    /// The pickers' ids start with it: the schedule screen's and onboarding's
+    /// page are told apart.
+    var identifierPrefix = "schedule"
     let onChange: (SleepScheduleEdit.Time, Int) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        row(.wake, label: "schedule.wake".l, identifier: "schedule.wake")
-        row(.bedtime, label: "schedule.bedtime".l, identifier: "schedule.bedtime")
+        row(.wake, label: "schedule.wake".l, identifier: identifierPrefix + ".wake")
+        row(.bedtime, label: "schedule.bedtime".l, identifier: identifierPrefix + ".bedtime")
     }
 
     /// The limits in words, or a parent finds only that a picker stops.

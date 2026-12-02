@@ -182,9 +182,9 @@ enum AnalyticsEvent: Equatable, Sendable {
     var properties: [Key: AnalyticsValue] {
         switch self {
         case .onboardingPageViewed(let page):
-            return [.page: .token(page), .flowVersion: .int(OnboardingPage.flowVersion)]
+            return [.page: .token(page), .flowVersion: .int(OnboardingPage.flowVersion())]
         case .onboardingCompleted(let known):
-            return [.birthMeasurementsKnown: .bool(known), .flowVersion: .int(OnboardingPage.flowVersion)]
+            return [.birthMeasurementsKnown: .bool(known), .flowVersion: .int(OnboardingPage.flowVersion())]
         case .paywallShown(let source, let offer, let tracker):
             if source == .offer, let offer { return [.source: .token(source), .content: .token(offer)] }
             if source == .weeklyChart, let tracker { return [.source: .token(source), .tracker: .token(tracker)] }
@@ -246,6 +246,10 @@ extension AnalyticsEvent {
         case welcome, name, birth, feeding, growth, fact
         case growthShowcase = "growth_showcase"
         case notifications, widgets
+        /// With the day plan only, between `birth` and `feeding`. The pages
+        /// are recorded by these ids, not by position, so none of the others
+        /// changes.
+        case schedule
         /// Retired with the flow that had a loader and a paywall after
         /// `widgets`; no step sends them. Kept so the ids stay reserved in the
         /// analytics history.
@@ -254,8 +258,9 @@ extension AnalyticsEvent {
         /// Sent as `flow_version` with every page view and the completion, so
         /// two flows are never mixed in one funnel. Events without it come from
         /// the flow before 2 (the eleven pages ending on the paywall). Raise it
-        /// whenever pages are added, removed or reordered.
-        static let flowVersion = 2
+        /// whenever pages are added, removed or reordered. 3 is the ten pages
+        /// with the day plan's schedule; 2 stays the nine without it.
+        static func flowVersion(dayPlanOn: Bool = DayPlanFlag.isOn) -> Int { dayPlanOn ? 3 : 2 }
 
         /// Exhaustive on purpose: a new onboarding page does not compile until
         /// it has an analytics id.
@@ -264,7 +269,8 @@ extension AnalyticsEvent {
             case .welcome:        self = .welcome
             case .name:           self = .name
             case .birth:          self = .birth
-            case .feeding:        self = .feeding
+            case .schedule:       self = .schedule
+            case .feeding:       self = .feeding
             case .growth:         self = .growth
             case .fact:           self = .fact
             case .growthShowcase: self = .growthShowcase

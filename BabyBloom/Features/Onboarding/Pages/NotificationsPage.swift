@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Notifications (page 8 of 9)
+// MARK: - Notifications (page 8 of 9, 9 of 10 with the day plan)
 
 /// The permission ask, placed inside onboarding rather than on its way out: the
 /// pitch beside it is what motivates the answer, and the dialog never lands on
@@ -10,6 +10,7 @@ import SwiftUI
 /// and the bullets are the only pitch they get — there is no second ask.
 struct NotificationsPage: View {
     let babyName: String
+    var dayPlanOn = DayPlanFlag.isOn
     let onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -26,6 +27,19 @@ struct NotificationsPage: View {
         ("moon.zzz.fill", "onboarding.notify.b2"),
         ("bell.slash.fill", "onboarding.notify.b3"),
     ]
+
+    /// With the day plan the points say what its reminders do. The feeding
+    /// point takes the welcome page's heart: beside a text that no longer
+    /// claims to learn a rhythm, a heart trace would read as a medical one.
+    private let dayPlanBullets: [(icon: String, key: String)] = [
+        ("heart.fill", "onboarding.plan.notify_b1"),
+        ("moon.zzz.fill", "onboarding.plan.notify_b2"),
+        ("bell.slash.fill", "onboarding.plan.notify_b3"),
+    ]
+
+    private var title: String {
+        String(format: (dayPlanOn ? "onboarding.plan.notify_title_fmt" : "onboarding.notify.title").l, name)
+    }
 
     private var name: String {
         let trimmed = babyName.trimmingCharacters(in: .whitespaces)
@@ -45,14 +59,14 @@ struct NotificationsPage: View {
                         .scaleEffect(appear ? 1 : 0.9)
                         .opacity(appear ? 1 : 0)
 
-                    BBSteppedText(String(format: "onboarding.notify.title".l, name))
+                    BBSteppedText(title)
                         .foregroundStyle(BBTheme.Colors.textPrimary)
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, BBTheme.Spacing.lg)
                         .opacity(appear ? 1 : 0)
 
-                    OnboardingBulletList(bullets: bullets.map { ($0.icon, $0.key.l) },
+                    OnboardingBulletList(bullets: (dayPlanOn ? dayPlanBullets : bullets).map { ($0.icon, $0.key.l) },
                                          tint: BBTheme.Colors.primary, badgeOpacity: 0.1)
                         .offset(y: appear ? 0 : 30)
                         .opacity(appear ? 1 : 0)

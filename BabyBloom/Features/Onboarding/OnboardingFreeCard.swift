@@ -6,15 +6,22 @@ import SwiftUI
 /// branch through the quiz (weight unknown, notifications declined, formula)
 /// ends on the same card. No icons, checks, lock or price: it informs, it does
 /// not sell, and the paid half is set quieter than the free half.
+///
+/// With the day plan the card has the free half only, its list naming the
+/// plan: nothing in onboarding mentions Premium then.
 struct OnboardingFreeCard: View {
+    var dayPlanOn = DayPlanFlag.isOn
+
     var body: some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
             block(label: "onboarding.widget.free_label".l,
-                  list: "onboarding.widget.free_list".l,
+                  list: (dayPlanOn ? "onboarding.plan.free_list" : "onboarding.widget.free_list").l,
                   listColor: BBTheme.Colors.textPrimary)
-            block(label: "onboarding.widget.premium_label".l,
-                  list: "onboarding.widget.premium_list".l,
-                  listColor: BBTheme.Colors.textSecondary)
+            if !dayPlanOn {
+                block(label: "onboarding.widget.premium_label".l,
+                      list: "onboarding.widget.premium_list".l,
+                      listColor: BBTheme.Colors.textSecondary)
+            }
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
