@@ -23,6 +23,7 @@ to their owners; this file only points at them.
 | Glossary per language | content | content/glossary.md | 2026-11-12 | — | unchecked |
 | Tone per language | content | content/tone.md | 2026-11-11 | — | unchecked |
 | Usual sleep by age (the table the day plan reads, with its sources) | content | content/sleep-usual-table.md | 2026-12-01 | — | unchecked |
+| Day plan copy: what the texts may say, the terms, numbers and times, the 1.4.0 texts with a new key (reaches main with the 1.5 copy branches) | content | content/day-plan.md | 2026-12-01 | — | unchecked |
 | QA overview (tree, checklists, bugs) | qa | qa/README.md | 2026-11-20 | 2026-10-28 | unchecked |
 
 Status: `fresh` (check passed on the date, and the section has not
