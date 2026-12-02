@@ -62,11 +62,14 @@ tags: [regression]
       id: "tab_more"
     timeout: 10000
 - tapOn: "Recent activity"
-- assertVisible: "Showing the last 15 days"
+# A number and its word are joined by a no-break space, so the selectors match
+# it with `.`; a plain space would make the assertNotVisible checks below pass
+# vacuously.
+- assertVisible: "Showing the last 15.days"
 - assertVisible: "Full history is in Premium"
 
 # The whole row sells — the only entry point the window offers.
-- tapOn: "Showing the last 15 days"
+- tapOn: "Showing the last 15.days"
 - extendedWaitUntil:
     visible: "Unlimited tracking history"
     timeout: 10000
@@ -103,7 +106,7 @@ tags: [regression]
     direction: DOWN
     centerElement: true
 - tapOn: "Month"
-- assertVisible: "Showing the last 15 days"
+- assertVisible: "Showing the last 15.days"
 # "No Records" would be a lie about a list that has 48 of them.
 - assertNotVisible: "No Records"
 # The hostage guarantee: a free account can still erase what it cannot see,
@@ -141,7 +144,7 @@ tags: [regression]
 # all pass on a tap that missed and left us on the previous screen.
 - assertVisible: "Recent activity"
 - assertVisible: "Wet"
-- assertNotVisible: "Showing the last 15 days"
+- assertNotVisible: "Showing the last 15.days"
 
 # ── Events: the CAP is the limiter, so no lock — but delete stays ─────
 - launchApp:
@@ -172,7 +175,7 @@ tags: [regression]
       - scroll
 # 45 of the 63 events are inside the window and the list renders 20, so the
 # window costs this screen nothing and the lock would be a falsehood.
-- assertNotVisible: "Showing the last 15 days"
+- assertNotVisible: "Showing the last 15.days"
 # The regression this screen nearly shipped: without a delete-all here, the
 # events older than the window had no swipe, no button and no export, and were
 # unreachable for a free account.
