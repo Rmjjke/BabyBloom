@@ -48,7 +48,8 @@ struct HomeSleepSection: View {
                 TimerActions.setType(type, ofRunning: running.id, in: modelContext)
                 home.refresh()
             },
-            onAction: act
+            onAction: act,
+            onOpenPlan: { screen.showsPlan = true }
         ) {
             // Read at once, so the title and the button change together.
             SleepLogControls(running: running, continuable: reading.continuable, model: log,

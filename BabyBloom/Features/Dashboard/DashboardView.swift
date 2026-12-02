@@ -1011,7 +1011,7 @@ struct SleepQuickSheet: View {
     @Environment(\.dismiss) private var dismiss
     var body: some View {
         NavigationStack {
-            SleepView()
+            SleepView(ownsStack: false)
                 .toolbar { ToolbarItem(placement: .cancellationAction) { BBBarButton(.close) { dismiss() } } }
         }
     }

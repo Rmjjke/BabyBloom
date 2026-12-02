@@ -16,6 +16,8 @@ struct BBNextSleepCard<Block: View>: View {
     var isTitleFocused: AccessibilityFocusState<Bool>.Binding
     let onTypeChange: (SleepEntry.SleepType) -> Void
     let onAction: (SleepCardContent.Action) -> Void
+    /// The plan row's push; nil leaves the row out.
+    var onOpenPlan: (() -> Void)?
     @ViewBuilder let block: () -> Block
 
     var body: some View {
@@ -23,6 +25,12 @@ struct BBNextSleepCard<Block: View>: View {
             VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) { state }
             block()
             if let action = card.action { own(action) }
+            if let onOpenPlan {
+                VStack(spacing: 0) {
+                    Divider()
+                    DayPlanLinkRow(identifier: "home.day_plan", action: onOpenPlan)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // The same in every state, so the block never moves sideways.

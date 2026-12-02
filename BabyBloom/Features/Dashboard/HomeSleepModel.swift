@@ -22,8 +22,11 @@ final class HomeSleepModel {
         let age: SleepNoticeContent.Age
         let running: SleepPiece?
         let continuable: SleepPiece?
+        let summary: SleepDaySummary?
 
         var card: SleepCardContent { SleepCardContent(now, schedule: schedule) }
+        /// The day-plan screen's list, from the same moment as the card.
+        var list: SleepPlanList { SleepPlanList(now, summary: summary) }
 
         var notice: SleepNoticeContent? {
             now.notice.map {
@@ -66,7 +69,7 @@ final class HomeSleepModel {
                                                 gestationalWeeks: baby.gestationalWeeks, now: now)
         let new = Reading(babyID: baby.id, now: read, schedule: plan.schedule,
                           age: SleepNoticeContent.Age(month: plan.month, isCorrected: corrected != baby.birthDate),
-                          running: plan.running, continuable: plan.continuable)
+                          running: plan.running, continuable: plan.continuable, summary: plan.summary)
         if new != reading { reading = new }
     }
 

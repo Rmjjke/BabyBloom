@@ -1,0 +1,245 @@
+import SwiftUI
+
+/// The day plan as its own screen: what is now, what comes next, what is
+/// done. It draws `DayPlanContent` from the reading Home's card shows and
+/// computes nothing; it reads the model again on the card's minute tick.
+struct DayPlanView: View {
+    @State private var screen = HomeSleepScreen()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var focusedHeader: Header?
+
+    private enum Header: Hashable { case top, summary, next, done }
+
+    private var home: HomeSleepModel { .shared }
+
+    /// What moves when it changes: a section coming or going, a row moving
+    /// between them. A minute passing moves nothing.
+    private struct Shape: Equatable {
+        let state: SleepCard.State?
+        let notes: [String]
+        let summary: Bool
+        let next: Int
+        let done: Int
+    }
+
+    var body: some View {
+        let reading = home.reading
+        let content = reading.map { DayPlanContent($0.list, card: $0.card) }
+        ScrollView {
+            VStack(alignment: .leading, spacing: BBTheme.Spacing.lg) {
+                BBScreenHeading(title: "dayplan.title".l, topPadding: 0)
+                if let content { sections(content) }
+            }
+            .padding(.horizontal, BBTheme.Spacing.md)
+            .padding(.top, BBTheme.Spacing.md)
+            .padding(.bottom, BBTheme.Spacing.xl)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25),
+                       value: content.map {
+                           Shape(state: reading?.now.card.state, notes: $0.notes.map(\.id), summary: $0.summary != nil,
+                                 next: $0.next.count, done: $0.done.count)
+                       })
+        }
+        .background(BBTheme.Colors.background.ignoresSafeArea())
+        .accessibilityIdentifier("dayplan.screen")
+        .bbScreenTitle("dayplan.title".l)
+        .sleepPlanRefresh()
+        .onAppear { home.refresh() }
+        .homeSleepPresentations(screen)
+        .task(id: screen.focus) { await moveFocus() }
+    }
+
+    @ViewBuilder
+    private func sections(_ content: DayPlanContent) -> some View {
+        if !content.notes.isEmpty {
+            VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+                ForEach(content.notes, id: \.id) { note in
+                    Text(note.text)
+                        .font(Self.textFont)
+                        .foregroundStyle(BBTheme.Colors.textSecondary)
+                        .wordFitTypesetting()
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier(note.id)
+                    // With no top section the action stands under the line it
+                    // answers, the first one, before the softer line.
+                    if content.top == nil, note.id == content.notes.first?.id, let action = content.action {
+                        own(action)
+                    }
+                }
+            }
+        }
+        if let summary = content.summary {
+            section("dayplan.summary_title".l, .summary, id: "dayplan.summary") {
+                VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
+                    ForEach(summary, id: \.label) { value($0) }
+                    if let note = content.summaryNote { text(SpokenText(note)) }
+                }
+            }
+        }
+        if let top = content.top {
+            section(top.header, .top, id: "dayplan.now") {
+                VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
+                    VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+                        ForEach(Array(top.parts.enumerated()), id: \.offset) { _, part in self.part(part) }
+                    }
+                    if let action = content.action { own(action) }
+                }
+            }
+        }
+        if !content.next.isEmpty {
+            section("dayplan.next".l, .next, id: "dayplan.next") { rows(content.next, prefix: "dayplan.next") }
+        }
+        if !content.done.isEmpty {
+            section("dayplan.done".l, .done, id: "dayplan.done") { rows(content.done, prefix: "dayplan.done") }
+        }
+    }
+
+    // MARK: Parts
+
+    private func section<Content: View>(_ title: String, _ header: Header, id: String,
+                                        @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+            BBTheme.Typography.title3(title)
+                .foregroundStyle(BBTheme.Colors.textPrimary)
+                .wordFitTypesetting()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($focusedHeader, equals: header)
+            content()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .bbCard()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(id)
+        .transition(.opacity)
+    }
+
+    @ViewBuilder
+    private func part(_ part: DayPlanContent.Part) -> some View {
+        switch part {
+        case .title(let title):
+            BBSteppedText(title)
+                .foregroundStyle(BBTheme.Colors.textPrimary)
+        case .value(let value):
+            self.value(value)
+        case .text(let text):
+            self.text(text)
+        }
+    }
+
+    /// The label over the value at every size, as on the notice.
+    private func value(_ value: DayPlanContent.Value) -> some View {
+        VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
+            Text(value.label)
+                .font(Self.textFont)
+                .foregroundStyle(BBTheme.Colors.textSecondary)
+                .wordFitTypesetting()
+            BBTheme.Typography.metricSmall(value.value.shown)
+                .foregroundStyle(BBTheme.Colors.textPrimary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(value.label), \(value.value.spoken)")
+    }
+
+    private func text(_ text: SpokenText) -> some View {
+        Text(text.shown)
+            .font(Self.textFont)
+            .foregroundStyle(BBTheme.Colors.textSecondary)
+            .wordFitTypesetting()
+            .fixedSize(horizontal: false, vertical: true)
+            .accessibilityLabel(text.spoken)
+    }
+
+    private func rows(_ rows: [DayPlanContent.Row], prefix: String) -> some View {
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                if index > 0 { Divider() }
+                Group {
+                    switch row {
+                    case .sleep(let type, let time, let duration, let inSchedule):
+                        BBPlanRow(type: type, time: time, duration: duration,
+                                  footer: inSchedule.map { BBPlanRow.Footer(label: $0.label, value: $0.value) })
+                    case .awake(let label, let value):
+                        BBPlanAwakeRow(label: label, value: value)
+                    }
+                }
+                .accessibilityIdentifier("\(prefix).\(index)")
+            }
+        }
+    }
+
+    /// The card's own action, with its words and what it does.
+    private func own(_ action: SleepCardContent.Action) -> some View {
+        VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+            if let explanation = action.explanation { text(SpokenText(explanation)) }
+            BBSecondaryButton(action.title) { act(action) }
+                .accessibilityIdentifier("dayplan.action")
+        }
+    }
+
+    private func act(_ action: SleepCardContent.Action) {
+        switch action {
+        case .addSleep(let type):
+            // The sheet takes the focus.
+            screen.sheet = .add(type)
+        case .changeToNight(let id):
+            screen.changeToNight(id, in: home)
+        case .putDown:
+            home.putDown()
+            screen.focus = .title
+        }
+    }
+
+    // MARK: VoiceOver
+
+    /// After an action, to the top section's header, or the first header on
+    /// the screen when that section has gone. The tapped button may be gone,
+    /// so VoiceOver moves by itself first.
+    private func moveFocus() async {
+        guard let target = screen.focus else { return }
+        try? await Task.sleep(for: .seconds(SavedRowCueModel.focusDelay))
+        if !Task.isCancelled, let reading = home.reading {
+            let content = DayPlanContent(reading.list, card: reading.card)
+            focusedHeader = content.top != nil ? .top
+                : content.summary != nil ? .summary
+                : !content.next.isEmpty ? .next
+                : !content.done.isEmpty ? .done : nil
+        }
+        if screen.focus == target { screen.focus = nil }
+    }
+
+    private static var textFont: Font {
+        BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded)
+    }
+}
+
+/// "Day Plan" with its chevron: the way to the plan screen from Home's card
+/// and from the Sleep tab. The whole row is the target.
+struct DayPlanLinkRow: View {
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: BBTheme.Spacing.sm) {
+                Text("dayplan.title".l)
+                    .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
+                    .foregroundStyle(BBTheme.Colors.primary)
+                    .multilineTextAlignment(.leading)
+                    .wordFitTypesetting()
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: BBTheme.Spacing.sm)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(BBTheme.Colors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BBScaleButtonStyle())
+        .accessibilityIdentifier(identifier)
+    }
+}
