@@ -26,6 +26,7 @@ final class HomeSleepScreen {
 
     var sheet: Sheet?
     var showsSchedule = false
+    var showsPlan = false
     /// Nothing is pushed over Home.
     var isShown = false
     /// Where VoiceOver goes after a tap whose button has gone.
@@ -105,6 +106,13 @@ extension View {
         }
     }
 
+    /// Reads the plan again on the card's minute tick and whenever something
+    /// it reads may have changed. `onChange` gets the title to announce when
+    /// the card's state changed by itself.
+    func sleepPlanRefresh(onChange: @escaping (String) -> Void = { _ in }) -> some View {
+        modifier(SleepPlanRefresh(onChange: onChange))
+    }
+
     /// Moves the rest of Home with the card and the notice.
     func homeSleepMotion() -> some View {
         modifier(HomeSleepMotion())
@@ -134,6 +142,30 @@ private struct HomeSleepPresentations: ViewModifier {
 private struct HomeSleepUpdates: ViewModifier {
     @Bindable var screen: HomeSleepScreen
     let isInFront: Bool
+
+    private var home: HomeSleepModel { .shared }
+
+    func body(content: Content) -> some View {
+        content
+            .sleepPlanRefresh { title in
+                if isInFront { AccessibilityNotification.Announcement(title).post() }
+            }
+            // Also back from a screen whose settings the plan reads.
+            .onAppear {
+                screen.isShown = true
+                home.refresh()
+            }
+            .onDisappear { screen.isShown = false }
+            .navigationDestination(isPresented: $screen.showsSchedule) { SleepScheduleView() }
+            .navigationDestination(isPresented: $screen.showsPlan) { DayPlanView() }
+    }
+}
+
+/// The shared model read again: one minute tick, saves here and in another
+/// process, clock changes, and the app coming back. Home and the day-plan
+/// screen use the same one, so a screen pushed from another tab is current.
+private struct SleepPlanRefresh: ViewModifier {
+    let onChange: (String) -> Void
     @Environment(\.scenePhase) private var scenePhase
 
     private var home: HomeSleepModel { .shared }
@@ -165,18 +197,10 @@ private struct HomeSleepUpdates: ViewModifier {
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { home.refresh() }
             }
-            // Also back from a screen whose settings the plan reads.
-            .onAppear {
-                screen.isShown = true
-                home.refresh()
-            }
-            .onDisappear { screen.isShown = false }
-            .navigationDestination(isPresented: $screen.showsSchedule) { SleepScheduleView() }
     }
 
     private func refreshByItself() {
-        guard let title = home.refreshByItself(), isInFront else { return }
-        AccessibilityNotification.Announcement(title).post()
+        if let title = home.refreshByItself() { onChange(title) }
     }
 }
 

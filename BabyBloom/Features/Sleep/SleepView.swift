@@ -12,6 +12,9 @@ struct SleepView: View {
     @State private var deleter = SleepRecordDeleter()
     @State private var sleepLog = SleepLogModel()
     @State private var editedSleep: SleepRecordEdit?
+    @State private var showsPlan = false
+    /// False inside a sheet that already has a `NavigationStack`.
+    var ownsStack = true
     /// Two things sell from here: the history list's free window and the
     /// weekly chart; nothing else on this screen is gated.
     @Environment(SubscriptionManager.self) private var store
@@ -39,65 +42,7 @@ struct SleepView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: BBTheme.Spacing.lg) {
-                    BBScreenHeading(title: "tab.sleep".l, horizontalPadding: BBTheme.Spacing.md)
-
-                    if DayPlanFlag.isOn {
-                        SleepLogCard(active: activeEntry, recent: recentSleeps, model: sleepLog, deleter: deleter)
-                            .padding(.horizontal, BBTheme.Spacing.md)
-                    } else if let active = activeEntry {
-                        SleepTimerCard(entry: active) {
-                            stopSleep(active)
-                        }
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier("timer.card.sleep")
-                        .padding(.horizontal, BBTheme.Spacing.md)
-                    } else {
-                        startSleepSection
-                            .padding(.horizontal, BBTheme.Spacing.md)
-                    }
-
-                    // Today stats
-                    todaySection
-                        .padding(.horizontal, BBTheme.Spacing.md)
-
-                    // Weekly chart
-                    weeklyChartSection
-                        .padding(.horizontal, BBTheme.Spacing.md)
-
-                    // History list
-                    historySection
-                        .padding(.horizontal, BBTheme.Spacing.md)
-                }
-                // Extra bottom clearance so the history period-selector / delete-all
-                // button never tucks under the tab bar.
-                .padding(.bottom, BBTheme.Spacing.xxl + BBTheme.Spacing.md)
-            }
-            .background(BBTheme.Colors.background.ignoresSafeArea())
-            .overlay(alignment: .bottomTrailing) {
-                BBFab { showAddSheet = true }
-                    .accessibilityIdentifier("sleep.add")
-                    .padding(.trailing, BBTheme.Spacing.md)
-                    .padding(.bottom, BBTheme.Spacing.md)
-            }
-            .bbScreenTitle("tab.sleep".l)
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showAddSheet = true
-                    } label: {
-                        Image(systemName: "plus.circle.fill")
-                            .font(.system(size: 22))
-                            .foregroundStyle(BBTheme.Colors.primary)
-                    }
-                    // Icon only: unnamed, VoiceOver reads the symbol in the
-                    // device's language, not the app's.
-                    .accessibilityLabel(Text("sheet.add_sleep".l))
-                }
-            }
-        }
+        stacked
         .entrySheet(isPresented: $showAddSheet) {
             AddSleepSheet()
         }
@@ -107,6 +52,83 @@ struct SleepView: View {
         .onDisappear { deleter.dropLine() }
         .sheet(item: $paywallSource) { source in
             PaywallView(source: source, tracker: source == .weeklyChart ? .sleep : nil)
+        }
+    }
+
+    /// The tab owns its stack. The quick sheet brings its own, so the plan
+    /// pushes inside the sheet's stack rather than a second one nested in it.
+    @ViewBuilder private var stacked: some View {
+        if ownsStack {
+            NavigationStack { screen }
+        } else {
+            screen
+        }
+    }
+
+    private var screen: some View {
+        ScrollView {
+            VStack(spacing: BBTheme.Spacing.lg) {
+                BBScreenHeading(title: "tab.sleep".l, horizontalPadding: BBTheme.Spacing.md)
+
+                if DayPlanFlag.isOn {
+                    VStack(spacing: BBTheme.Spacing.md) {
+                        SleepLogCard(active: activeEntry, recent: recentSleeps, model: sleepLog, deleter: deleter)
+                        if baby != nil {
+                            DayPlanLinkRow(identifier: "sleep.day_plan") { showsPlan = true }
+                                .bbCard()
+                        }
+                    }
+                    .padding(.horizontal, BBTheme.Spacing.md)
+                } else if let active = activeEntry {
+                    SleepTimerCard(entry: active) {
+                        stopSleep(active)
+                    }
+                    .accessibilityElement(children: .contain)
+                    .accessibilityIdentifier("timer.card.sleep")
+                    .padding(.horizontal, BBTheme.Spacing.md)
+                } else {
+                    startSleepSection
+                        .padding(.horizontal, BBTheme.Spacing.md)
+                }
+
+                // Today stats
+                todaySection
+                    .padding(.horizontal, BBTheme.Spacing.md)
+
+                // Weekly chart
+                weeklyChartSection
+                    .padding(.horizontal, BBTheme.Spacing.md)
+
+                // History list
+                historySection
+                    .padding(.horizontal, BBTheme.Spacing.md)
+            }
+            // Extra bottom clearance so the history period-selector / delete-all
+            // button never tucks under the tab bar.
+            .padding(.bottom, BBTheme.Spacing.xxl + BBTheme.Spacing.md)
+        }
+        .background(BBTheme.Colors.background.ignoresSafeArea())
+        .overlay(alignment: .bottomTrailing) {
+            BBFab { showAddSheet = true }
+                .accessibilityIdentifier("sleep.add")
+                .padding(.trailing, BBTheme.Spacing.md)
+                .padding(.bottom, BBTheme.Spacing.md)
+        }
+        .bbScreenTitle("tab.sleep".l)
+        .navigationDestination(isPresented: $showsPlan) { DayPlanView() }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showAddSheet = true
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                        .font(.system(size: 22))
+                        .foregroundStyle(BBTheme.Colors.primary)
+                }
+                // Icon only: unnamed, VoiceOver reads the symbol in the
+                // device's language, not the app's.
+                .accessibilityLabel(Text("sheet.add_sleep".l))
+            }
         }
     }
 

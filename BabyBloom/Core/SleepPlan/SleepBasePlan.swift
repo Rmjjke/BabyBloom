@@ -22,8 +22,11 @@ struct SleepBasePlan: Equatable, Sendable {
             return DateInterval(start: from, end: to)
         }
 
+        /// A time on the day before is negative: 20:00 of the evening before is -240.
         static func date(_ minutes: Int, on day: Date, calendar: Calendar) -> Date? {
-            let (days, clock) = minutes.quotientAndRemainder(dividingBy: 1440)
+            // Rounded down, so the clock part stays in 0..<1440.
+            let days = minutes >= 0 ? minutes / 1440 : -((-minutes + 1439) / 1440)
+            let clock = minutes - days * 1440
             guard let base = calendar.date(byAdding: .day, value: days, to: calendar.startOfDay(for: day)) else { return nil }
             return calendar.date(bySettingHour: clock / 60, minute: clock % 60, second: 0, of: base)
         }

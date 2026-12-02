@@ -357,6 +357,26 @@ Timer" and a saved "Change to Night Sleep", and to the next notice (the title wh
 after a notice's close, a menu choice or "Move Bedtime". "Open Schedule" sets
 none: the new screen has it.
 
+**The day-plan screen lists the same reading.** `DayPlanView`
+(`Features/DayPlan/`) is pushed by the card's "Day Plan" row (`home.day_plan`)
+and by the Sleep tab's (`sleep.day_plan`, a card under the logging block; in
+`SleepQuickSheet` it pushes inside the sheet's own stack). It reads
+`HomeSleepModel.shared` and computes nothing: `SleepPlanList` (`Core/SleepPlan/`,
+pure) takes the same `SleepNow` as the card and says what is on top (the
+running sleep, what to settle, the sleep that is due, or the stretch awake
+under way), what is still planned (Next: the plan's windows and naps after the
+card's next sleep, then the night) and what is logged (Done); `DayPlanContent`
+turns that into words with the card's own title, line, rows and action, so the
+two never say different things. Planned values carry "≈", logged ones are
+exact. On a day the plan has abandoned, Done lists only the logged sleeps: a
+gap may hold one nobody logged, so no stretch awake is counted. From the start
+of the night to the next morning's edge (or, for a night still going, its
+wake) `SleepDaySummary` reads the day that ended as the plan read it at the
+night's start; the screen then shows its totals and Done lists that day,
+midnight or not. The screen refreshes with Home's triggers
+(`sleepPlanRefresh`) but announces nothing; after its action VoiceOver goes to
+the top section's header, or to the first header left.
+
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
 its history.

@@ -18,6 +18,8 @@ struct SleepPlanReading {
     let running: SleepPiece?
     /// The stopped sleep "Continue Timer" would bring back.
     let continuable: SleepPiece?
+    /// The day that ended, while its night lasts.
+    let summary: SleepDaySummary?
 
     /// nil before there is a baby.
     /// - Parameter ignored: a sleep read as if it were not logged.
@@ -46,12 +48,14 @@ struct SleepPlanReading {
         row = SleepUsualTable.row(month: month)
         schedule = baby.sleepSchedule(correctedAgeMonths: month)
         let base = SleepBasePlan.make(row: row, schedule: schedule)
-        today = SleepToday.read(pieces: entries.map(SleepPiece.init), earliest: earliest,
-                                rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
-                                expectedNaps: base.napCount,
+        let pieces = entries.map(SleepPiece.init)
+        let rule = SleepJoinRule(schedule: schedule, correctedAgeMonths: month)
+        today = SleepToday.read(pieces: pieces, earliest: earliest, rule: rule, expectedNaps: base.napCount,
                                 putDown: settings.putDown(at: now, calendar: calendar),
                                 now: now, calendar: calendar)
         plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
+        summary = SleepDaySummary.read(pieces: pieces, earliest: earliest, row: row, schedule: schedule, rule: rule,
+                                       expectedNaps: base.napCount, now: now, calendar: calendar)
     }
 
     /// What a sleep that begins at `start` is logged as. The plan is read as
