@@ -295,17 +295,52 @@ the wall clock laid on GMT, shown by pickers that count in GMT
 (`sleepWallClock()`) and resolved to dates on save, in the zone the form
 opened in. A wall time is no date where the clocks skip it and two where they
 repeat it; the form takes the pair that is in order and not ahead of now, or
-an end ahead of now, which the check refuses. A timer's own start and stop
-(`startSleep`, `stop`) are not checked. No form can save over a running sleep,
-so only a record that an earlier version stored can overlap one.
-`SleepRecordDeleter` is the delete of the Sleep screen and Recent activity: it
+an end ahead of now, which the check refuses. The sleep timer's start, stop
+and changed start run the same check (below). Not checked: the Lock Screen's
+stop, which has nowhere to ask, and, with the flag off, the add form
+(`saveUnchecked`) and both ends of a timer (`startSleep(_:in:)`, `stop`).
+Undo looks for an overlap only. A stop has one exception: it does not count
+another running sleep as an overlap, since 1.4.0 could leave two timers
+running, and every wake time would be refused. Undo can put back a record
+that already overlapped a running sleep. Nothing else can be saved over one
+with the day plan on, so the overlap itself comes only from that stop or
+from a record stored without the check.
+`SleepRecordDeleter` is the delete of the Sleep screen and Recent activity,
+and cancels the running sleep from the block on Home and the Sleep screen: it
 asks about a record that ended over 5 hours ago, asks before cancelling a
-running timer, and leaves a `BBUndoLine` in the deleted row's place
-(`BBHistorySlot`) until the screen is left. The delete is real at once; Undo
+running timer (`requestCancel` does nothing once the sleep has stopped), and
+leaves a `BBUndoLine` in the deleted row's place (`BBHistorySlot`) until the
+screen is left. The delete is real at once; Undo
 writes a `SleepRecordSnapshot` back with every field, its seconds included,
 unless another sleep has taken its time since. `SwipeToDeleteRow(mayKeepRow:)`
 is for these rows alone; every other list that uses it keeps the default. With
 the flag off, the add form, the delete and the rows are 1.4.0's.
+
+**A sleep is started and stopped from one block.** With the day plan on,
+`SleepLogCard` holds it (`BBSleepLogBlock`) on Home and on the Sleep screen,
+where it takes the place of the start tiles and the timer card. Home's active
+timers then leave the sleep out; with the flag off both screens are 1.4.0's.
+"Fell Asleep" and "Woke Up" save now, "Earlier…" and Change Start Time (in
+"More") open `SleepLogTimeSheet`. Each save is a `SleepLogAttempt`, the
+action and its time, run through `TimerActions.startSleep(at:)`,
+`stopSleep(id:at:)` or `setStart(_:ofRunning:)`: they check it as a form's
+save, but for a stop's one exception, and answer `.saved`, `.refused(problem)` or
+`.gone` (the sleep was stopped or deleted elsewhere; nothing is written).
+`SleepLogSaver` keeps the refused attempt, so "Save" on the length alert saves
+the time of the tap; "Change the Time" goes where `sheetToFix` says, and for a
+stop refused over its start that is Change Start Time. After a save the
+block's saver takes nothing more for `SleepLogSaver.holdSeconds`. The sheets
+and a one-tap save's alert are on each screen's root
+(`sleepLogPresentations`), a sheet shows its own alert, and "Cancel Sleep"
+asks in the deleter's. After a saved "Fell Asleep", VoiceOver's focus moves
+to the running sleep's title (`SleepLogModel.titleFocusDelay`). The parent
+does not choose a type: `SleepPlanReading.startType(at:)` reads the plan as it
+stood at the start, and saves a nap where the plan cannot tell. The type of a
+running sleep changes on its card (`setType`). `SleepPlanReading` is the one
+read of the plan from the store, shared with `SleepReminderSync`. The
+"N min ago" rows come from `SleepPlanDeviceSettings.earlierMinutes` (5 and 10
+until set; an empty set leaves only the picker). `SleepEarlier.rows` drops
+those at or before a running sleep's start.
 
 **Visits and questions change only through `DoctorVisitActions`**
 (`Services/`), the same idea as `TimerActions`. A visit stamps the questions
@@ -1197,8 +1232,10 @@ it fits, else stacked. The Feeding timer's side pills stand three in a row while
 fits the card, else one per row; in es the row is wider than the card on a
 320-pt screen from Medium up. Every timer card in the app takes its shape from
 `BBTimerFit` (in `DesignSystem/Components/BBElapsedTimer.swift`): the
-Feeding and Sleep cards' `BBTimerCardHeader` (label over title) and Home's
-`ActiveTimerCard` (title over subtitle, its icon plate beside) set what is
+Feeding and Sleep cards' `BBTimerCardHeader` (label over title), Home's
+`ActiveTimerCard` (title over subtitle, its icon plate beside; a sleep there
+only with the day plan off) and `SleepLogCard` (the title alone, plain below
+the accessibility sizes so that it is measured as a whole line) set what is
 running beside the timer while the two fit one line, else above it. The
 timer's width follows the elapsed time (hours past an hour of sleep on the
 Sleep card and Home's sleep card, three-digit minutes past 100 minutes of
@@ -2049,11 +2086,12 @@ A running feeding or sleep timer is an entry with `endTime == nil`. It shows on
 the Lock Screen and in the Dynamic Island as a Live Activity with a Stop button
 (free, on by default, Settings › Notifications › "Timer on Lock Screen").
 
-**One mutation path.** Every timer start, stop, side change and delete goes
-through `Services/TimerActions.swift`: the Feeding and Sleep screens, Recent
-activity, the Stop intent and the widget's Start feeding button
-(`StartFeedingIntent`, see Navigation). Each call saves, reloads the widget,
-fires the matching `NotificationManager` hook (a side change has none) and then
+**One mutation path.** Every timer start, stop, delete and change of side,
+type or start goes through `Services/TimerActions.swift`: Home (with the day
+plan on), the Feeding and Sleep screens, Recent activity, the Stop intent and
+the widget's Start feeding button (`StartFeedingIntent`, see Navigation).
+Each call saves, reloads the widget,
+fires the matching `NotificationManager` hook (a change has none) and then
 `TimerActions.afterChange`, which reconciles the Live Activity. A sleep
 record's save and Undo with the day plan on are here too (see the Domain
 model); they fire a hook only for a sleep saved as running, because the
@@ -2066,7 +2104,16 @@ entries and `Activity<TimerActivityAttributes>.activities`, then executes what
 the pure `LiveActivityPlanner.plan` returns. `LiveActivityPlannerTests` pin the
 rules:
 - one activity per kind, for the newest running entry;
-- update the title when the side changes;
+- update the title when the side or the sleep's type changes;
+- a changed start (by `startTolerance`, 1 s, or more) ends the activity at once
+  and starts another, since `startTime` is an attribute and cannot be updated.
+  The entry's one start does not stop it, and it is not counted in analytics.
+  The timer stays owed (`LiveActivityPlanner.owed`,
+  `liveActivity.owedEntryIDs`) until an activity with its start is live, so a
+  failed request is tried again. A start moved back 8 h or more gets no
+  activity until it is corrected. A swiped-away activity stays away. The old
+  activity can still read as live for a moment beside the new one, which is
+  what covers the timer;
 - a stopped entry ends with "Saved · N min" (the store's title), dismissed after 15 min;
   its content carries `relevanceScore` 0 against a running one's 100, so iOS
   keeps a running timer above a newer Saved card (design note § 2);
@@ -2438,7 +2485,7 @@ re-read `Configuration`, `TrackingOptions`, `ContextPlugin`, `Sessions`,
 | `widget_installed` | — | `Analytics.appBecameActive` via `WidgetCenter.getCurrentConfigurations`, asked at most once a local day (`analytics.widgetProbeDay`), reported once per install |
 | `history_lock_shown` | `surface`: `feeding` \| `sleep` \| `diaper` \| `events` \| `recent_activity` | `BBLockedHistoryFooter.onAppear` → `Analytics.noteHistoryLockShown`, at most once per surface per local day (`analytics.historyLockDays`) — on insertion into a (non-lazy) list, not on scroll; a footer built with no `surface` (a medicine's doses) sends none |
 | `review_prompt_requested` | — | `ReviewPromptService.consumePendingSave`, when a request is made |
-| `live_activity_started` | — | `LiveActivitySync.reconcile`, only when `Activity.request` succeeds (not on a reconcile that finds it running) |
+| `live_activity_started` | — | `LiveActivitySync.reconcile`, only when `Activity.request` succeeds (not on a reconcile that finds it running, nor for an activity that replaces one after a changed start) |
 | `live_activity_stopped_from_lock_screen` | — | `StopTimerIntent.perform`, only when the tap actually stopped a running timer; sent from a background launch, so it may upload on a later launch |
 | `widget_feeding_logged` | — | `StartFeedingIntent.perform`, only when the widget's button actually started a feed (not when one was already running); background launch, as above |
 | `weekly_summary_viewed` | — | `WeeklySummaryCard.onAppear`, once per calendar week per device (`weekly.viewedWeek`, set only when the event was sent) |
@@ -2716,7 +2763,7 @@ entitlement, spends a rating prompt or swaps the analytics backend:
 | Argument | What it does |
 |---|---|
 | `-BBSkipSplash true` | Skips the splash. `@State`, so it needs a hook. |
-| `-BBSeedScenario <name>` | **Simulator only.** Wipes the database and seeds one deterministic fixture (`lowGain`, `healthy`, `sparseLogs`, `newbornWindow`, `newbornStalePair`, `showcase`, and two with RUNNING timers for the Live Activity: `runningLongFeed` — a left breastfeed at 7 h 58 min plus a 40 min nap, `runningBottle` — a 12 min formula feed; seven for the weekly card, built from `AppClock.now`: `weeklyNormal`, `weeklyFirstWeek`, `weeklyGaps`, `weeklyNewborn`, and three for its gain line without a pair, each `weeklyNormal` with other weighings — `weeklyOneWeighing` (one, in last week), `weeklyWeighedThisWeek` (last week's one plus one an hour before now, or at the week's end in Monday's first hour), `weeklyOlderPair` (a pair in the week before only); and five for the pediatrician screen, also from `AppClock.now`: `doctorMonth` — one visit 20 days ago with 2 asked and 3 open questions, `doctorNoVisit`, `doctorVisitToday`, `doctorTwoVisits` — two visits on one date plus an older one logged late, `doctorEventsCap` — `doctorMonth` plus 24 events (31 inside the free window) and a second visit on day 4, past the free list's 20-row cap. All five share a base of 10 weighings, 182 feeds, 41 sleeps, 140 diapers and 15 baths; the totals are pinned by `SeedScenarioDoctorTests`; and `medsTwoCourses`, also from `AppClock.now`: paracetamol every 6 h with a 24-hour maximum of 4, its latest dose two hours ago, so the next is still to come; vitamin D once a day, its latest 26 hours ago, so allowed now; and two medication events from before medicines, one named and one bare, pinned by `SeedScenarioMedicineTests`; and ten for the offer rule, also from `AppClock.now`, each putting one moment on its threshold or one short of it and writing the end of onboarding: `offerDays2`, `offerDays3`, `offerDays6`, `offerDays7` (records on that many distinct days), `offerWeighingClean` and `offerWeighingFlagged` (one weighing added today, a 3 % dip and a loss past 10 %), `offerOldest14` and `offerOldest16` (the oldest record that many days old), `offerOnboarded27` and `offerOnboarded28` (onboarding ended that many days ago), pinned at any hour by `SeedScenarioOfferTests`; and `pluralSweep`, also from `AppClock.now`, which puts one count n (`-BBCount <n>`, default 21) on every screen that can carry it so plural forms are read live: n doses of a medicine in the last 24 hours with a maximum of n, n questions asked at a visit today, and either an age of n days (n below 7, no weighings) or, from 7, weighings past the newborn window that give a gain interval of n days and a trend drop of `-BBDrop <x.y>` centile spaces (default 1.5; the birth weight is under the 9th centile, so any drop from 1.0 is flagged). The age and the gain interval cannot share one n — the age reads in days only in the first week, the growth cards ignore the first 21 days — and the age wins below 7). The day-plan seeds (`SeedScenario+DayPlan.swift`) are one table: a 6-month-old Mia with four usual days before the case's own pieces, each record placed on clock times of `AppClock.now`'s calendar day (so a daylight-saving day keeps its clock times), a record that starts after now left out and one that ends after now left running. The names are the cases: `dayOnPlan`; `napShort`, `napLong`, `napMissed`; `morningEarly0500`, `morningEarly0530`, `morningLate0930`, `morningLate1000`; `nightBroken3` (three night pieces) with `nightBroken3TopUp0700`, `nightBroken3TopUp0930`, `nightBroken3DayPiece`, `nightBroken3At0559`, `nightBroken3At0601`; `nightWaking0300`, `sleepRunning0300`; `carryOverShort`, `carryOverFull`, `bedtimeEarly`, `nightShort`; `dataThin`, `firstDay`, `dayAbandoned`, `dayNotStarted`, `nightNotLogged`; `age3m` … `age37m` (the eve of that month birthday); `napOrNightAsk`, `napLateStart`, `napOverlong`, `napWokeEarly`, `napCrossedMidnight`, `overlap`; `updatedFromPrevious`, `scheduleUnfittable` (24 months, wake 07:00, bedtime 23:00: a day 45 min longer than its naps can fill, 22:15 fits) and `remindersFull` (eight medicines with their reminders on, every plan reminder on and five own reminders). Where two pieces overlap now, the earlier one ends at now, so one sleep at most is running. `DayPlanSeedTests` pins that no seed holds a record after now and the shape of the main ones. An unrecognised name, or a `-BBCount`/`-BBDrop` that is not a positive number, logs the reason and calls `fatalError` — a typo fails the run instead of quietly testing against the previous fixture's leftovers. |
+| `-BBSeedScenario <name>` | **Simulator only.** Wipes the database and seeds one deterministic fixture (`lowGain`, `healthy`, `sparseLogs`, `newbornWindow`, `newbornStalePair`, `showcase`, and two with RUNNING timers for the Live Activity: `runningLongFeed` — a left breastfeed at 7 h 58 min plus a 40 min nap, `runningBottle` — a 12 min formula feed; seven for the weekly card, built from `AppClock.now`: `weeklyNormal`, `weeklyFirstWeek`, `weeklyGaps`, `weeklyNewborn`, and three for its gain line without a pair, each `weeklyNormal` with other weighings — `weeklyOneWeighing` (one, in last week), `weeklyWeighedThisWeek` (last week's one plus one an hour before now, or at the week's end in Monday's first hour), `weeklyOlderPair` (a pair in the week before only); and five for the pediatrician screen, also from `AppClock.now`: `doctorMonth` — one visit 20 days ago with 2 asked and 3 open questions, `doctorNoVisit`, `doctorVisitToday`, `doctorTwoVisits` — two visits on one date plus an older one logged late, `doctorEventsCap` — `doctorMonth` plus 24 events (31 inside the free window) and a second visit on day 4, past the free list's 20-row cap. All five share a base of 10 weighings, 182 feeds, 41 sleeps, 140 diapers and 15 baths; the totals are pinned by `SeedScenarioDoctorTests`; and `medsTwoCourses`, also from `AppClock.now`: paracetamol every 6 h with a 24-hour maximum of 4, its latest dose two hours ago, so the next is still to come; vitamin D once a day, its latest 26 hours ago, so allowed now; and two medication events from before medicines, one named and one bare, pinned by `SeedScenarioMedicineTests`; and ten for the offer rule, also from `AppClock.now`, each putting one moment on its threshold or one short of it and writing the end of onboarding: `offerDays2`, `offerDays3`, `offerDays6`, `offerDays7` (records on that many distinct days), `offerWeighingClean` and `offerWeighingFlagged` (one weighing added today, a 3 % dip and a loss past 10 %), `offerOldest14` and `offerOldest16` (the oldest record that many days old), `offerOnboarded27` and `offerOnboarded28` (onboarding ended that many days ago), pinned at any hour by `SeedScenarioOfferTests`; and `pluralSweep`, also from `AppClock.now`, which puts one count n (`-BBCount <n>`, default 21) on every screen that can carry it so plural forms are read live: n doses of a medicine in the last 24 hours with a maximum of n, n questions asked at a visit today, and either an age of n days (n below 7, no weighings) or, from 7, weighings past the newborn window that give a gain interval of n days and a trend drop of `-BBDrop <x.y>` centile spaces (default 1.5; the birth weight is under the 9th centile, so any drop from 1.0 is flagged). The age and the gain interval cannot share one n — the age reads in days only in the first week, the growth cards ignore the first 21 days — and the age wins below 7). The day-plan seeds (`SeedScenario+DayPlan.swift`) are one table: a 6-month-old Mia with four usual days before the case's own pieces, each record placed on clock times of `AppClock.now`'s calendar day (so a daylight-saving day keeps its clock times), a record that starts after now left out and one that ends after now left running. The names are the cases: `dayOnPlan`; `napShort`, `napLong`, `napMissed`; `morningEarly0500`, `morningEarly0530`, `morningLate0930`, `morningLate1000`; `nightBroken3` (three night pieces) with `nightBroken3TopUp0700`, `nightBroken3TopUp0930`, `nightBroken3DayPiece`, `nightBroken3At0559`, `nightBroken3At0601`; `nightWaking0300`, `sleepRunning0300`; `carryOverShort`, `carryOverFull`, `bedtimeEarly`, `nightShort`; `dataThin`, `firstDay`, `dayAbandoned`, `dayNotStarted`, `nightNotLogged`; `age3m` … `age37m` (the eve of that month birthday); `napOrNightAsk`, `napLateStart`, `napOverlong`, `napWokeEarly`, `napCrossedMidnight`, `overlap`, `twoTimers` (two naps running from 09:30 and 09:50, as 1.4.0 could leave them); `updatedFromPrevious`, `scheduleUnfittable` (24 months, wake 07:00, bedtime 23:00: a day 45 min longer than its naps can fill, 22:15 fits) and `remindersFull` (eight medicines with their reminders on, every plan reminder on and five own reminders). Where two pieces overlap now, the earlier one ends at now, so one sleep at most is running (`twoTimers` alone keeps both). `DayPlanSeedTests` pins that no seed holds a record after now and the shape of the main ones. An unrecognised name, or a `-BBCount`/`-BBDrop` that is not a positive number, logs the reason and calls `fatalError` — a typo fails the run instead of quietly testing against the previous fixture's leftovers. |
 | `-BBPseudoLanguage en-XA\|ja-XB` | **Debug simulator builds only** (`DEBUG` and the simulator: a test language has no place in any shipped binary). Serves a pseudo-language's table in place of the stored language's; the plural rule, locale and typesetting follow its base (en, ja). The picker and the stored `appLanguage` are untouched, and the language reverts on a launch without the argument. See § Localization, Pseudo-languages. |
 | `-BBDayPlan on\|off` | **Simulator only.** Turns the day plan on or off for one launch over the compiled default (also true/false, yes/no, 1/0); the App Group copy follows, so the widget sees the same value. Anything else calls `fatalError`. |
 | `-BBKeepSeed true` | **Simulator only.** With `-BBSeedScenario <name>`, relaunches the store that scenario left without wiping it, so a later `-BBNow` steps the same seeded day on. A store left by another scenario, or by none, a store with no baby, or a `-BBNow` before the moment the store was seeded at calls `fatalError`. |

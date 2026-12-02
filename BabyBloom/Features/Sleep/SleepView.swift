@@ -10,6 +10,7 @@ struct SleepView: View {
     @State private var showAddSheet = false
     @State private var historyFilter: HistoryFilter = .day
     @State private var deleter = SleepRecordDeleter()
+    @State private var sleepLog = SleepLogModel()
     @State private var editedSleep: SleepRecordEdit?
     /// Two things sell from here: the history list's free window and the
     /// weekly chart; nothing else on this screen is gated.
@@ -36,18 +37,17 @@ struct SleepView: View {
                 VStack(spacing: BBTheme.Spacing.lg) {
                     BBScreenHeading(title: "tab.sleep".l, horizontalPadding: BBTheme.Spacing.md)
 
-                    // Active sleep
-                    if let active = activeEntry {
+                    if DayPlanFlag.isOn {
+                        SleepLogCard(place: .sleepScreen, active: activeEntry, model: sleepLog, deleter: deleter)
+                            .padding(.horizontal, BBTheme.Spacing.md)
+                    } else if let active = activeEntry {
                         SleepTimerCard(entry: active) {
                             stopSleep(active)
                         }
                         .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("timer.card.sleep")
                         .padding(.horizontal, BBTheme.Spacing.md)
-                    }
-
-                    // Start sleep button (if not active)
-                    if activeEntry == nil {
+                    } else {
                         startSleepSection
                             .padding(.horizontal, BBTheme.Spacing.md)
                     }
@@ -96,6 +96,7 @@ struct SleepView: View {
         }
         .entrySheet(item: $editedSleep) { AddSleepSheet(editing: $0) }
         .sleepDeletionAlerts(deleter, in: modelContext)
+        .sleepLogPresentations(sleepLog)
         .onDisappear { deleter.dropLine() }
         .sheet(item: $paywallSource) { source in
             PaywallView(source: source, tracker: source == .weeklyChart ? .sleep : nil)
@@ -206,7 +207,7 @@ struct SleepView: View {
             emptyIcon: "moon.fill",
             emptyColor: BBTheme.Colors.sleep,
             emptyTitle: "empty.no_records",
-            emptySubtitle: "empty.add_sleep",
+            emptySubtitle: DayPlanFlag.isOn ? "sleeplog.empty_body" : "empty.add_sleep",
             historyCutoff: store.historyCutoff,
             row: { entry in
                 if DayPlanFlag.isOn {
@@ -302,7 +303,7 @@ struct AddSleepSheet: View {
     @State private var showsProblem = false
     /// A second tap on Save would find the sleep the first one has just saved.
     @State private var isSaved = false
-    @AccessibilityFocusState private var focusedPicker: PickerFocus?
+    @AccessibilityFocusState private var focusedPicker: SleepTimeFocus?
 
     private let editedID: UUID?
 
@@ -323,13 +324,6 @@ struct AddSleepSheet: View {
         editedID == nil && (runningSleeps.isEmpty || (isSaved && stillAsleep))
     }
     private var savesOpen: Bool { offersStillAsleep && stillAsleep }
-
-    /// Where VoiceOver goes after a refused time. Stacked, a time is two
-    /// pickers, and the focus is the one with the clock.
-    private struct PickerFocus: Hashable {
-        let field: SleepRecordField
-        let hasClock: Bool
-    }
 
     /// Two-word names («Sueño nocturno», «En brazos») can wrap at
     /// accessibility sizes and are centred there. Below them a centred line
@@ -452,7 +446,7 @@ struct AddSleepSheet: View {
             DatePicker(label, selection: $startTime, displayedComponents: components)
                 .datePickerStyle(.compact).tint(BBTheme.Colors.primary)
         }
-        .modifier(FieldBox())
+        .sleepFieldBox()
         // `in: startTime...` below limits what the End picker
         // shows, never its binding: without this, End shows
         // Start while the earlier end waits to be saved.
@@ -464,59 +458,30 @@ struct AddSleepSheet: View {
             DatePicker(label, selection: $endTime, in: startTime..., displayedComponents: components)
                 .datePickerStyle(.compact).tint(BBTheme.Colors.primary)
         }
-        .modifier(FieldBox())
+        .sleepFieldBox()
     }
 
-    /// The times with the day plan on: wall-clock values, which Save resolves
-    /// and checks, and nothing later than now.
+    /// The times with the day plan on.
     @ViewBuilder
     private var checkedTimes: some View {
-        BBLabeledDateTimePicker("form.start_time".l) { label, components in
-            DatePicker(label, selection: $times.start.shown, in: times.startRange(now: AppClock.now),
-                       displayedComponents: components)
-                .datePickerStyle(.compact).tint(BBTheme.Colors.primary)
-                .accessibilityFocused($focusedPicker, equals: focus(.start, components))
-                .accessibilityIdentifier(components.contains(.date) ? "sleep.start" : "sleep.start.clock")
-        }
-        .sleepWallClock()
-        .modifier(FieldBox())
-        .onChange(of: times.start.shown) { times.keepEndAfterStart(now: AppClock.now) }
+        SleepTimeField(field: .start, times: $times, focus: $focusedPicker)
+            .onChange(of: times.start.shown) { times.keepEndAfterStart(now: AppClock.now) }
 
         if offersStillAsleep {
             SleepStillAsleepField(isOn: $stillAsleep.animation(reduceMotion ? nil : .easeInOut(duration: 0.25)))
-                .modifier(FieldBox())
+                .sleepFieldBox()
         }
 
         if !savesOpen {
-            BBLabeledDateTimePicker("form.end_time".l) { label, components in
-                DatePicker(label, selection: $times.end.shown, in: times.endRange(now: AppClock.now),
-                           displayedComponents: components)
-                    .datePickerStyle(.compact).tint(BBTheme.Colors.primary)
-                    .accessibilityFocused($focusedPicker, equals: focus(.end, components))
-                    .accessibilityIdentifier(components.contains(.date) ? "sleep.end" : "sleep.end.clock")
-            }
-            .sleepWallClock()
-            .modifier(FieldBox())
+            SleepTimeField(field: .end, times: $times, focus: $focusedPicker)
         }
-    }
-
-    private struct FieldBox: ViewModifier {
-        func body(content: Content) -> some View {
-            content
-                .padding(BBTheme.Spacing.md).background(BBTheme.Colors.surface)
-                .cornerRadius(BBTheme.Radius.md).bbShadow(BBTheme.Shadow.card)
-        }
-    }
-
-    private func focus(_ field: SleepRecordField, _ components: DatePickerComponents) -> PickerFocus {
-        PickerFocus(field: field, hasClock: components.contains(.hourAndMinute))
     }
 
     private func returnFocus(to field: SleepRecordField) {
         Task {
             // After the closing alert has given the focus back to Save.
             try? await Task.sleep(for: .seconds(SavedRowCueModel.focusDelay))
-            focusedPicker = PickerFocus(field: field, hasClock: true)
+            focusedPicker = SleepTimeFocus(field: field, hasClock: true)
         }
     }
 

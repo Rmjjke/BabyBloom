@@ -261,6 +261,28 @@ final class SleepRecordActionsTests: XCTestCase {
         }
     }
 
+    /// The menu was open while the sleep was stopped, or deleted, elsewhere.
+    func testCancelSleepAsksOnlyAboutARunningSleep() throws {
+        let context = try makeContext()
+        save(draft(40, nil), in: context)
+        let entry = try XCTUnwrap(sleeps(context).first)
+        let id = entry.id
+        let asked = SleepRecordDeleter(dayPlanOn: true)
+        asked.requestCancel(id, in: context)
+        XCTAssertEqual(asked.question, .cancelTimer(SleepPiece(entry)))
+        XCTAssertTrue(asked.isAsking)
+        XCTAssertEqual(try sleeps(context).count, 1)
+
+        let late = SleepRecordDeleter(dayPlanOn: true)
+        TimerActions.stop(entryID: id, kind: .sleep, at: ago(5), in: context)
+        late.requestCancel(id, in: context)
+        XCTAssertEqual(try sleeps(context).count, 1, "a finished record is not deleted from the menu")
+        TimerActions.delete(sleeps: [entry], in: context)
+        late.requestCancel(id, in: context)
+        XCTAssertNil(late.question)
+        XCTAssertFalse(late.isAsking)
+    }
+
     /// Beside a cancelled timer, an older record's Undo would seem to be its.
     func testCancellingTheTimerTakesAnOlderLineAway() throws {
         let context = try makeContext()

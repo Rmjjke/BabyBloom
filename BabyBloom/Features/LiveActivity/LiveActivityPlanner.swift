@@ -30,6 +30,8 @@ struct ActivitySnapshot: Equatable, Sendable {
     let entryID: UUID
     let kind: TimerKind
     let title: TimerTitle
+    /// What its timer counts from, fixed when it was requested.
+    let startTime: Date
     let phase: Phase
     /// The content already shows "Saved" (`endedAt` set): nothing to add.
     let showsSaved: Bool
@@ -60,6 +62,10 @@ enum LiveActivityPlanner {
     /// older timer would only show the "continues in the app" state at once.
     static let maxAge: TimeInterval = 8 * 3600
 
+    /// Less than this between an activity's start and its timer's is the
+    /// same start: a rounded copy must not restart it on every reconcile.
+    static let startTolerance: TimeInterval = 1
+
     /// Which entries have used up their one start. A closed gate ends every
     /// activity, so it also forgets them all: the switch or iOS turning Live
     /// Activities back on shows the running timer again, while an
@@ -80,10 +86,31 @@ enum LiveActivityPlanner {
         return kept.intersection(running.map(\.entryID))
     }
 
+    /// The timers owed another activity by a changed start. The old one ends
+    /// at once, but a request for the new one can fail or have to wait (a
+    /// start moved 8 h back by mistake, then corrected), so a timer stays owed
+    /// until an activity with its start is live. A swiped-away activity earns
+    /// nothing. Only a timer that has used its one start can be owed, so a
+    /// closed gate, which forgets the starts, clears these too.
+    static func owed(_ owed: Set<UUID>, running: [RunningTimer],
+                     activities: [ActivitySnapshot], started: Set<UUID>) -> Set<UUID> {
+        var owed = owed
+        for timer in shown(running).values {
+            let own = activities.filter { $0.entryID == timer.entryID }
+            if isCovered(timer, by: own) {
+                owed.remove(timer.entryID)
+            } else if own.contains(where: { $0.phase != .gone && hasMoved($0, from: timer) }) {
+                owed.insert(timer.entryID)
+            }
+        }
+        return owed.intersection(started)
+    }
+
     static func plan(running: [RunningTimer],
                      stopped: [UUID: StoppedTimer],
                      activities: [ActivitySnapshot],
                      alreadyStarted: Set<UUID>,
+                     owed: Set<UUID>,
                      gate: LiveActivityGate,
                      now: Date) -> [LiveActivityAction] {
         guard gate.isOpen else {
@@ -91,12 +118,7 @@ enum LiveActivityPlanner {
                 .map { .endImmediately(activityID: $0.activityID) }
         }
 
-        // The app shows the newest running entry per kind (startTime-descending
-        // queries, `first(where: isActive)`); the activity mirrors that one.
-        var shown: [TimerKind: RunningTimer] = [:]
-        for timer in running where (shown[timer.kind]?.startTime ?? .distantPast) < timer.startTime {
-            shown[timer.kind] = timer
-        }
+        let shown = shown(running)
         let runningIDs = Set(running.map(\.entryID))
 
         var actions: [LiveActivityAction] = []
@@ -106,7 +128,10 @@ enum LiveActivityPlanner {
                 continue
             case .live:
                 if let timer = shown[activity.kind], timer.entryID == activity.entryID {
-                    if timer.title != activity.title {
+                    if hasMoved(activity, from: timer) {
+                        // Its start cannot be changed: a new one takes over.
+                        actions.append(.endImmediately(activityID: activity.activityID))
+                    } else if timer.title != activity.title {
                         actions.append(.update(activityID: activity.activityID, title: timer.title))
                     }
                 } else {
@@ -119,24 +144,47 @@ enum LiveActivityPlanner {
                 // card gets the same final content as any other.
                 if !activity.showsSaved, !runningIDs.contains(activity.entryID) {
                     actions.append(finish(activity, stopped: stopped))
+                } else if let timer = shown[activity.kind], timer.entryID == activity.entryID,
+                          hasMoved(activity, from: timer) {
+                    actions.append(.endImmediately(activityID: activity.activityID))
                 }
             }
         }
 
-        let covered = Set(activities.filter { $0.phase == .live }.map(\.entryID))
         for kind in [TimerKind.feeding, .sleep] {
-            guard let timer = shown[kind],
-                  !covered.contains(timer.entryID),
-                  !alreadyStarted.contains(timer.entryID),
+            guard let timer = shown[kind] else { continue }
+            let own = activities.filter { $0.entryID == timer.entryID }
+            guard !isCovered(timer, by: own),
+                  owed.contains(timer.entryID) || !alreadyStarted.contains(timer.entryID),
                   now.timeIntervalSince(timer.startTime) < maxAge else { continue }
             // An update may leave the old build's ended card on the Lock
             // Screen: the fresh start replaces it instead of standing beside it.
-            for stale in activities where stale.phase == .ended && stale.entryID == timer.entryID {
+            for stale in own where stale.phase == .ended && !hasMoved(stale, from: timer) {
                 actions.append(.endImmediately(activityID: stale.activityID))
             }
             actions.append(.start(timer))
         }
         return actions
+    }
+
+    /// The app shows the newest running entry per kind (startTime-descending
+    /// queries, `first(where: isActive)`); the activity mirrors that one.
+    private static func shown(_ running: [RunningTimer]) -> [TimerKind: RunningTimer] {
+        var shown: [TimerKind: RunningTimer] = [:]
+        for timer in running where (shown[timer.kind]?.startTime ?? .distantPast) < timer.startTime {
+            shown[timer.kind] = timer
+        }
+        return shown
+    }
+
+    /// One with its start is live. The one it replaced may still read as live
+    /// beside it for a moment.
+    private static func isCovered(_ timer: RunningTimer, by own: [ActivitySnapshot]) -> Bool {
+        own.contains { $0.phase == .live && !hasMoved($0, from: timer) }
+    }
+
+    private static func hasMoved(_ activity: ActivitySnapshot, from timer: RunningTimer) -> Bool {
+        !activity.showsSaved && abs(activity.startTime.timeIntervalSince(timer.startTime)) >= startTolerance
     }
 
     private static func finish(_ activity: ActivitySnapshot,

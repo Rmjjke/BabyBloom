@@ -2,9 +2,9 @@ import Foundation
 
 /// The sleep plan's settings that belong to this phone, not to the baby's
 /// record: the reminders' switches and lead times, the parent's own
-/// reminders and the hints they dismissed. Kept in the App Group defaults,
-/// out of the store, so a second parent's phone keeps its own once the store
-/// is shared.
+/// reminders, the "Earlier…" times and the hints they dismissed. Kept in the
+/// App Group defaults, out of the store, so a second parent's phone keeps its
+/// own once the store is shared.
 struct SleepPlanDeviceSettings {
     /// The parent's own reminders stop at five: they share the 64 pending
     /// notifications iOS allows with the plan's and the medication reminders.
@@ -73,6 +73,24 @@ struct SleepPlanDeviceSettings {
         return true
     }
 
+    // MARK: "Earlier…" times
+
+    /// What the "N min ago" rows can offer.
+    static let earlierChoices = [5, 10, 15, 20, 30, 45, 60, 90]
+    static let defaultEarlierMinutes = [5, 10]
+
+    /// Shortest first. Empty is a choice too: "Exact Time" alone.
+    var earlierMinutes: [Int] {
+        guard let stored = defaults.array(forKey: Self.earlierKey) as? [Int] else {
+            return Self.defaultEarlierMinutes
+        }
+        return Self.earlierChoices.filter(stored.contains)
+    }
+
+    func setEarlierMinutes(_ minutes: [Int]) {
+        defaults.set(Self.earlierChoices.filter(minutes.contains), forKey: Self.earlierKey)
+    }
+
     // MARK: Hint dismissals
 
     /// "Until tomorrow": the hint stays away for the rest of `day` (the sleep
@@ -137,6 +155,7 @@ struct SleepPlanDeviceSettings {
     }
 
     private static let ownRemindersKey = keyPrefix + "ownReminders"
+    private static let earlierKey = keyPrefix + "earlier.minutes"
     private static let dismissedUntilKey = keyPrefix + "hints.dismissedUntil"
     private static let hiddenKey = keyPrefix + "hints.hidden"
 
