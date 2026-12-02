@@ -43,23 +43,27 @@ Strings: `dayplan.*`, `nextsleep.*`, `planhint.*`, `notice.*`, `newage.*`,
 
 ## Terms
 
-The es words are added here with the es strings.
+The other languages are in `glossary.md` § 5; es has no column there, so
+its words are here.
 
-| meaning | en | ru | note |
-|---|---|---|---|
-| start a sleep | Fell Asleep | Уснул | `sleeplog.fell_asleep`, the pair of `button.woke_up` |
-| day plan | Day Plan | План дня | what the app works out for today |
-| sleep schedule | Sleep Schedule | Режим сна | what the parent sets: the wake time, bedtime and the number of naps. Never called a plan |
-| bedtime | Bedtime | Отбой | the planned start of the night sleep |
-| wake time (in the schedule) | Wake time | Подъём | |
-| time awake | Time awake | Время без сна | between two sleeps |
-| number of naps | Naps; No naps | Дневные сны; Без дневного сна | 0 reads as words |
-| plan hints | Plan hints | Подсказки плана | short explanations of changes in the plan |
-| undo | Undo | Вернуть | `sleeprecord.undo` and `weekly.undo`: the same word in each language |
+| meaning | en | ru | es | note |
+|---|---|---|---|---|
+| start a sleep | Fell Asleep | Уснул | Se durmió | `sleeplog.fell_asleep`, the pair of `button.woke_up` (es «Se despertó») |
+| day plan | Day Plan | План дня | Plan del día | what the app works out for today |
+| sleep schedule | Sleep Schedule | Режим сна | Horario de sueño | what the parent sets: the wake time, bedtime and the number of naps. Never called a plan |
+| bedtime | Bedtime | Отбой | Hora de dormir | the planned start of the night sleep |
+| wake time (in the schedule) | Wake time | Подъём | Hora de despertar | |
+| time awake | Time awake | Время без сна | Ventana de vigilia | between two sleeps |
+| number of naps | Naps; No naps | Дневные сны; Без дневного сна | Siestas; Sin siestas | 0 reads as words |
+| plan hints | Plan hints | Подсказки плана | Sugerencias del plan | short explanations of changes in the plan |
+| undo | Undo | Вернуть | Deshacer | `sleeprecord.undo` and `weekly.undo`: the same word in each language |
 
 ru «отбой», «режим сна» and «вернуть» differ from Apple's words on purpose.
 «Отбой» also works in short labels. «Режим сна» is how parents speak of a
 child's sleep schedule. «Вернуть» is the app's existing word for undo.
+
+es «Horario de sueño» keeps «plan» for the day plan alone. «Se durmió»
+follows the form of «Se despertó».
 
 ## Numbers and times
 
@@ -74,8 +78,13 @@ child's sleep schedule. «Вернуть» is the app's existing word for undo.
   rules are in `voice.md`. VoiceOver reads a range in words.
 - **No preposition before a clock time** unless it is right for every hour.
   ru therefore uses a label and a value: «Перенести отбой: 20:45».
-- **One plural family:** `sleeplog.ago`, "%d min ago" / «%d мин назад». en has
-  `.one` and `.other`; ru has `.one`, `.few`, `.many` and `.other`.
+- **One plural family:** `sleeplog.ago`, "%d min ago" / «%d мин назад». The
+  categories each language holds:
+  - `.one`, `.few`, `.many`, `.other`: ru, uk.
+  - `.one`, `.many`, `.other`: fr, pt-BR, pt-PT.
+  - `.other` only: ja, ko, zh-Hant (no space between the number and the
+    counter).
+  - `.one`, `.other`: en, de, es, sv, nb, da, fi.
 
 ## VoiceOver names of glyph-only buttons
 
@@ -117,6 +126,12 @@ the left stays while a 1.4.0 screen can still be shown.
 A fact's first sentence keeps its words, number and source. Its second
 sentence says only what the log keeps; it doesn't promise a forecast.
 
+The 1.4.0 value of `weekly.undo` changes in uk, de, ja, pt-PT and fi to
+the glossary's word for undo, so that it reads the same as
+`sleeprecord.undo`.
+
 ## Changes
 
 - 2026-12-01 — First version, with the day plan's strings in en and ru.
+- 2026-12-02 — The day plan's strings in the other 13 languages: the es
+  words, the plural categories of each language, the `weekly.undo` change.
