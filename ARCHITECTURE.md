@@ -118,8 +118,11 @@ rule and `now`; it builds the adapter's input with running sleep left out and
 every piece held at `now` (one begun later dropped, one ending later cut).
 Home's today (`total(day:)`), the weekly summary and its chart, the doctor
 report (`Input.sleepRule`), the PDF Summary card (`sleepSummary`; a night of
-several pieces is one sleep) and the offer cards' sleep figures all take an
-optional reading, so a day's total cannot differ between them. The store
+several pieces is one sleep), the offer cards' sleep figures and the Sleep
+tab's Today tiles and weekly bars (`SleepTabCounts`; its episodes are the
+day's records, `pieceCount(day:)`, so a night with one waking is two) all
+take an optional reading, so a day's total cannot differ between them. The
+Sleep tab's History list stays records by start time. The store
 bridges fill it only with `DayPlanFlag` on (`SleepDayReading.current`); a
 reader given none counts records as 1.4.0 did. The report's longest sleep
 is the longest piece, the CSV stays one row a record, the offer cards' bars

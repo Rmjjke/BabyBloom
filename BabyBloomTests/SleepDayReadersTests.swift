@@ -152,6 +152,51 @@ final class SleepDayReadersTests: XCTestCase {
         XCTAssertTrue(afternoon.contains(SleepEntry.SleepType.night.displayName.l), "the record keeps its type")
     }
 
+    // MARK: The Sleep tab
+
+    private func sleepTab(_ entries: [SleepEntry]? = nil, now: Date, on: Bool) -> SleepTabCounts {
+        SleepTabCounts(entries: entries ?? seed, rule: on ? rule : nil, now: now, calendar: calendar)
+    }
+
+    func testTheSleepTabsTodayIsHomesSleepDay() {
+        // Tuesday 23:00: Monday evening's night in two pieces, the nap, the
+        // afternoon piece; tonight's night (from 20:00) is Wednesday's.
+        let now = at(8, 23)
+        let tab = sleepTab(now: now, on: true)
+        XCTAssertEqual(tab.totalToday, reading(now: now).total(day: now, calendar: calendar), "Home's tile")
+        XCTAssertEqual(minutes(tab.totalToday), expectedDays[1])
+        XCTAssertEqual(tab.episodesToday, 4, "a night with one waking is two episodes")
+        XCTAssertEqual(tab.hours(on: at(8, 0)) * 3600, tab.totalToday, accuracy: 0.001, "today's bar is the Total tile")
+    }
+
+    func testEachBarOfTheSleepTabIsItsSleepDay() {
+        let tab = sleepTab(now: at(14, 0), on: true)
+        XCTAssertEqual((0..<7).map { minutes(tab.hours(on: at(7 + $0, 0)) * 3600) }, expectedDays)
+        // Monday's 19:30–02:00 piece is whole in Tuesday's bar and absent from Monday's.
+        XCTAssertEqual(minutes(tab.hours(on: at(7, 0)) * 3600), 310 + 60 + 90 + 300, "Monday: Sunday's night and its naps")
+    }
+
+    func testARunningSleepIsAnEpisodeButNoTotal() {
+        let running = SleepEntry(startTime: at(14, 9), type: .nap)
+        let now = at(14, 10)
+        let on = sleepTab(seed + [running], now: now, on: true)
+        XCTAssertEqual(on.episodesToday, 2, "last night's piece and the running nap")
+        XCTAssertEqual(minutes(on.totalToday), 600)
+        let off = sleepTab(seed + [running], now: now, on: false)
+        XCTAssertEqual(off.episodesToday, 1)
+        XCTAssertEqual(off.totalToday, 0)
+    }
+
+    func testWithTheFlagOffTheSleepTabCountsRecordsByStartDay() {
+        let tab = sleepTab(now: at(8, 23), on: false)
+        XCTAssertEqual(tab.episodesToday, 4)
+        XCTAssertEqual(minutes(tab.totalToday), 255 + 60 + 90 + 600, "tonight's whole night counts today")
+        let week = sleepTab(now: at(14, 0), on: false)
+        XCTAssertEqual(minutes(week.hours(on: at(7, 0)) * 3600), 310 + 60 + 90 + 390, "Monday by start day")
+        XCTAssertNil(SleepTabCounts.current(entries: seed, baby: nil, on: true).rule, "no baby: as 1.4.0")
+        XCTAssertNil(SleepTabCounts.current(entries: seed, baby: nil, on: false).rule)
+    }
+
     // MARK: The day's target
 
     func testTheTargetIsTheUsualNightAndDay() {

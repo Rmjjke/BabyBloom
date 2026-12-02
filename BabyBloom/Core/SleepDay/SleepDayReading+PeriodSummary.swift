@@ -1,9 +1,9 @@
 import Foundation
 
 /// Sleep read by sleep day for every reader that counts it: Home's today, the
-/// weekly card, the report, the PDF summary and the offer cards all build
-/// their period from this one value, so a day's total cannot differ between
-/// them. A night's pieces are filed on its morning, whole; a nap on its date.
+/// weekly card, the report, the PDF summary, the offer cards and the Sleep
+/// tab's Today tiles and bars all build their period from this one value, so
+/// a day's total cannot differ between them. A night's pieces are filed on its morning, whole; a nap on its date.
 ///
 /// The rules of the reading, the same for every reader:
 /// - a running piece joins its night but counts in no total, as before;
@@ -52,6 +52,19 @@ struct SleepDayReading: Sendable {
         let midDay = start > calendar.startOfDay(for: start)
         let ends = days.flatMap { day in day.nights.map(\.end) + day.naps.map { $0.resolvedEnd(now: now) } }
         return ends.filter { !midDay || $0 > start }.count
+    }
+
+    /// The pieces filed on the calendar day holding `day`: its night's pieces
+    /// (a night with one waking is two) and its naps. Unlike `sleepCount`,
+    /// each record counts, as the Sleep tab's "episodes" counted records. A
+    /// running one counts too.
+    func pieceCount(day: Date, calendar: Calendar) -> Int {
+        let date = calendar.startOfDay(for: day)
+        let days = SleepDays.make(held, from: date, through: date, rule: rule, expectedNaps: 0, now: now,
+                                  calendar: calendar)
+        return days.reduce(0) { count, day in
+            count + day.nights.reduce(0) { $0 + $1.pieces.count } + day.naps.count
+        }
     }
 
     /// The pieces as they stand at `now`.
