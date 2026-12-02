@@ -18,6 +18,7 @@ wrong too.
 | Growth notifications | — | The low-gain notification |
 | Pediatrician report | The report on screen (averages) | Its PDF (Share) |
 | Export | — | PDF and CSV |
+| Day plan (not in 1.4.0) | All of it: the next sleep and the next feeding on Home, the plan and its hints, the sleep schedule | — |
 | Reminders | All of them | — |
 | Widgets, Live Activity | All of them | — |
 

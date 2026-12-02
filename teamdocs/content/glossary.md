@@ -124,9 +124,12 @@ Notes:
 | Restore | Повернути | Wiederherstellen | Restaurer | 復元 | 복원 | 回復 | Restaurar | Restaurar | Återskapa | Gjenopprett | Gendan | Palauta |
 | Restore Purchases ¹ | Відновити покупки | Käufe wiederherstellen | Restaurer les achats | 購入を復元 | 구입 내역 복원 | 回復購買項目 | Restaurar Compras | Restaurar compras | Återställ köp | Gjenopprett kjøp | Gendan køb | Palauta ostot |
 | Subscribe | Підписатися | Abonnieren | S’abonner | サブスクリプションに登録 | 구독 | 訂閱 | Assinar | Assinar | Abonnera | Abonner | Abonner | Tilaa |
+| Undo | Відмінити | Widerrufen | Annuler | 取り消す | 실행 취소 | 還原 | Desfazer | Desfazer | Ångra | Angre | Fortryd | Peru |
 
 ¹ Not in Apple's iOS strings; the common App Store wording in each language.
 
+- "Undo" takes back what was just done; "Cancel" leaves a sheet without saving. Every Undo button in the app uses
+  the one word in its language. In fr both are «Annuler», as in iOS.
 - Buttons are verbs or nouns as Apple writes them: ja and ko buttons are nouns or verb stems (保存, 저장), never
   a polite sentence.
 - Capitals: pt-BR capitalises each word in Apple's buttons («Agora Não», «Restaurar Compras»); pt-PT does not.
@@ -193,13 +196,42 @@ Notes:
 | nap | денний сон | Tagschlaf | sieste | お昼寝 | 낮잠 | 小睡 | soneca | sesta | tupplur | lur | lur | päiväunet |
 | night sleep | нічний сон | Nachtschlaf | sommeil de nuit | 夜の睡眠 | 밤잠 | 夜間睡眠 | sono noturno | sono noturno | nattsömn | nattesøvn | nattesøvn | yöunet |
 | Woke up (the stop button) | Прокинувся | Wach | Réveil | 起きた | 깼어요 | 醒了 | Acordou | Acordou | Vaknade | Våknet | Vågnede | Heräsi |
+| Fell asleep (the start button) ⁴ | Сон почався | Eingeschlafen | Endormissement | 寝た | 잠들었어요 | 睡著了 | Dormiu | Adormeceu | Somnade | Sovnet | Faldt i søvn | Nukahti |
+| bedtime | відбій | Schlafenszeit | coucher | 就寝時刻 | 취침 시간 | 就寢時間 | hora de dormir | hora de deitar | läggdags / läggtid | leggetid | sengetid | nukkumaanmeno |
+| time awake | час без сну | Wachphase | temps d’éveil | 起きている時間 | 깨어 있는 시간 | 清醒時間 | tempo sem dormir | tempo acordado | vaken tid | våken tid | vågentid | hereilläoloaika |
+| sleep schedule | розклад сну | Schlafzeiten | horaires de sommeil | 睡眠スケジュール | 수면 일정 | 睡眠排程 | horários de sono | horário de sono | sovschema | sovetider | sovetider | uniajat |
+| day plan ⁴ | план дня | Tagesplan | plan de la journée | 一日のプラン | 하루 계획 | 每日計畫 | plano do dia | plano do dia | dagsplan | dagsplan | dagsplan | päivän suunnitelma |
+| wake time (in the schedule) | час пробудження | Aufwachzeit | heure du réveil | 起床時刻 | 기상 시간 | 起床時間 | hora de acordar | hora de acordar | uppvaknande | oppvåkning | opvågning | heräämisaika |
+| plan hints ⁴ | підказки плану | Hinweise zum Plan | indications du plan | プランのヒント | 계획 힌트 | 計畫提示 | dicas do plano | dicas do plano | plantips | plantips | plantips | suunnitelman vihjeet |
 | diaper | підгузок | Windel | couche | おむつ | 기저귀 | 尿布 | fralda | fralda | blöja | bleie | ble | vaippa |
 | wet / dirty | мокрий / брудний | nass / voll | mouillée / sale | おしっこ / うんち | 소변 / 대변 | 濕 / 髒 | molhada / suja | molhada / suja | blöt / bajs | våt / bæsj | våd / bæ | märkä / kakka |
 | stool (parent-facing) | випорожнення | Stuhl | selles | うんち | 대변 | 大便 | cocô | cocó | bajs | bæsj | afføring | kakka |
 | stool (doctor report, CSV) | випорожнення | Stuhl | selles | 便 | 대변 | 大便 | fezes | fezes | avföring | avføring | afføring | uloste |
 | stool colour warning: see a doctor **(S)** | «зверніться до лікаря» | «ärztlich abklären lassen» | «consultez un médecin» | 「医師に相談してください」 | 「의사와 상담하세요」 | 「請諮詢醫生」 | «procure um médico» | «consulte um médico» | «kontakta läkare» | «kontakt lege» | «kontakt læge» | «ota yhteyttä lääkäriin» |
 
+⁴ Not in Apple's iOS strings; chosen for the app.
+
 Notes:
+- **The sleep schedule and the day plan are two things, so they take two words.** The schedule is what the parent
+  sets: the wake time, bedtime and the number of naps. The plan is what the app works out for today. A text that
+  says "your schedule" uses the word from the "sleep schedule" row, with or without "sleep". A text that says "the
+  plan" uses the word from the "day plan" row.
+  - de, nb, da: Apple's «Schlafplan» and «Søvnplan» contain the word for the plan, so the schedule is
+    «Schlafzeiten» and «sovetider». fr «programme» is too close to «plan», so it is «horaires de sommeil».
+  - ko and fi: Apple's words, 수면 시간 지정 and «Uniajastus», name the act of setting times. The schedule is
+    수면 일정 and «uniajat».
+- **Bedtime** is the planned start of the night. uk «відбій»: in a sleep log, Apple's «Час сну» also reads as the
+  time slept. sv: Apple's «läggdags» fits "at bedtime"; where a noun is needed ("move bedtime"), it is «läggtid».
+- **Time awake** is how long the baby is awake between two sleeps.
+  - zh-Hant: Apple uses 醒來時間 for this and also for the time of waking up, so the app writes 清醒時間.
+  - fr, da and fi follow the words the app already uses; ja 起きている時間 is the everyday wording. The others
+    follow Apple, in running-text form.
+  - sv, nb, da: Apple's words for "Wake Time" mean time spent awake. The time of waking up needs another word:
+    the noun for waking up, «uppvaknande», «oppvåkning», «opvågning», as parents' sleep guides write it (nb
+    babyverden.no, da Vejen municipality's sleep handbook).
+- **ja writes 一日 in kanji** in the day plan's words, as the app's strings do. Digits before 日 read as a count.
+- **"Fell asleep" without gender.** The button pairs with "Woke up" and follows its form. uk «Сон почався» ("sleep
+  has started") avoids a gendered past tense; fr takes a noun, like «Réveil».
 - **Feeding is one word for every kind** (breast, bottle, formula, pumped). The tab, the event, the timer and the
   stat use it.
   - de «Mahlzeit» rather than «Fütterung», which is said of animals.
