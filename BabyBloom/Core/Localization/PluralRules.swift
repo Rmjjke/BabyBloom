@@ -133,6 +133,8 @@ enum PluralFamily: String, CaseIterable, Sendable {
     /// sentence under it, both counted by the free window's length.
     case offerHistoryEdgeTitle = "offer.history_edge_title"
     case offerHistoryEdgeBody = "offer.history_edge_body"
+    /// «10 min ago», a row of the sleep timer's "Earlier…".
+    case sleepLogAgo = "sleeplog.ago"
 
     /// What the template's one argument is: an Int (`%d`), or a decimal shown
     /// with this many fraction digits and passed as text (`%@`).
