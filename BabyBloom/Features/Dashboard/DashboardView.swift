@@ -62,6 +62,7 @@ struct DashboardView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isSleepStopQuestionUp) private var isSleepStopQuestionUp
 
     /// Honours `-BBForcePremium`, so the paid half of the Growth section is
     /// reachable in e2e without a purchase (see the platform-run skill).
@@ -279,6 +280,7 @@ struct DashboardView: View {
         showQuickFeedingSheet || showQuickSleepSheet || showQuickDiaperSheet || showQuickEventSheet
             || showQuickGrowthSheet || showProfileEdit || paywallSource != nil
             || sleepLog.isPresenting || sleepDeleter.isAsking || sleepScreen.isPresenting
+            || isSleepStopQuestionUp
     }
 
     /// Home itself is what the parent sees: no other tab, pushed screen,

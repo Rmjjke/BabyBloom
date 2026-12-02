@@ -394,8 +394,9 @@ enum BBSheetTitlePlacement {
     /// In the bar up to Large, the content's first line above it.
     case barUpToLarge
     /// The content's first line at every size, and no title in the bar: for a
-    /// title the parent wrote, such as a medication's name, which no budget
-    /// holds and whose end is often where two names differ.
+    /// title no budget holds. One is a whole question; another is what the
+    /// parent wrote, such as a medication's name, whose end is often where
+    /// two names differ.
     case content
 
     func inBar(at size: DynamicTypeSize) -> Bool {

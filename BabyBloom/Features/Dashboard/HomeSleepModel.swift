@@ -21,6 +21,7 @@ final class HomeSleepModel {
         let schedule: SleepSchedule
         let age: SleepNoticeContent.Age
         let running: SleepPiece?
+        let continuable: SleepPiece?
 
         var card: SleepCardContent { SleepCardContent(now, schedule: schedule) }
 
@@ -65,7 +66,7 @@ final class HomeSleepModel {
                                                 gestationalWeeks: baby.gestationalWeeks, now: now)
         let new = Reading(babyID: baby.id, now: read, schedule: plan.schedule,
                           age: SleepNoticeContent.Age(month: plan.month, isCorrected: corrected != baby.birthDate),
-                          running: plan.running)
+                          running: plan.running, continuable: plan.continuable)
         if new != reading { reading = new }
     }
 
@@ -156,10 +157,7 @@ final class HomeSleepModel {
     /// Changes only the named sleep's type, through the check every saved
     /// sleep takes. Returns what stopped it; a deleted sleep is no problem.
     func changeToNight(_ id: UUID, lengthConfirmed: Bool = false, now: Date = AppClock.now) -> SleepRecordProblem? {
-        let context = context()
         defer { refresh(now: now) }
-        guard let entry = TimerActions.sleep(id: id, in: context), let end = entry.endTime else { return nil }
-        return TimerActions.save(SleepRecordDraft(id: id, start: entry.startTime, end: .at(end), type: .night),
-                                 location: entry.location, lengthConfirmed: lengthConfirmed, now: now, in: context)
+        return TimerActions.setType(.night, ofStopped: id, lengthConfirmed: lengthConfirmed, now: now, in: context())
     }
 }

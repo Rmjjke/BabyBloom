@@ -107,16 +107,25 @@ final class SleepLogSaver {
     }
 }
 
-/// The logging block's state on one screen: the sheet it opened and the
-/// saves made with one tap.
+/// The logging block's state on one screen: the sheet it opened, the saves
+/// made with one tap, and the question a save raised.
 @MainActor
 @Observable
 final class SleepLogModel {
     let saver = SleepLogSaver()
     var sheet: SleepLogSheet?
+    /// The question that is up.
+    var question: SleepQuestionSession?
+    /// Raised in a sheet, which has to close first.
+    private var nextQuestion: SleepQuestionSession?
+    /// `question` is nil again when its sheet has closed. Kept after that: a
+    /// swipe let go of reports a sheet as closed while it is still up, and it
+    /// closes once more.
+    private var shownQuestion: SleepQuestionSession?
     /// How long until VoiceOver moves to the card's title, after a saved
     /// "Fell Asleep" and, where the card has a title for the baby awake, a
-    /// saved "Woke Up"; nil: it stays where it is.
+    /// saved "Woke Up", and after a sleep is continued; nil: it stays where
+    /// it is. With a question, once that has closed.
     private(set) var titleFocusDelay: Double?
     private let hasAwakeTitle: Bool
 
@@ -125,18 +134,91 @@ final class SleepLogModel {
     }
 
     /// A sheet or an alert of the block is up.
-    var isPresenting: Bool { sheet != nil || saver.showsProblem }
+    var isPresenting: Bool {
+        sheet != nil || question != nil || nextQuestion != nil || saver.showsProblem
+    }
 
-    /// - Parameter inSheet: the sheet has to close first, and iOS then gives
-    ///   the focus back to the button that opened it.
-    func logged(_ attempt: SleepLogAttempt, _ result: TimerActions.SleepLogResult?, inSheet: Bool) {
+    /// What follows a save: a finished sleep is counted, and the save's
+    /// question comes up, or the review prompt and the title's focus come
+    /// at once. A changed start, and a stop that someone else made first,
+    /// raise none of it.
+    /// - Parameters:
+    ///   - inSheet: the parent picked the time there. The sheet has to close
+    ///     first, and iOS then gives the focus back to what opened it.
+    ///   - review: the trigger where the save was made.
+    func logged(_ attempt: SleepLogAttempt, _ result: TimerActions.SleepLogResult?, inSheet: Bool,
+                review: ReviewPromptTrigger, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
+                now: Date = AppClock.now, calendar: Calendar = .current, in context: ModelContext) {
         guard result == .saved else { return }
+        let id: UUID?
+        let time: SleepPlanReading.QuestionTime
+        var isCounted = false
         switch attempt.action {
-        case .fellAsleep: break
-        case .wokeUp where hasAwakeTitle: break
-        case .wokeUp, .changeStart: return
+        case .fellAsleep:
+            id = Self.runningSleep(in: context)
+            time = .start(viaEarlier: inSheet)
+        case .wokeUp(let sleep):
+            id = sleep.id
+            time = .stop
+            isCounted = settings.countsStop(of: sleep.id)
+        case .changeStart:
+            return
         }
-        titleFocusDelay = SavedRowCueModel.focusDelay * (inSheet ? 2 : 1)
+        if isCounted { review.logged(.sleep) }
+        if let id, let raised = SleepQuestionSession(about: id, after: time, settings: settings, now: now,
+                                                     calendar: calendar, in: context) {
+            raised.owesReviewPrompt = isCounted
+            if inSheet { nextQuestion = raised } else { show(raised) }
+            return
+        }
+        if isCounted { review.askAfterSave() }
+        if time != .stop || hasAwakeTitle { moveTitleFocus(afterSheet: inSheet) }
+    }
+
+    /// The time sheet has closed.
+    /// - Parameter review: the screen's own, also in `questionClosed`.
+    func sheetClosed(review: ReviewPromptTrigger, now: Date = AppClock.now, in context: ModelContext) {
+        guard let next = nextQuestion else { return }
+        nextQuestion = nil
+        next.refresh(now: now, in: context)
+        if next.isFinished { finish(next, review: review) } else { show(next) }
+    }
+
+    func questionClosed(review: ReviewPromptTrigger) {
+        if let shownQuestion { finish(shownQuestion, review: review) }
+    }
+
+    /// "Continue Timer" in "More". Nothing when it is no longer possible: the
+    /// menu can stay open past that.
+    func continueSleep(_ id: UUID, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
+                       now: Date = AppClock.now, in context: ModelContext) {
+        guard TimerActions.continueSleep(id: id, settings: settings, now: now, in: context) else { return }
+        moveTitleFocus(afterSheet: false)
+    }
+
+    private func show(_ session: SleepQuestionSession) {
+        question = session
+        shownQuestion = session
+    }
+
+    private func finish(_ session: SleepQuestionSession, review: ReviewPromptTrigger) {
+        if session.owesReviewPrompt {
+            session.owesReviewPrompt = false
+            review.askAfterSave()
+        }
+        if !session.isAboutStop || session.didContinue || hasAwakeTitle { moveTitleFocus(afterSheet: true) }
+    }
+
+    private func moveTitleFocus(afterSheet: Bool) {
+        titleFocusDelay = SavedRowCueModel.focusDelay * (afterSheet ? 2 : 1)
+    }
+
+    /// After a saved start, the sleep it began: no other may run then.
+    private static func runningSleep(in context: ModelContext) -> UUID? {
+        var newest = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.endTime == nil },
+                                                 sortBy: [SortDescriptor(\.startTime, order: .reverse)])
+        newest.fetchLimit = 1
+        return (try? context.fetch(newest))?.first?.id
     }
 
     /// Kept, it would move the focus again each time the card comes back.
@@ -145,18 +227,9 @@ final class SleepLogModel {
     }
 }
 
-extension ReviewPromptTrigger {
-    /// Counts a finished sleep. A start, a changed start and a stop that
-    /// someone else made first count nothing.
-    @MainActor
-    func sleepLogged(_ attempt: SleepLogAttempt, _ result: TimerActions.SleepLogResult?) {
-        guard result == .saved, case .wokeUp = attempt.action else { return }
-        entrySaved(.sleep)
-    }
-}
-
 extension View {
-    /// The block's sheets and its one-tap saves' alert, for the screen's root.
+    /// The block's sheets, its one-tap saves' alert and the question a save
+    /// raised, for the screen's root.
     func sleepLogPresentations(_ model: SleepLogModel) -> some View {
         modifier(SleepLogPresentations(model: model))
     }
@@ -171,14 +244,20 @@ private struct SleepLogPresentations: ViewModifier {
     func body(content: Content) -> some View {
         @Bindable var saver = model.saver
         content
-            .entrySheet(item: $model.sheet) { sheet in
+            .entrySheet(item: $model.sheet, onDismiss: {
+                model.sheetClosed(review: reviewPrompt, in: modelContext)
+            }) { sheet in
                 SleepLogTimeSheet(sheet: sheet, model: model, opensLarge: dynamicTypeSize.isAccessibilitySize)
+            }
+            .entrySheet(item: $model.question, onDismiss: {
+                model.questionClosed(review: reviewPrompt)
+            }) { session in
+                BBSleepQuestionSheet(session: session, opensLarge: dynamicTypeSize.isAccessibilitySize)
             }
             .sleepProblemAlert(saver.problem, isPresented: $saver.showsProblem) {
                 guard let attempt = saver.refused else { return }
                 let result = saver.save(attempt, lengthConfirmed: true, in: modelContext)
-                reviewPrompt.sleepLogged(attempt, result)
-                model.logged(attempt, result, inSheet: false)
+                model.logged(attempt, result, inSheet: false, review: reviewPrompt, in: modelContext)
             } onChangeTime: { field in
                 model.sheet = saver.refused?.sheetToFix(field, in: modelContext)
             }

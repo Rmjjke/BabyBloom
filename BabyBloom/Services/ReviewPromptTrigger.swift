@@ -5,8 +5,10 @@ import UIKit
 
 /// The one call site of the App Store review request, and how save paths reach it.
 ///
-/// A save path only says "an entry was saved" through `\.reviewPrompt`. Where
-/// that ends up depends on where the view is standing:
+/// A save path says "an entry was saved" through `\.reviewPrompt`, and no
+/// more. Only the sleep timer's block says it in two halves (`logged`,
+/// `askAfterSave`): a question about the sleep can come in between. Where the
+/// ask ends up depends on where the view is standing:
 ///
 /// - **On a tab** (the environment `ReviewPromptHost` installs on `MainTabView`):
 ///   nothing is on top of the screen, so the policy is asked immediately.
@@ -27,13 +29,22 @@ struct ReviewPromptTrigger {
     let flush: @MainActor () -> Void
     let isDeferred: Bool
     /// Where a save is reported to analytics (`first_entry`). Every save path
-    /// already calls `entrySaved` once per finished record, so this is the
-    /// app's one choke point for it; injected so tests never reach the shared
-    /// facade. A sheet's deferred trigger keeps it; `.inert` drops it.
+    /// in the app comes here once per finished record, through `entrySaved` or
+    /// from the sleep timer's block, so this is its one choke point; a stop
+    /// from the Live Activity has no view and reports its own. Injected so
+    /// tests never reach the shared facade. A sheet's deferred trigger keeps
+    /// it; `.inert` drops it.
     var logged: @MainActor (AnalyticsEvent.EntryKind) -> Void = { _ in }
 
     @MainActor func entrySaved(_ kind: AnalyticsEvent.EntryKind) {
         logged(kind)
+        askAfterSave()
+    }
+
+    /// `entrySaved` without the count, for the sleep timer's block: a stop is
+    /// counted at once, and asks at once too unless it raised a question.
+    /// Then it asks when the question closes.
+    @MainActor func askAfterSave() {
         note()
         if !isDeferred { flush() }
     }
@@ -175,11 +186,15 @@ private struct EntrySheet<SheetContent: View>: ViewModifier {
 
 private struct EntryItemSheet<Item: Identifiable, SheetContent: View>: ViewModifier {
     @Binding var item: Item?
+    let onDismiss: (() -> Void)?
     let sheetContent: (Item) -> SheetContent
     @Environment(\.reviewPrompt) private var outer
 
     func body(content: Content) -> some View {
-        content.sheet(item: $item, onDismiss: { outer.sheetDismissed() }) { item in
+        content.sheet(item: $item, onDismiss: {
+            outer.sheetDismissed()
+            onDismiss?()
+        }) { item in
             sheetContent(item).environment(\.reviewPrompt, outer.deferred)
         }
     }
@@ -200,7 +215,8 @@ extension View {
     }
 
     func entrySheet<Item: Identifiable, Content: View>(item: Binding<Item?>,
+                                                       onDismiss: (() -> Void)? = nil,
                                                        @ViewBuilder content: @escaping (Item) -> Content) -> some View {
-        modifier(EntryItemSheet(item: item, sheetContent: content))
+        modifier(EntryItemSheet(item: item, onDismiss: onDismiss, sheetContent: content))
     }
 }

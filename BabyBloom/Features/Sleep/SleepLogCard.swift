@@ -4,6 +4,8 @@ import SwiftUI
 /// it. The block's sheets and alerts are on the screen's root.
 struct SleepLogCard: View {
     let active: SleepEntry?
+    /// Those "Continue Timer" is chosen among.
+    let recent: [SleepPiece]
     let model: SleepLogModel
     let deleter: SleepRecordDeleter
 
@@ -23,7 +25,15 @@ struct SleepLogCard: View {
                     TimerActions.setType(type, ofRunning: running.id, in: modelContext)
                 }
             }
-            SleepLogControls(running: running, model: model, deleter: deleter)
+            // In both states too, or the button would be a new view and lose
+            // the focus. By the minute: a sleep can be continued for a while
+            // only.
+            TimelineView(.everyMinute) { _ in
+                // Not the tick: it is the minute's start, and a stop made in
+                // that minute is after it.
+                let continuable = SleepContinue.candidate(among: recent, now: AppClock.now)
+                SleepLogControls(running: running, continuable: continuable, model: model, deleter: deleter)
+            }
         }
         // The running card keeps the larger padding and corners of its timer
         // card.
@@ -100,11 +110,13 @@ struct SleepTimerHeading: View {
 
 /// The logging block, wired to its screen's model.
 struct SleepLogControls: View {
-    /// The actions keep this copy.
+    /// The actions keep these copies.
     let running: SleepPiece?
+    /// The stopped sleep "Continue Timer" brings back.
+    let continuable: SleepPiece?
     let model: SleepLogModel
     let deleter: SleepRecordDeleter
-    /// After a tap that saves at once, also a refused one.
+    /// After a tap that saves at once, also one that saved nothing.
     var onLogged: () -> Void = {}
 
     @Environment(\.modelContext) private var modelContext
@@ -122,14 +134,18 @@ struct SleepLogControls: View {
         }, onCancelSleep: {
             guard let running else { return }
             deleter.requestCancel(running.id, in: modelContext)
+        }, onContinue: continuable.map { sleep in
+            {
+                model.continueSleep(sleep.id, in: modelContext)
+                onLogged()
+            }
         })
     }
 
     private func log(_ action: SleepLogAction) {
         let attempt = SleepLogAttempt(action: action, time: AppClock.now)
         let result = model.saver.save(attempt, in: modelContext)
-        reviewPrompt.sleepLogged(attempt, result)
-        model.logged(attempt, result, inSheet: false)
+        model.logged(attempt, result, inSheet: false, review: reviewPrompt, in: modelContext)
         onLogged()
     }
 }

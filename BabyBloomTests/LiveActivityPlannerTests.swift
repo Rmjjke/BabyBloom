@@ -217,6 +217,50 @@ final class LiveActivityPlannerTests: XCTestCase {
                        [.endImmediately(activityID: "old"), .start(nap)])
     }
 
+    // MARK: A timer continued after its stop
+
+    /// The stop forgot the start, so the "Saved" card gives way to a new
+    /// activity that counts from the sleep's own start.
+    func testAContinuedTimerReplacesItsSavedCard() {
+        let nap = timer(.sleep, .nap, minutesAgo: 40)
+        let saved = activity(for: nap, phase: .ended, showsSaved: true)
+        let started = remembered([nap.entryID], running: [], activities: [saved], startedBuild: "1.5.0 (40)")
+        XCTAssertEqual(started, [], "the stop's reconcile")
+        XCTAssertEqual(plan(running: [nap], activities: [saved], alreadyStarted: started),
+                       [.endImmediately(activityID: "A"), .start(nap)])
+        XCTAssertEqual(plan(running: [nap], alreadyStarted: started), [.start(nap)],
+                       "swiped away before the stop, or off the screen since")
+        XCTAssertEqual(plan(running: [nap], activities: [activity(for: nap, phase: .gone)], alreadyStarted: started),
+                       [.start(nap)], "iOS can still report one that has gone")
+    }
+
+    func testAContinuedTimerPastEightHoursLosesItsSavedCardAndGetsNoNewOne() {
+        let nap = timer(.sleep, .nap, minutesAgo: 8 * 60)
+        XCTAssertEqual(plan(running: [nap], activities: [activity(for: nap, phase: .ended, showsSaved: true)]),
+                       [.endImmediately(activityID: "A")])
+    }
+
+    /// iOS can still report the stopped activity as live.
+    func testATimerContinuedRightAfterItsStopStillGetsANewActivity() {
+        let nap = timer(.sleep, .nap, minutesAgo: 40)
+        let other = timer(.feeding, .bottle, minutesAgo: 5)
+        let reported = [activity(for: nap), activity(for: other, id: "F")]
+        XCTAssertEqual(plan(running: [nap, other], activities: reported), [], "read as reported, it covers its timer")
+
+        let running: Set<UUID> = [nap.entryID, other.entryID]
+        let read = LiveActivityPlanner.withSentEnds(reported, running: running, saved: ["A"])
+        XCTAssertEqual(read, [activity(for: nap, phase: .ended, showsSaved: true), activity(for: other, id: "F")])
+        XCTAssertEqual(plan(running: [nap, other], activities: read),
+                       [.endImmediately(activityID: "A"), .start(nap)])
+        let shown = [activity(for: nap, showsSaved: true)]
+        XCTAssertEqual(LiveActivityPlanner.withSentEnds(shown, running: running, saved: []),
+                       [activity(for: nap, phase: .ended, showsSaved: true)], "the app was relaunched since")
+        XCTAssertEqual(LiveActivityPlanner.withSentEnds(reported, running: [other.entryID], saved: ["A"]), reported,
+                       "not continued: its end can be sent again")
+        let gone = [activity(for: nap, phase: .gone)]
+        XCTAssertEqual(LiveActivityPlanner.withSentEnds(gone, running: running, saved: ["A"]), gone)
+    }
+
     // MARK: A changed start
 
     /// An activity's start is fixed, so a new one takes over, though the

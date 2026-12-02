@@ -456,53 +456,67 @@ final class SleepLogTests: XCTestCase {
                        SleepLogSheet(action: .changeStart(piece), fixing: nil), "a skipped time has no date")
     }
 
+    private func logged(_ model: SleepLogModel, _ attempt: SleepLogAttempt,
+                        _ result: TimerActions.SleepLogResult?, inSheet: Bool,
+                        review: ReviewPromptTrigger = .inert) throws {
+        let name = "SleepLogTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        model.logged(attempt, result, inSheet: inSheet, review: review,
+                     settings: SleepPlanDeviceSettings(defaults: defaults), now: now,
+                     calendar: Self.calendar, in: context)
+    }
+
     /// Once for each start, and later from a sheet, which has to close.
     func testOnlyASavedStartMovesTheFocusToTheTitle() throws {
         let model = SleepLogModel()
         let piece = SleepPiece(start: ago(20), end: nil, type: .nap)
         let start = SleepLogAttempt(action: .fellAsleep, time: now)
         for action in [SleepLogAction.wokeUp(piece), .changeStart(piece)] {
-            model.logged(SleepLogAttempt(action: action, time: now), .saved, inSheet: false)
+            try logged(model, SleepLogAttempt(action: action, time: now), .saved, inSheet: false)
         }
         for result in [TimerActions.SleepLogResult.gone, .refused(.futureTime(.start)), nil] {
-            model.logged(start, result, inSheet: true)
+            try logged(model, start, result, inSheet: true)
         }
         XCTAssertNil(model.titleFocusDelay)
 
-        model.logged(start, .saved, inSheet: false)
+        try logged(model, start, .saved, inSheet: false)
         let afterTap = try XCTUnwrap(model.titleFocusDelay)
         model.forgetTitleFocus()
         XCTAssertNil(model.titleFocusDelay)
-        model.logged(start, .saved, inSheet: true)
+        try logged(model, start, .saved, inSheet: true)
         XCTAssertGreaterThan(try XCTUnwrap(model.titleFocusDelay), afterTap)
     }
 
     /// Home's card has a title while the baby is awake; the Sleep screen's
     /// has none.
-    func testWithATitleForTheBabyAwakeAStopMovesTheFocusToo() {
+    func testWithATitleForTheBabyAwakeAStopMovesTheFocusToo() throws {
         let piece = SleepPiece(start: ago(20), end: nil, type: .nap)
         let stop = SleepLogAttempt(action: .wokeUp(piece), time: now)
         let model = SleepLogModel(hasAwakeTitle: true)
-        model.logged(SleepLogAttempt(action: .changeStart(piece), time: now), .saved, inSheet: false)
-        model.logged(stop, .refused(.futureTime(.end)), inSheet: false)
+        try logged(model, SleepLogAttempt(action: .changeStart(piece), time: now), .saved, inSheet: false)
+        try logged(model, stop, .refused(.futureTime(.end)), inSheet: false)
         XCTAssertNil(model.titleFocusDelay)
-        model.logged(stop, .saved, inSheet: false)
+        try logged(model, stop, .saved, inSheet: false)
         XCTAssertNotNil(model.titleFocusDelay)
     }
 
-    func testOnlyAFinishedSleepCountsForTheReviewPrompt() {
+    func testOnlyAFinishedSleepCountsForTheReviewPrompt() throws {
+        let model = SleepLogModel()
         var notes = 0
         let trigger = ReviewPromptTrigger(note: { notes += 1 }, flush: {}, isDeferred: true)
         let piece = SleepPiece(start: ago(20), end: nil, type: .nap)
         let problem = SleepRecordProblem.futureTime(.end)
         for action in [SleepLogAction.fellAsleep, .changeStart(piece)] {
-            trigger.sleepLogged(SleepLogAttempt(action: action, time: now), .saved)
+            try logged(model, SleepLogAttempt(action: action, time: now), .saved, inSheet: false, review: trigger)
         }
         for result in [TimerActions.SleepLogResult.gone, .refused(problem), nil] {
-            trigger.sleepLogged(SleepLogAttempt(action: .wokeUp(piece), time: now), result)
+            try logged(model, SleepLogAttempt(action: .wokeUp(piece), time: now), result, inSheet: false,
+                       review: trigger)
         }
         XCTAssertEqual(notes, 0)
-        trigger.sleepLogged(SleepLogAttempt(action: .wokeUp(piece), time: now), .saved)
+        try logged(model, SleepLogAttempt(action: .wokeUp(piece), time: now), .saved, inSheet: false,
+                   review: trigger)
         XCTAssertEqual(notes, 1)
     }
 }

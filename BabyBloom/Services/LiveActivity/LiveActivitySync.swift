@@ -26,6 +26,10 @@ final class LiveActivitySync {
     /// The last ActivityKit call in flight; each new one waits for it.
     @ObservationIgnored private var tail: Task<Void, Never>?
 
+    /// The activities sent their "Saved" end that still read as live. Not
+    /// stored: after a relaunch their own content has to show it.
+    @ObservationIgnored private var sentSaved: Set<String> = []
+
     private static let log = Logger(subsystem: "com.nenita.app", category: "LiveActivity")
 
     private init() {
@@ -104,13 +108,15 @@ final class LiveActivitySync {
                     + sleeps.map { RunningTimer(entryID: $0.id, kind: .sleep,
                                                 title: .of($0), startTime: $0.startTime) }
 
-        let snapshots = Activity<TimerActivityAttributes>.activities.map {
+        let reported = Activity<TimerActivityAttributes>.activities.map {
             ActivitySnapshot(activityID: $0.id, entryID: $0.attributes.entryID,
                              kind: $0.attributes.kind, title: $0.content.state.title,
                              startTime: $0.attributes.startTime, phase: Self.phase($0.activityState),
                              showsSaved: $0.content.state.endedAt != nil)
         }
         let runningIDs = Set(running.map(\.entryID))
+        sentSaved.formIntersection(reported.filter { $0.phase == .live }.map(\.activityID))
+        let snapshots = LiveActivityPlanner.withSentEnds(reported, running: runningIDs, saved: sentSaved)
         var stopped: [UUID: StoppedTimer] = [:]
         for snapshot in snapshots where !runningIDs.contains(snapshot.entryID) {
             stopped[snapshot.entryID] = stoppedTimer(snapshot.entryID, kind: snapshot.kind, in: context)
@@ -129,13 +135,15 @@ final class LiveActivitySync {
         let actions = LiveActivityPlanner.plan(running: running, stopped: stopped,
                                                activities: snapshots, alreadyStarted: started,
                                                owed: owed, gate: gate, now: Date())
+        let continued = SleepPlanDeviceSettings().continuedSleepID
         for action in actions {
             switch action {
             case .start(let timer):
-                // One owed by a changed start is not a new timer to count. A
-                // failed request changes nothing, so the next reconcile tries
-                // again.
-                if request(timer, isCounted: !started.contains(timer.entryID)) {
+                // One owed by a changed start, or for a sleep continued after
+                // its stop, is not a new timer to count. A failed request
+                // changes nothing, so the next reconcile tries again.
+                let isCounted = !started.contains(timer.entryID) && timer.entryID != continued
+                if request(timer, isCounted: isCounted) {
                     started.insert(timer.entryID)
                     owed.remove(timer.entryID)
                 }
@@ -144,6 +152,7 @@ final class LiveActivitySync {
                 enqueue { await Self.update(id, title: title) }
             case .endSaved(let id, let endedAt, let title):
                 Self.log.info("Live Activity action: \(String(describing: action), privacy: .public)")
+                sentSaved.insert(id)
                 enqueue { await Self.endSaved(id, endedAt: endedAt, title: title) }
             case .endImmediately(let id):
                 Self.log.info("Live Activity action: \(String(describing: action), privacy: .public)")

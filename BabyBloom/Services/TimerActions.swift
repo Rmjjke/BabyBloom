@@ -1,13 +1,13 @@
 import Foundation
 import SwiftData
 
-/// The one place a feeding or sleep timer starts, stops, changes or is
-/// deleted, and where the day plan's sleep form and Undo save a record. The
-/// screens, the Live Activity's Stop intent and the widget's Start feeding
+/// The one place a feeding or sleep timer starts, stops, continues, changes
+/// or is deleted, and where the day plan's sleep form and Undo save a record.
+/// The screens, the Live Activity's Stop intent and the widget's Start feeding
 /// button all come through here, so each change gets the same side effects
 /// wherever it is made: save, widget reload, the reminder hook (a changed
-/// side, type or start, a finished record's save and Undo have none), and a
-/// Live Activity reconcile.
+/// side, type or start, a continued sleep, a finished record's save and Undo
+/// have none), and a Live Activity reconcile.
 ///
 /// The review prompt is NOT here: it is a view concern, and a stop made from the
 /// Lock Screen must never ask for a review. Views ask for it themselves,
@@ -148,8 +148,9 @@ enum TimerActions {
     /// Stops a running sleep now or at a past time, checked as every record
     /// is, with one exception: another running sleep is no overlap. An earlier
     /// version could leave two timers running; this stop did not make them
-    /// overlap, and no wake time would be accepted. The Lock Screen's stop is
-    /// `stop` alone: it has nowhere to ask.
+    /// overlap, and no wake time would be accepted. The answers to the
+    /// questions this stop raises have the exception too (`answersStop`). The
+    /// Lock Screen's stop is `stop` alone: it has nowhere to ask.
     /// - Parameter end: nil: a time the clocks skip.
     static func stopSleep(id: UUID, at end: Date?, lengthConfirmed: Bool = false,
                           now: Date = AppClock.now, in context: ModelContext) -> SleepLogResult {
@@ -190,6 +191,36 @@ enum TimerActions {
         saveTimerChange(in: context)
     }
 
+    /// Changes a stopped sleep's type through the check every record takes: a
+    /// night and a nap can be of different lengths. Returns what stopped it.
+    /// Writes nothing when it has that type, runs again or was deleted, and
+    /// none of these is a problem.
+    static func setType(_ type: SleepEntry.SleepType, ofStopped id: UUID, answersStop: Bool = false,
+                        lengthConfirmed: Bool = false, now: Date = AppClock.now,
+                        in context: ModelContext) -> SleepRecordProblem? {
+        guard let entry = sleep(id: id, in: context), let end = entry.endTime, entry.type != type else { return nil }
+        return save(SleepRecordDraft(id: id, start: entry.startTime, end: .at(end), type: type),
+                    location: entry.location, answersStop: answersStop, lengthConfirmed: lengthConfirmed,
+                    now: now, in: context)
+    }
+
+    /// "Continue Timer": the stopped sleep runs again from its own start, so
+    /// the time since the stop counts as sleep. Its type and place stay. No
+    /// start hook, and no check either: it ran as it is before the stop, and
+    /// no sleep came after it. Returns false and writes nothing when the
+    /// store's sleeps or the clock no longer allow it.
+    @discardableResult
+    static func continueSleep(id: UUID, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
+                              now: Date = AppClock.now, in context: ModelContext) -> Bool {
+        guard SleepPlanReading.canContinue(id, in: context, now: now),
+              let entry = sleep(id: id, in: context) else { return false }
+        // Before the save: the Live Activity it starts reads it.
+        settings.setContinuedSleep(id)
+        entry.endTime = nil
+        saveTimerChange(in: context)
+        return true
+    }
+
     private static func runningSleep(id: UUID, in context: ModelContext) -> SleepEntry? {
         sleep(id: id, in: context).flatMap { $0.isActive ? $0 : nil }
     }
@@ -205,19 +236,23 @@ enum TimerActions {
     /// Saves a sleep from any form, new or edited, or returns why not. The
     /// check is here rather than in the forms, so no form can save a sleep
     /// without it, and it reads the store: a screen's query can be behind a
-    /// timer the Lock Screen has just stopped. Not checked: the Lock Screen's
-    /// stop and, with the plan off, the add form and both ends of a timer.
-    /// Undo (`restore`) looks for an overlap only.
+    /// timer the Lock Screen has just stopped. Not checked: "Continue Timer"
+    /// (`continueSleep`), the Lock Screen's stop and, with the plan off, the
+    /// add form and both ends of a timer. Undo (`restore`) looks for an
+    /// overlap only.
     ///
     /// A draft without an end is a running sleep, so its timer runs from the
     /// given start, and its Live Activity too where one so old is started. An
     /// edit whose record was deleted meanwhile writes nothing.
-    /// - Parameter lengthConfirmed: the parent has said the length is right.
+    /// - Parameters:
+    ///   - answersStop: the answer to a question a stop raised, which has the
+    ///     stop's exception (`stopSleep`).
+    ///   - lengthConfirmed: the parent has said the length is right.
     static func save(_ draft: SleepRecordDraft, location: SleepEntry.SleepLocation?,
-                     lengthConfirmed: Bool = false, now: Date = AppClock.now,
+                     answersStop: Bool = false, lengthConfirmed: Bool = false, now: Date = AppClock.now,
                      in context: ModelContext) -> SleepRecordProblem? {
         let times: (start: Date, end: Date?)
-        switch check(draft, lengthConfirmed: lengthConfirmed, now: now, in: context) {
+        switch check(draft, isStop: answersStop, lengthConfirmed: lengthConfirmed, now: now, in: context) {
         case .refused(let problem): return problem
         case .times(let start, let end): times = (start, end)
         }
@@ -257,11 +292,18 @@ enum TimerActions {
         case times(start: Date, end: Date?)
     }
 
-    /// - Parameter isStop: other running sleeps are not compared.
+    /// - Parameter isStop: a stop, or an answer to a question it raised. A
+    ///   running sleep that the stored record already runs over is then not
+    ///   compared; one started after the stop still is.
     private static func check(_ draft: SleepRecordDraft, isStop: Bool = false, lengthConfirmed: Bool,
                               now: Date, in context: ModelContext) -> Checked {
         let records = sleepPieces(in: context)
-        let compared = isStop ? records.filter { !$0.isRunning } : records
+        let stored = isStop ? records.first { $0.id == draft.id } : nil
+        let compared = records.filter { other in
+            guard let stored, other.isRunning else { return true }
+            return SleepRecordCheck.overlapped(start: stored.start, end: stored.end, ignoring: [stored.id],
+                                               among: [other]) == nil
+        }
         var saneMinutes: Int?
         // The length is the last check, so without it all the others still run.
         if !lengthConfirmed, let baby = firstBaby(in: context), let start = draft.start {

@@ -106,6 +106,26 @@ enum LiveActivityPlanner {
         return owed.intersection(started)
     }
 
+    /// Reads a running timer's activity as ended already when it was sent its
+    /// "Saved" end or shows it: iOS can report it as live for a moment after.
+    /// A timer continued in that moment would count it as its own and get no
+    /// new one. Every other activity stays as reported, so an end that did
+    /// not take is still sent again. Only "Continue Timer" makes a stopped
+    /// timer run again, and it is behind the day-plan flag.
+    /// - Parameters:
+    ///   - running: the entries whose timers run.
+    ///   - saved: the ids of the activities sent that end.
+    static func withSentEnds(_ activities: [ActivitySnapshot], running: Set<UUID>,
+                             saved: Set<String>) -> [ActivitySnapshot] {
+        activities.map { activity in
+            guard activity.phase == .live, running.contains(activity.entryID),
+                  activity.showsSaved || saved.contains(activity.activityID) else { return activity }
+            return ActivitySnapshot(activityID: activity.activityID, entryID: activity.entryID, kind: activity.kind,
+                                    title: activity.title, startTime: activity.startTime,
+                                    phase: .ended, showsSaved: true)
+        }
+    }
+
     static func plan(running: [RunningTimer],
                      stopped: [UUID: StoppedTimer],
                      activities: [ActivitySnapshot],
@@ -144,6 +164,10 @@ enum LiveActivityPlanner {
                 // card gets the same final content as any other.
                 if !activity.showsSaved, !runningIDs.contains(activity.entryID) {
                     actions.append(finish(activity, stopped: stopped))
+                } else if activity.showsSaved, runningIDs.contains(activity.entryID) {
+                    // Continued after its stop: "Saved" is no longer true,
+                    // whether or not the timer gets a new activity.
+                    actions.append(.endImmediately(activityID: activity.activityID))
                 } else if let timer = shown[activity.kind], timer.entryID == activity.entryID,
                           hasMoved(activity, from: timer) {
                     actions.append(.endImmediately(activityID: activity.activityID))
@@ -159,7 +183,7 @@ enum LiveActivityPlanner {
                   now.timeIntervalSince(timer.startTime) < maxAge else { continue }
             // An update may leave the old build's ended card on the Lock
             // Screen: the fresh start replaces it instead of standing beside it.
-            for stale in own where stale.phase == .ended && !hasMoved(stale, from: timer) {
+            for stale in own where stale.phase == .ended && !stale.showsSaved && !hasMoved(stale, from: timer) {
                 actions.append(.endImmediately(activityID: stale.activityID))
             }
             actions.append(.start(timer))

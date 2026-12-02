@@ -657,44 +657,96 @@ final class SleepCardTests: XCTestCase {
     /// At 6 months a nap counts from 40 min and runs at most 2 h 30 min.
     func testTheStopQuestions() throws {
         let row = try XCTUnwrap(SleepUsualTable.row(month: 6))
-        func ask(_ start: Int, _ end: Int, _ planned: Int?) -> [SleepQuestions.Question] {
-            SleepQuestions.atStop(startMinutes: start, endMinutes: end, plannedMinutes: planned, row: row)
+        func ask(_ minutes: Int, planned: Int? = nil, pastMidnight: Bool = false) -> [SleepQuestions.Question] {
+            SleepQuestions.atStop(minutes: minutes, crossedMidnight: pastMidnight, plannedMinutes: planned, row: row)
         }
-        XCTAssertEqual(ask(600, 676, 62), [], "14 min over plan")
-        XCTAssertEqual(ask(600, 677, 62), [.confirmWake], "15 min over plan")
-        XCTAssertEqual(ask(600, 750, nil), [], "the longest nap")
-        XCTAssertEqual(ask(600, 751, nil), [.confirmWake], "past the longest nap")
-        XCTAssertEqual(ask(600, 656, 93), [], "0.6 of the plan")
-        XCTAssertEqual(ask(600, 655, 93), [.wokeEarly], "under 0.6 of the plan")
-        XCTAssertEqual(ask(600, 639, nil), [.wokeEarly], "under a nap that counts")
-        XCTAssertEqual(ask(600, 640, nil), [])
-        XCTAssertEqual(ask(1410, 1500, nil), [.logAsNight])
-        XCTAssertEqual(ask(1300, 1500, nil), [.confirmWake, .logAsNight], "two apply")
-        XCTAssertEqual(SleepQuestions.atStop(startMinutes: 1300, endMinutes: 1500, plannedMinutes: nil, row: nil),
-                       [.logAsNight])
-        XCTAssertEqual(SleepQuestions.atStop(startMinutes: 600, endMinutes: 900, plannedMinutes: nil, row: nil), [])
+        XCTAssertEqual(ask(76, planned: 62), [], "14 min over plan")
+        XCTAssertEqual(ask(77, planned: 62), [.confirmWake(.overPlan)], "15 min over plan")
+        XCTAssertEqual(ask(150), [], "the longest nap")
+        XCTAssertEqual(ask(151), [.confirmWake(.overLongest)], "past the longest nap")
+        XCTAssertEqual(ask(151, planned: 137), [.confirmWake(.overLongest)], "14 min over plan, past the longest")
+        XCTAssertEqual(ask(151, planned: 136), [.confirmWake(.overPlan)], "both: the plan's reason comes first")
+        XCTAssertEqual(ask(56, planned: 93), [], "0.6 of the plan")
+        XCTAssertEqual(ask(55, planned: 93), [.wokeEarly], "under 0.6 of the plan")
+        XCTAssertEqual(ask(39), [.wokeEarly], "under a nap that counts")
+        XCTAssertEqual(ask(40), [])
+        XCTAssertEqual(ask(90, pastMidnight: true), [.logAsNight])
+        XCTAssertEqual(ask(200, pastMidnight: true), [.confirmWake(.overLongest), .logAsNight], "two apply")
+        XCTAssertEqual(ask(20, pastMidnight: true), [.wokeEarly, .logAsNight])
+        XCTAssertEqual(SleepQuestions.atStop(minutes: 200, crossedMidnight: true, plannedMinutes: nil, row: nil),
+                       [.logAsNight], "past the table only midnight is asked about")
+        XCTAssertEqual(SleepQuestions.atStop(minutes: 300, crossedMidnight: false, plannedMinutes: nil, row: nil), [])
     }
 
     func testNapOrNightIsAskedOnlyInTheEveningGap() {
         let now = plannedDay(at: 900)
         let plan = now.plan
         let lastEnd = plan.naps.map(\.end).max()!
-        let bedtime = plan.bedtimeMinutes
+        let bedtime = plan.scheduleBedtimeMinutes
         XCTAssertLessThan(lastEnd, bedtime - SleepQuestions.nightLeadMinutes)
         func kind(_ start: Int) -> SleepQuestions.Kind {
             SleepQuestions.kind(startMinutes: start, today: now.today, plan: plan)
         }
         XCTAssertEqual(kind(300), .night, "before the morning edge")
         XCTAssertEqual(kind(lastEnd - 1), .nap, "inside the last nap's slot")
-        XCTAssertEqual(kind(lastEnd), .ask(napBedtimeMinutes: bedtime, nightBedtimeMinutes: lastEnd))
-        XCTAssertEqual(kind(bedtime - 61), .ask(napBedtimeMinutes: bedtime, nightBedtimeMinutes: bedtime - 61))
+        XCTAssertEqual(kind(lastEnd), .ask)
+        XCTAssertEqual(kind(bedtime - 61), .ask)
         XCTAssertEqual(kind(bedtime - 60), .night)
 
         let nightOnly = read(day(usualDays(), napCount: 0), at: 900)
         for start in stride(from: 600, to: 1440, by: 5) {
-            if case .ask = SleepQuestions.kind(startMinutes: start, today: nightOnly.today, plan: nightOnly.plan) {
-                XCTFail("a night-only day never asks (\(start))")
-            }
+            XCTAssertNotEqual(SleepQuestions.kind(startMinutes: start, today: nightOnly.today, plan: nightOnly.plan),
+                              .ask, "a night-only day never asks (\(start))")
+        }
+    }
+
+    /// The last nap no longer fits, so the plan's bedtime is earlier. The
+    /// hour before the schedule's decides: a start before it is asked about.
+    func testTheHourBeforeTheSchedulesBedtimeIsTheNight() {
+        let now = read(day(usualDays() + [nap(0, 570, 645), nap(0, 780, 870)], bedtime: 1215), at: 1100)
+        XCTAssertLessThan(now.plan.bedtimeMinutes, now.plan.scheduleBedtimeMinutes)
+        let start = now.plan.scheduleBedtimeMinutes - 61
+        XCTAssertGreaterThanOrEqual(start, now.plan.bedtimeMinutes - 60, "the plan's own hour has begun")
+        XCTAssertEqual(SleepQuestions.kind(startMinutes: start, today: now.today, plan: now.plan), .ask)
+        XCTAssertEqual(SleepQuestions.kind(startMinutes: start + 1, today: now.today, plan: now.plan), .night)
+    }
+
+    /// In the first months a planned nap can reach into the hour before
+    /// bedtime. A start inside its slot is still that nap.
+    func testANapSlotInTheHourBeforeBedtimeIsANap() throws {
+        let naps = [nap(0, 480, 540), nap(0, 600, 690), nap(0, 780, 870), nap(0, 970, 1000)]
+        let now = read(day(usualDays() + naps, month: 0, bedtime: 1260), at: 1204)
+        let slot = try XCTUnwrap(now.plan.naps.last { $0.state == .planned || $0.state == .overdue })
+        XCTAssertTrue((slot.start ..< slot.end).contains(1204), "\(slot)")
+        XCTAssertEqual(SleepQuestions.kind(startMinutes: 1204, today: now.today, plan: now.plan), .nap)
+        XCTAssertEqual(SleepQuestions.kind(startMinutes: slot.end, today: now.today, plan: now.plan), .night)
+    }
+
+    /// The last nap was planned for 40 minutes and ended after 5.
+    func testALastNapThatEndedEarlyKeepsItsPlannedEndBeforeTheLastHour() throws {
+        let naps = [nap(0, 570, 645), nap(0, 780, 870), nap(0, 1005, 1010)]
+        let now = read(day(usualDays() + naps), at: 1012)
+        let last = try XCTUnwrap(now.plan.naps.last { $0.start == 1005 })
+        let planned = 1005 + (try XCTUnwrap(last.plannedMinutes))
+        XCTAssertEqual(last.end, 1010)
+        XCTAssertEqual(now.plan.naps.map(\.end).max(), 1010, "no nap is left after it")
+        XCTAssertEqual(SleepQuestions.kind(startMinutes: planned - 1, today: now.today, plan: now.plan), .nap)
+        XCTAssertEqual(SleepQuestions.kind(startMinutes: planned, today: now.today, plan: now.plan), .ask)
+    }
+
+    /// The night ended at 06:30, so a sleep at 06:50 would join it. After a
+    /// nap in between, the rule that makes the nights reads it as a nap.
+    func testASleepAfterANapDoesNotJoinTheNight() {
+        let early: [SleepPiece] = usualDays().dropLast() + [night(-1, 1170, 1830)]
+        let between = early + [nap(0, 395, 405)]
+        XCTAssertLessThan(today(day(early), at: 410).edgeMinutes, 390)
+        for (pieces, kind, running) in [
+            (early, SleepQuestions.Kind.night, SleepToday.Running.night(startMinutes: 410, topUp: true)),
+            (between, .nap, .nap(startMinutes: 410)),
+        ] {
+            let now = read(day(pieces), at: 410)
+            XCTAssertEqual(SleepQuestions.kind(startMinutes: 410, today: now.today, plan: now.plan), kind)
+            XCTAssertEqual(today(day(pieces + [night(0, 410, nil)]), at: 415).running, running)
         }
     }
 }
