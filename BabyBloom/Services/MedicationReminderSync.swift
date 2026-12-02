@@ -196,9 +196,13 @@ final class NotificationPermission {
     /// value and stays usable, and its ask resolves at once if iOS has already
     /// answered.
     private(set) var state: State = .notAsked
+    /// False until the first read: a screen that tells "not asked yet" apart
+    /// shows nothing until then, or a launch's first opening could flash it.
+    private(set) var isRead = false
 
     func refresh() async {
         state = Self.state(of: await Self.status())
+        isRead = true
     }
 
     static func state(of status: UNAuthorizationStatus) -> State {

@@ -323,6 +323,59 @@ final class SleepReminderSyncTests: XCTestCase {
         XCTAssertTrue(center.ids.contains("bb.sleep.own.\(own.id.uuidString)"))
     }
 
+    func testALeadTimeChangeMovesThePendingTime() async throws {
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        func bedtime() throws -> DateComponents {
+            try XCTUnwrap(center.requests["bb.sleep.plan.tomorrow.bedtime"]?.trigger
+                as? UNCalendarNotificationTrigger).dateComponents
+        }
+        XCTAssertEqual(try bedtime().hour, 19)
+        XCTAssertEqual(try bedtime().minute, 55)
+
+        settings.setReminder(.beforeBedtime, .init(isOn: true, leadMinutes: 45))
+        await assertPendingIsThePlan(sync, at: 481)
+        XCTAssertEqual(try bedtime().hour, 19)
+        XCTAssertEqual(try bedtime().minute, 30)
+    }
+
+    func testARemovedOrSwitchedOffOwnReminderLeavesPendingOnTheNextPass() async {
+        let bath = SleepPlanDeviceSettings.OwnReminder(text: "Bath", minutes: 1110)
+        let vitamin = SleepPlanDeviceSettings.OwnReminder(text: "Vitamin D", minutes: 600)
+        settings.setOwnReminders([bath, vitamin])
+        let sync = makeSync()
+        await sync.rebuild(now: moment(0, 480)).value
+        XCTAssertTrue(center.ids.isSuperset(of: ["bb.sleep.own.\(bath.id.uuidString)",
+                                                 "bb.sleep.own.\(vitamin.id.uuidString)"]))
+
+        settings.setOwnReminders(SleepRemindersEdit.deleting(bath.id, from: settings.ownReminders))
+        await sync.rebuild(now: moment(0, 481)).value
+        XCTAssertFalse(center.ids.contains("bb.sleep.own.\(bath.id.uuidString)"))
+        XCTAssertTrue(center.ids.contains("bb.sleep.own.\(vitamin.id.uuidString)"))
+
+        var off = vitamin
+        off.isOn = false
+        settings.setOwnReminders(SleepRemindersEdit.saving(off, in: settings.ownReminders) ?? [])
+        await sync.rebuild(now: moment(0, 482)).value
+        XCTAssertFalse(sleepIDs().contains { $0.hasPrefix("bb.sleep.own.") })
+    }
+
+    /// The hints and the reminders are separate choices: with the hints
+    /// off, the reminders' switches still decide what is pending.
+    func testTheSwitchesWorkWithTheHintsOff() async throws {
+        baby.sleepHintsOn = false
+        try context.save()
+        let sync = makeSync()
+        await assertPendingIsThePlan(sync, at: 480)
+        XCTAssertTrue(sleepIDs().contains { $0.contains(".nap.") })
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.today.bedtime"))
+
+        settings.setReminder(.beforeNap, .init(isOn: false, leadMinutes: 20))
+        settings.setReminder(.beforeBedtime, .init(isOn: false, leadMinutes: 20))
+        await sync.rebuild(now: moment(0, 481)).value
+        XCTAssertFalse(sleepIDs().contains { $0.hasPrefix(SleepReminderPlan.planPrefix) })
+    }
+
     func testARepeatedPassChangesNothing() async {
         let sync = makeSync()
         await assertPendingIsThePlan(sync, at: 480)

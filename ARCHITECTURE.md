@@ -1368,6 +1368,8 @@ stands under the line at the title's x, sm 8 under it, and under at every
 accessibility size: ru «Статистика использования» misses beside it from
 xxxLarge on 320 pt. Under, the visible texts are hidden from VoiceOver and the
 switch carries them as its label, so it still reads as one switch with both.
+With no line (`hint: nil`, the sleep reminders' plan switches, whose names
+say when they come) it is the title alone.
 At the accessibility sizes the system Label in a List starts the first line
 of every text it holds past its icon's column (53 pt at AX1 and 59.7 at AX2,
 of a 256-pt row on 320 pt), so a first word wider than that line's room breaks
@@ -2227,7 +2229,8 @@ content has the default sound, no badge and the plain interruption level.
 The title is the name; the body (`MedicationFormat.reminder`) is the time
 since the dose it counts from, with that dose's time and its day word
 counted against the moment it fires. `NotificationPermission` holds iOS's
-answer (not asked, allowed, denied) for the switches: denied draws the
+answer (not asked, allowed, denied; `isRead` is false until the first read)
+for the switches: denied draws the
 switch off and disabled with «Open Settings», like the Live Activity
 switch. The switch sits in the medication form (stored on Save) and in a
 card on the detail (at once); the list row shows a bell while it is on,
@@ -2274,6 +2277,17 @@ never today's bedtime, the own ones or "still sleeping?". With the plan off
 a pass only removes its own ids except `bb.sleep.active`, and
 `NotificationManager` posts the 1.4.0 wake-window and "still sleeping?"
 requests; with it on, the manager's sleep calls post nothing.
+
+The sleep reminders screen (`SleepRemindersView`, Settings → Notifications,
+with a baby and the day plan on) edits those device settings: the three plan
+switches with their lead times and up to five own reminders
+(`SleepRemindersEdit` holds the choices, the order by time and the limit;
+"Add Reminder" is gone at five). Each change saves at once and starts a pass.
+`NotificationPermission.isRead` stays false until the first read, so the
+screen shows no notice until it knows whether iOS was asked; it reads the
+state on opening and on every return to the foreground. Refused, every
+switch shows off and disabled and the lead times hide, the saved choices
+kept; the plan and Home do not change.
 
 **The notification delegate answers only the tap.** `NotificationLaunch`
 (`Services/Notifications/`) is the `UNUserNotificationCenter` delegate,

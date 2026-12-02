@@ -285,12 +285,21 @@ struct ProfileView: View {
             }
 
             Section("settings.notifications".l) {
+                if baby != nil, DayPlanFlag.isOn {
+                    NavigationLink(destination: SleepRemindersView()) {
+                        Label("sleepreminders.title".l, systemImage: "moon.zzz.fill")
+                            .foregroundStyle(BBTheme.Colors.textPrimary)
+                    }
+                    .accessibilityIdentifier("settings.sleep_reminders")
+                }
+                // Beside the app's own reminders its name says where it leads.
                 Button {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) {
                         UIApplication.shared.open(url)
                     }
                 } label: {
-                    Label("settings.reminders".l, systemImage: "bell.fill")
+                    Label(DayPlanFlag.isOn ? "settings.notifications_ios".l : "settings.reminders".l,
+                          systemImage: "bell.fill")
                         .foregroundStyle(BBTheme.Colors.textPrimary)
                 }
                 .accessibilityIdentifier("settings.reminders")
