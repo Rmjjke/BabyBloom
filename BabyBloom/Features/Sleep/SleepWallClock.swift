@@ -1,8 +1,8 @@
 import SwiftUI
 
 extension View {
-    /// Counts the pickers inside in GMT, for a selection that is a
-    /// `SleepWallTime.shown`. The calendar carries a zone of its own, so both
+    /// Counts the pickers inside in GMT, for a selection counted in GMT, such
+    /// as `SleepWallTime.shown`. The calendar carries a zone of its own, so both
     /// are set; the rest of the app's calendar (its locale) stays.
     func sleepWallClock() -> some View {
         modifier(SleepWallClock())

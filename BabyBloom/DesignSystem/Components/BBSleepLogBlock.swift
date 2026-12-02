@@ -15,15 +15,7 @@ struct BBSleepLogBlock: View {
             BBPrimaryButton((isAsleep ? "button.woke_up" : "sleeplog.fell_asleep").l, action: onLog)
                 .accessibilityIdentifier("sleep.log.primary")
             HStack(spacing: BBTheme.Spacing.sm) {
-                Button(action: onEarlier) {
-                    Text("sleeplog.earlier".l)
-                        .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
-                        .foregroundStyle(BBTheme.Colors.primary)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                        .contentShape(Rectangle())
-                }
+                Button(action: onEarlier) { BBActionLabel("sleeplog.earlier".l) }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("sleep.log.earlier")
                 Spacer(minLength: BBTheme.Spacing.sm)

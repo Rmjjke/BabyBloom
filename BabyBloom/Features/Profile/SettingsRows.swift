@@ -335,3 +335,62 @@ struct SettingsSwitchRow: View {
         }
     }
 }
+
+/// A navigation row's icon, title and current value: the value trails while
+/// both are whole on one line, else it goes under the title; always under at
+/// the accessibility sizes.
+struct SettingsValueRowLabel: View {
+    let title: String
+    let value: String
+    let systemImage: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                under
+            } else {
+                // `under` holds a ViewThatFits, so it can only come last: as
+                // an earlier candidate it would answer a wrong ideal width.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) {
+                        Label {
+                            titleText(title)
+                        } icon: {
+                            Image(systemName: systemImage)
+                                .foregroundStyle(BBTheme.Colors.textPrimary)
+                        }
+                        Spacer(minLength: BBTheme.Spacing.sm)
+                        valueText
+                    }
+                    under
+                }
+            }
+        }
+        .wordFitTypesetting()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+    }
+
+    private var under: some View {
+        SettingsRowLabel(systemImage: systemImage) { sizes in
+            VStack(alignment: .leading, spacing: 2) {
+                titleText(title).dynamicTypeSize(sizes.title)
+                valueText.dynamicTypeSize(sizes.detail)
+            }
+        } words: { sizes in
+            Text(title.oneWordALine).dynamicTypeSize(sizes.title)
+            Text(value.oneWordALine).dynamicTypeSize(sizes.detail)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func titleText(_ text: String) -> some View {
+        Text(text).foregroundStyle(BBTheme.Colors.textPrimary)
+    }
+
+    private var valueText: some View {
+        Text(value).foregroundStyle(BBTheme.Colors.textSecondary)
+    }
+}

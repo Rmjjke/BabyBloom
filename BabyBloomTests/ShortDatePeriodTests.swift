@@ -25,7 +25,7 @@ final class ShortDatePeriodTests: XCTestCase {
                                 // These take a time or a length, in the same three shapes.
                                 "sleeprecord.overlap_body_fmt", "sleeprecord.overlap_timer_body_fmt",
                                 "sleeprecord.undo_body_fmt", "sleeprecord.undo_timer_body_fmt",
-                                "sleeprecord.length_body_fmt"]
+                                "sleeprecord.length_body_fmt", "schedule.move_bedtime_fmt"]
 
     override func tearDown() {
         FitLanguage.restore()
@@ -68,6 +68,19 @@ final class ShortDatePeriodTests: XCTestCase {
             FitLanguage.real(language).apply()
             let body = SleepRecordMessage(.length(minutes: 980, .end), now: day(11, 2)).body
             XCTAssertFalse(body.contains(".."), "\(language): \(body)")
+        }
+    }
+
+    /// Every one of its four values can end in a period of its own.
+    func testTheScheduleLimitsHaveOnePeriodAfterEachValue() {
+        for language in SupportedLanguage.available {
+            FitLanguage.real(language).apply()
+            let format = "schedule.limits_fmt".l
+            for text in ["7 Std", "7 Std."] {
+                let line = ReportFormat.sentence(format, values: Array(repeating: text, count: 4))
+                XCTAssertFalse(line.contains(".."), "\(language): \(line)")
+                XCTAssertEqual(line.components(separatedBy: "7 Std").count, 5, "\(language): \(line)")
+            }
         }
     }
 

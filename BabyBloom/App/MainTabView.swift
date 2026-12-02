@@ -229,6 +229,13 @@ struct ProfileView: View {
                         SettingsBabyRowLabel(baby: baby)
                             .padding(.vertical, 6)
                     }
+                    if DayPlanFlag.isOn {
+                        NavigationLink(destination: SleepScheduleView()) {
+                            Label("schedule.title".l, systemImage: "bed.double.fill")
+                                .foregroundStyle(BBTheme.Colors.textPrimary)
+                        }
+                        .accessibilityIdentifier("settings.sleep_schedule")
+                    }
                 }
             }
             // ── Language ──────────────────────────────────────────────

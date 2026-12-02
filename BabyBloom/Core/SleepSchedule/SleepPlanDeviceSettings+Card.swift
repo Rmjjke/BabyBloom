@@ -29,9 +29,11 @@ extension SleepPlanDeviceSettings {
     }
 
     /// - Parameters:
-    ///   - correctedMonth: the baby's corrected age in months today.
+    ///   - correctedMonth: the baby's corrected age in months today; the
+    ///     row and the schedule are taken at it here, so they cannot differ.
+    ///   - schedule: the baby's schedule at an age.
     ///   - scheduleCheckDue: the caller's "check your schedule" ask is due.
-    func readNow(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule, babyID: UUID, correctedMonth: Int,
+    func readNow(today: SleepToday, babyID: UUID, correctedMonth: Int, schedule: (_ month: Int) -> SleepSchedule,
                  scheduleCheckDue: Bool, calendar: Calendar = .current) -> SleepNow {
         // The first plan this phone shows sets the reference age.
         startNewAgeReference(babyID: babyID, month: correctedMonth)
@@ -45,7 +47,8 @@ extension SleepPlanDeviceSettings {
         }
         let dismissed = Set(SleepHint.Kind.allCases.filter { isDismissed($0.rawValue, on: today.day, calendar: calendar) })
         let memory = cardMemory(on: today.day, calendar: calendar)
-        let now = SleepNow.read(today: today, row: row, schedule: schedule, scheduleCheckDue: scheduleCheckDue,
+        let now = SleepNow.read(today: today, row: SleepUsualTable.row(month: correctedMonth),
+                                schedule: schedule(correctedMonth), scheduleCheckDue: scheduleCheckDue,
                                 newAge: newAge, dismissed: dismissed, memory: memory)
         if now.memory != memory { setCardMemory(now.memory, day: today.day, calendar: calendar) }
         return now

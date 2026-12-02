@@ -27,9 +27,10 @@ enum WidgetRefresh {
         reload()
     }
 
-    /// The baby was created or edited. The widget prints the name, so without
-    /// this a freshly onboarded parent stares at the default name for up to
-    /// fifteen minutes.
+    /// The baby or its sleep schedule was created or edited. The widget prints
+    /// the name, so without this a freshly onboarded parent stares at the
+    /// default name for up to fifteen minutes; and it joins the night by the
+    /// schedule's wake time.
     static func profileChanged() {
         reload()
     }

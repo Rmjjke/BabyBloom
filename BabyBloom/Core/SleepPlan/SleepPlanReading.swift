@@ -27,11 +27,16 @@ struct SleepPlanReading {
         let earliest = (try? context.fetch(oldest))?.first.map(SleepPiece.init)
 
         self.baby = baby
-        row = SleepUsualTable.row(birthDate: baby.birthDate, gestationalWeeks: baby.gestationalWeeks, now: now)
-        schedule = baby.sleepSchedule
+        // One age for all three, `now`'s: today's would mix two ages when
+        // `now` is before a month's birthday.
+        let month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
+                                                       gestationalWeeks: baby.gestationalWeeks, now: now)
+        row = SleepUsualTable.row(month: month)
+        schedule = baby.sleepSchedule(correctedAgeMonths: month)
         let base = SleepBasePlan.make(row: row, schedule: schedule)
         today = SleepToday.read(pieces: entries.map(SleepPiece.init), earliest: earliest,
-                                rule: baby.sleepJoinRule, expectedNaps: base.napCount, now: now, calendar: calendar)
+                                rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
+                                expectedNaps: base.napCount, now: now, calendar: calendar)
         plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
     }
 

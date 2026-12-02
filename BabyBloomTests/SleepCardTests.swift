@@ -250,7 +250,8 @@ final class SleepCardTests: XCTestCase {
         XCTAssertEqual(misfit.direction, .dayTooLong)
 
         XCTAssertEqual(read(abandonedDay, at: 916, scheduleCheckDue: true).notice, .checkSchedule)
-        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 3, currentMonth: 6, schedule: abandonedDay.schedule))
+        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 3, currentMonth: 6,
+                                                  schedule: { _ in abandonedDay.schedule }))
         XCTAssertTrue(step.changed)
         XCTAssertEqual(read(abandonedDay, at: 916, newAge: step).notice, .newAge(step))
         XCTAssertEqual(read(abandonedDay, at: 916, scheduleCheckDue: true, newAge: step).notice, .checkSchedule)
@@ -259,7 +260,7 @@ final class SleepCardTests: XCTestCase {
     func testTheNoticesAboveTheHintIgnoreTheSwitch() throws {
         let off = day(usualDays() + [nap(0, 570, 645)], hintsOn: false)
         XCTAssertEqual(read(off, at: 916, scheduleCheckDue: true).notice, .checkSchedule)
-        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 3, currentMonth: 6, schedule: off.schedule))
+        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 3, currentMonth: 6, schedule: { _ in off.schedule }))
         XCTAssertEqual(read(off, at: 916, newAge: step).notice, .newAge(step))
         let long = day(usualDays(), month: 24, wake: 420, bedtime: 1380, hintsOn: false)
         guard case .scheduleMisfit? = read(long, at: 600).notice else { return XCTFail("the fit shows with hints off") }
@@ -320,8 +321,8 @@ final class SleepCardTests: XCTestCase {
         let overlong = day(usualDays() + [nap(0, 570, nil)])
         let id = UUID()
         func now(_ minute: Int) -> SleepNow {
-            settings.readNow(today: today(overlong, at: minute), row: overlong.row, schedule: overlong.schedule,
-                             babyID: id, correctedMonth: 6, scheduleCheckDue: false, calendar: Self.calendar)
+            settings.readNow(today: today(overlong, at: minute), babyID: id, correctedMonth: 6,
+                             schedule: { _ in overlong.schedule }, scheduleCheckDue: false, calendar: Self.calendar)
         }
         XCTAssertNotNil(hint(now(700)))
         XCTAssertTrue(settings.cardMemory(on: Self.today, calendar: Self.calendar).sleepingLonger)

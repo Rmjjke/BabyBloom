@@ -26,14 +26,18 @@ struct SleepNewAge: Equatable, Sendable {
 
     /// `nil` with no reference yet (the first plan sets it) or no age
     /// crossed since it.
-    static func step(referenceMonth: Int?, currentMonth: Int, schedule: SleepSchedule) -> SleepNewAge? {
+    /// - Parameter schedule: the baby's schedule at an age. Each plan takes
+    ///   its own: default times, and how a stored 0 reads, change with it.
+    static func step(referenceMonth: Int?, currentMonth: Int,
+                     schedule: (_ month: Int) -> SleepSchedule) -> SleepNewAge? {
         guard let reference = referenceMonth,
               let month = ages.last(where: { $0 > reference && $0 <= currentMonth }),
               let todayRow = SleepUsualTable.row(month: currentMonth),
               let referenceRow = SleepUsualTable.row(month: reference) else { return nil }
-        let before = summary(row: referenceRow, schedule: schedule)
-        let now = summary(row: todayRow, schedule: schedule)
-        let misfit = SleepScheduleFit.check(row: todayRow, schedule: schedule)
+        let today = schedule(currentMonth)
+        let before = summary(row: referenceRow, schedule: schedule(reference))
+        let now = summary(row: todayRow, schedule: today)
+        let misfit = SleepScheduleFit.check(row: todayRow, schedule: today)
         return SleepNewAge(month: month, before: before, now: now, changed: before != now,
                            moveBedtimeTo: misfit?.fixBedtimeMinutes)
     }
