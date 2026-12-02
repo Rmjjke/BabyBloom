@@ -30,11 +30,7 @@ struct BBSleepLogBlock: View {
             // No destructive role: the red is the alert's, which asks first.
             Button("sleeplog.cancel".l, action: onCancelSleep)
         } label: {
-            Image(systemName: "ellipsis.circle")
-                .font(.system(size: 22))
-                .foregroundStyle(BBTheme.Colors.primary)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            BBMoreIcon()
         }
         .accessibilityLabel("sleeplog.a11y_more".l)
         .accessibilityIdentifier("sleep.log.more")

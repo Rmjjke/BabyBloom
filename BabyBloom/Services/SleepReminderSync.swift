@@ -125,6 +125,14 @@ final class SleepReminderSync {
         return pass
     }
 
+    /// "Put down now": the rest of the day, its reminders included, is
+    /// planned from the tap.
+    @discardableResult
+    func putDownNow(_ tap: SleepPutDown) -> Task<Void, Never> {
+        settings.setPutDown(tap)
+        return rebuild(now: tap.at)
+    }
+
     /// A pass held open by a background task: the app may be suspended right
     /// after, and the pass awaits the notification centre.
     func rebuildBeforeSuspension() {
@@ -160,7 +168,8 @@ final class SleepReminderSync {
     /// Today's plan for the first baby, as the screens read it.
     static func input(in context: ModelContext, settings: SleepPlanDeviceSettings, now: Date,
                       calendar: Calendar) -> SleepReminderPlan.Input? {
-        guard let reading = SleepPlanReading(in: context, now: now, calendar: calendar) else { return nil }
+        guard let reading = SleepPlanReading(in: context, settings: settings, now: now,
+                                             calendar: calendar) else { return nil }
         let baby = reading.baby
         // Tomorrow may be a month birthday: its chain takes both its row and
         // its schedule at tomorrow's age.

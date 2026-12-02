@@ -100,6 +100,15 @@ final class DayPlanTestHooksTests: XCTestCase {
             "BabyBloom/Core/SleepRecords/SleepWallTime.swift",
             "BabyBloom/Core/SleepRecords/SleepFormTimes.swift",
             "BabyBloom/Core/SleepRecords/SleepRecordCheck.swift",
+            "BabyBloom/Core/SleepSchedule/SleepPlanDeviceSettings+Card.swift",
+            "BabyBloom/Services/SleepScheduleStore.swift",
+            "BabyBloom/Features/Dashboard/HomeSleepModel.swift",
+            "BabyBloom/Features/Dashboard/HomeSleepSection.swift",
+            "BabyBloom/Features/Dashboard/HomeSleepScreen.swift",
+            "BabyBloom/Features/Dashboard/SleepCardContent.swift",
+            "BabyBloom/Features/Dashboard/SleepNoticeContent.swift",
+            "BabyBloom/Features/Dashboard/BBNextSleepCard.swift",
+            "BabyBloom/Features/Dashboard/BBNoticeCard.swift",
             "BabyBloom/Features/Sleep/SleepLogCard.swift",
             "BabyBloom/Features/Sleep/SleepLogModel.swift",
             "BabyBloom/Features/Sleep/SleepLogTimeSheet.swift",
@@ -281,6 +290,11 @@ final class DayPlanSeedTests: XCTestCase {
         // Stored, so the table's defaults cannot move the nights the seed laid out.
         XCTAssertEqual(usual.sleepWakeMinutes, 420)
         XCTAssertEqual(usual.sleepBedtimeMinutes, 1170)
+
+        // 1.4.0 stored no schedule, so an updated profile has none.
+        let (updated, _, _) = try seeded(.updatedFromPrevious, at: "2026-11-30T11:00:00")
+        XCTAssertNil(updated.sleepWakeMinutes)
+        XCTAssertNil(updated.sleepBedtimeMinutes)
     }
 
     /// Clock times sit on each day's own calendar: on the morning the clocks

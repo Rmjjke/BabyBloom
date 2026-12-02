@@ -6,7 +6,8 @@ import Foundation
 enum SleepNotice: Equatable, Sendable {
     /// The schedule's day does not fit the age's nap counts; carries the direction and a fix.
     case scheduleMisfit(SleepScheduleMisfit)
-    /// The caller's ask to look at the schedule again (an onboarding default kept for long).
+    /// The caller's ask to look at the schedule, which a parent who updated
+    /// never set.
     case checkSchedule
     case newAge(SleepNewAge)
     /// The day's record has gaps: "Add the sleeps you missed".
@@ -23,6 +24,8 @@ struct SleepNow: Equatable, Sendable {
     let notice: SleepNotice?
     /// To be stored for the day when it changed.
     let memory: SleepCardMemory
+
+    var figures: SleepCardFigures { SleepCardFigures(today: today, plan: plan, card: card) }
 
     /// The states where "Add the sleeps you missed" is not shown: three would
     /// repeat what the card says; in the others a sleep runs or the night is
@@ -43,10 +46,14 @@ struct SleepNow: Equatable, Sendable {
         let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
         let card = SleepCard.read(today: today, plan: plan, row: row, schedule: schedule)
         var memory = memory
-        // A sleep added since the accuracy notice showed closes it for the day.
-        if let shownWith = memory.accuracyNapCount, today.facts.naps.count > shownWith {
+        // A sleep added since the accuracy notice became due closes it for the
+        // day, seen or not: what it asks for has been done.
+        if let countWhenDue = memory.accuracySleepCount, today.endedTodayCount > countWhenDue {
             memory.accuracyClosed = true
         }
+        // Kept under a higher notice too.
+        let addSleepsDue = plan.abandoned && !memory.accuracyClosed && !addSleepsHiddenIn.contains(card.state)
+        if addSleepsDue { memory.accuracySleepCount = today.endedTodayCount }
         // Read every time, so the hints' sides follow the values under any notice.
         let hint = SleepHint.read(state: card.state, today: today, plan: plan, row: row, schedule: schedule,
                                   dismissed: dismissed, memory: &memory)
@@ -58,9 +65,8 @@ struct SleepNow: Equatable, Sendable {
             notice = .checkSchedule
         } else if let newAge, newAge.changed || newAge.moveBedtimeTo != nil {
             notice = .newAge(newAge)
-        } else if plan.abandoned, !memory.accuracyClosed, !addSleepsHiddenIn.contains(card.state) {
+        } else if addSleepsDue {
             notice = .addSleeps
-            memory.accuracyNapCount = today.facts.naps.count
         } else {
             notice = hint.map(SleepNotice.hint)
         }

@@ -38,7 +38,7 @@ struct SleepView: View {
                     BBScreenHeading(title: "tab.sleep".l, horizontalPadding: BBTheme.Spacing.md)
 
                     if DayPlanFlag.isOn {
-                        SleepLogCard(place: .sleepScreen, active: activeEntry, model: sleepLog, deleter: deleter)
+                        SleepLogCard(active: activeEntry, model: sleepLog, deleter: deleter)
                             .padding(.horizontal, BBTheme.Spacing.md)
                     } else if let active = activeEntry {
                         SleepTimerCard(entry: active) {
@@ -307,9 +307,11 @@ struct AddSleepSheet: View {
 
     private let editedID: UUID?
 
-    init(editing record: SleepRecordEdit? = nil) {
+    /// - Parameter type: the one chosen at first; `nil` is the record's own,
+    ///   or a nap for a new sleep.
+    init(editing record: SleepRecordEdit? = nil, type: SleepEntry.SleepType? = nil) {
         editedID = record?.id
-        _selectedType = State(initialValue: record?.type ?? .nap)
+        _selectedType = State(initialValue: type ?? record?.type ?? .nap)
         // An edited record without a place keeps none unless one is chosen.
         _selectedLocation = State(initialValue: record.map { $0.location } ?? .crib)
         let now = AppClock.now

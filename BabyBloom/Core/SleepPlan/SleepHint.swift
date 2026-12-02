@@ -14,7 +14,9 @@ enum SleepHint: Equatable, Sendable {
     case napCountMisfit
     /// A short night: the day plans more sleep.
     case shortNight(addedMinutes: Int)
-    case shortNap
+    /// `nextEarlierAndLonger`: against the plan had the short nap gone as
+    /// planned; `false` where only the rest of the day moved.
+    case shortNap(nextEarlierAndLonger: Bool)
     case napAdded
     case napRemoved
     /// A nap past its plan; `napsLeft` false is the long sleep with no nap after it.
@@ -51,7 +53,8 @@ enum SleepHint: Equatable, Sendable {
         switch state {
         case .earlyMorning, .timeToSleep, .justWoke, .soon, .nextSleep, .gettingAcquainted: return true
         case .sleepRunning: if case .nap? = running { return true } else { return false }
-        default: return false
+        case .toppingUp, .empty, .nightWaking, .nightNotLogged, .dayNotStarted, .nightOnly, .seemsNotLogged:
+            return false
         }
     }
 
@@ -96,8 +99,16 @@ enum SleepHint: Equatable, Sendable {
                 schedule.napCount != nil && !SleepBasePlan.make(row: row, schedule: schedule).napCountFits
                     ? .napCountMisfit : nil
             },
-            { plan.addedDaySleepMinutes > 0 ? .shortNight(addedMinutes: plan.addedDaySleepMinutes) : nil },
-            { plan.changes.contains(.shortNap) ? .shortNap : nil },
+            {
+                // The hint names the rounded number: 1 or 2 minutes would read "0".
+                SleepPlanRounding.rounded(plan.addedDaySleepMinutes) > 0
+                    ? .shortNight(addedMinutes: plan.addedDaySleepMinutes) : nil
+            },
+            {
+                plan.changes.contains(.shortNap)
+                    ? .shortNap(nextEarlierAndLonger: nextIsEarlierAndLonger(today: today, plan: plan, row: row,
+                                                                             schedule: schedule)) : nil
+            },
             {
                 if plan.changes.contains(.napAdded) { return .napAdded }
                 return plan.changes.contains(.napRemoved) ? .napRemoved : nil
@@ -113,6 +124,27 @@ enum SleepHint: Equatable, Sendable {
         }
         return nil
     }
+
+    /// Whether the short nap just logged made the next one both earlier and
+    /// longer, as the plan shows them. Read against the same day with that nap
+    /// as long as planned: the morning's plan may have moved before it.
+    private static func nextIsEarlierAndLonger(today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow,
+                                               schedule: SleepSchedule) -> Bool {
+        var facts = today.facts
+        facts.naps.sort { $0.start < $1.start }
+        guard let last = facts.naps.last, last.end != nil,
+              let logged = plan.naps.last(where: { $0.start == last.start }),
+              logged.state == .done(.short), let planned = logged.plannedMinutes,
+              let next = plan.naps.first(where: { $0.state == .planned || $0.state == .overdue }) else { return false }
+        let end = last.start + planned
+        facts.naps[facts.naps.count - 1] = .init(start: last.start, end: end)
+        facts.putDownMinutes = nil
+        // At that nap's end, so nothing is overdue yet.
+        let asPlanned = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: end)
+        guard let usual = asPlanned.naps.first(where: { $0.state == .planned }) else { return false }
+        return SleepPlanRounding.rounded(next.start) < SleepPlanRounding.rounded(usual.start)
+            && SleepPlanRounding.rounded(next.minutes) > SleepPlanRounding.rounded(usual.minutes)
+    }
 }
 
 /// What the card remembers through the day: the sides of the threshold
@@ -121,8 +153,9 @@ enum SleepHint: Equatable, Sendable {
 struct SleepCardMemory: Codable, Equatable, Sendable {
     var sleepingLonger = false
     var bedtimeMoved = false
-    /// The parent closed "Add the sleeps you missed", or a sleep was added since.
+    /// The parent closed "Add the sleeps you missed", or a sleep was added
+    /// after it became due.
     var accuracyClosed = false
-    /// How many naps the day had when that notice was last shown.
-    var accuracyNapCount: Int?
+    /// How many sleeps had ended that day when that notice was last due.
+    var accuracySleepCount: Int?
 }

@@ -197,10 +197,37 @@ final class SleepScheduleModelTests: XCTestCase {
         XCTAssertTrue(SleepPlanDeviceSettings(defaults: defaults).balanceOn)
         settings.setEarlierMinutes([])
         XCTAssertEqual(SleepPlanDeviceSettings(defaults: defaults).earlierMinutes, [])
+        settings.setPutDown(SleepPutDown(at: today, lastSleepEnd: nil))
+        settings.markScheduleCheckDone()
 
         // One prefix, so a reset finds every key.
         let keys = defaults.persistentDomain(forName: name)?.keys.map { $0 } ?? []
         XCTAssertFalse(keys.isEmpty)
         XCTAssertTrue(keys.allSatisfy { $0.hasPrefix(SleepPlanDeviceSettings.keyPrefix) }, "\(keys)")
+    }
+
+    func testPutDownNowIsReadFromItsMinuteToTheEndOfItsDay() throws {
+        let name = "SleepScheduleModelTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let settings = SleepPlanDeviceSettings(defaults: defaults)
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "UTC"))
+        let day = calendar.startOfDay(for: Date(timeIntervalSince1970: 1_800_000_000))
+        func read(_ minutes: Int) -> SleepPutDown? {
+            settings.putDown(at: day.addingTimeInterval(Double(minutes * 60)), calendar: calendar)
+        }
+
+        XCTAssertNil(read(600))
+        let first = SleepPutDown(at: day.addingTimeInterval(600 * 60 + 40),
+                                 lastSleepEnd: day.addingTimeInterval(500 * 60 + 20))
+        settings.setPutDown(first)
+        XCTAssertNil(read(599), "a past time is read as it was")
+        XCTAssertEqual(read(600), first, "the tap's own minute, from its first second")
+        XCTAssertEqual(read(1439), first)
+        XCTAssertNil(read(1440), "the next day")
+        let last = SleepPutDown(at: day.addingTimeInterval(630 * 60), lastSleepEnd: nil)
+        settings.setPutDown(last)
+        XCTAssertEqual(read(700), last, "the last tap")
     }
 }

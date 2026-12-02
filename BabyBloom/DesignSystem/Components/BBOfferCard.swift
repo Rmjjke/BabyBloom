@@ -29,9 +29,11 @@ struct BBOfferCard: View {
                             .accessibilitySortPriority(2)
                     }
                 }
-            closeButton
-                .padding(.top, BBTheme.Spacing.md - 8)
-                .padding(.trailing, BBTheme.Spacing.md - 8)
+            // Present from the first frame.
+            BBCardCloseButton(label: "offer.close_a11y".l, action: onClose)
+                .accessibilityIdentifier("offer.card.close")
+                .accessibilitySortPriority(1)
+                .bbCardCorner()
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("offer.card")
@@ -141,27 +143,6 @@ struct BBOfferCard: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .frame(minHeight: 44, alignment: .leading)
-    }
-
-    // MARK: Close
-
-    /// Present from the first frame. It floats over the card's corner, 8 pt
-    /// into the padding, so the title, not the 44 pt box, sets the row's
-    /// height.
-    private var closeButton: some View {
-        Button(action: onClose) {
-            Image(systemName: "xmark")
-                .font(.system(size: 13, weight: .bold))
-                .foregroundStyle(BBTheme.Colors.textSecondary)
-                .frame(width: 28, height: 28)
-                .background(Circle().fill(BBTheme.Colors.background))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("offer.close_a11y".l)
-        .accessibilityIdentifier("offer.card.close")
-        .accessibilitySortPriority(1)
     }
 }
 

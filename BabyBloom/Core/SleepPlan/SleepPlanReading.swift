@@ -1,18 +1,25 @@
 import Foundation
 import SwiftData
 
-/// The day's plan for the first baby, read from the store at one moment. The
-/// reminders, the type a new sleep gets and the running sleep's title all
-/// read it here, so they cannot disagree.
+/// The day's plan for the first baby, read at one moment from the store and
+/// this phone's "Put down now". Home's card and notice, the reminders, the
+/// type a new sleep gets and the running sleep's title all read it here, so
+/// they cannot disagree.
 struct SleepPlanReading {
     let baby: Baby
+    /// The corrected age in months at that moment.
+    let month: Int
     let row: SleepUsualRow?
     let schedule: SleepSchedule
     let today: SleepToday
     let plan: SleepDayPlan
+    /// The sleep with a timer: the newest without an end. `today` also counts
+    /// as running one whose end is ahead of the clock, and it has no timer.
+    let running: SleepPiece?
 
     /// nil before there is a baby.
-    init?(in context: ModelContext, now: Date, calendar: Calendar = .current) {
+    init?(in context: ModelContext, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(), now: Date,
+          calendar: Calendar = .current) {
         var first = FetchDescriptor<Baby>(sortBy: [SortDescriptor(\.createdAt)])
         first.fetchLimit = 1
         guard let baby = (try? context.fetch(first))?.first else { return nil }
@@ -27,16 +34,19 @@ struct SleepPlanReading {
         let earliest = (try? context.fetch(oldest))?.first.map(SleepPiece.init)
 
         self.baby = baby
+        running = entries.filter(\.isActive).max { $0.startTime < $1.startTime }.map(SleepPiece.init)
         // One age for all three, `now`'s: today's would mix two ages when
         // `now` is before a month's birthday.
-        let month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
-                                                       gestationalWeeks: baby.gestationalWeeks, now: now)
+        month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
+                                                   gestationalWeeks: baby.gestationalWeeks, now: now)
         row = SleepUsualTable.row(month: month)
         schedule = baby.sleepSchedule(correctedAgeMonths: month)
         let base = SleepBasePlan.make(row: row, schedule: schedule)
         today = SleepToday.read(pieces: entries.map(SleepPiece.init), earliest: earliest,
                                 rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
-                                expectedNaps: base.napCount, now: now, calendar: calendar)
+                                expectedNaps: base.napCount,
+                                putDown: settings.putDown(at: now, calendar: calendar),
+                                now: now, calendar: calendar)
         plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
     }
 

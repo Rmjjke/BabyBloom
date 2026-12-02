@@ -69,15 +69,22 @@ final class SleepCardTests: XCTestCase {
                    expectedNaps: row.map { SleepBasePlan.make(row: $0, schedule: schedule).napCount } ?? 0)
     }
 
-    private func today(_ day: Day, at minute: Int, putDown: Int? = nil) -> SleepToday {
-        SleepToday.read(pieces: day.pieces, rule: day.rule, expectedNaps: day.expectedNaps, putDownMinutes: putDown,
-                        now: moment(0, minute), calendar: Self.calendar)
+    /// `putDown`: a tap at that minute, made when the records were `before`
+    /// (the same ones unless given).
+    private func today(_ day: Day, at minute: Int, putDown: Int? = nil, before: Day? = nil) -> SleepToday {
+        let tap = putDown.map { tapped in
+            SleepPutDown(at: moment(0, tapped), lastSleepEnd: today(before ?? day, at: tapped).lastFinished?.end)
+        }
+        return SleepToday.read(pieces: day.pieces, rule: day.rule, expectedNaps: day.expectedNaps, putDown: tap,
+                               now: moment(0, minute), calendar: Self.calendar)
     }
 
-    private func read(_ day: Day, at minute: Int, putDown: Int? = nil, scheduleCheckDue: Bool = false,
+    private func read(_ day: Day, at minute: Int, putDown: Int? = nil, before: Day? = nil,
+                      scheduleCheckDue: Bool = false,
                       newAge: SleepNewAge? = nil, dismissed: Set<SleepHint.Kind> = [],
                       memory: SleepCardMemory = SleepCardMemory()) -> SleepNow {
-        SleepNow.read(today: today(day, at: minute, putDown: putDown), row: day.row, schedule: day.schedule,
+        SleepNow.read(today: today(day, at: minute, putDown: putDown, before: before),
+                      row: day.row, schedule: day.schedule,
                       scheduleCheckDue: scheduleCheckDue, newAge: newAge, dismissed: dismissed, memory: memory)
     }
 
@@ -147,7 +154,7 @@ final class SleepCardTests: XCTestCase {
         let on = read(abandonedDay, at: 916)
         XCTAssertTrue(on.plan.abandoned)
         XCTAssertEqual(on.notice, .addSleeps)
-        XCTAssertEqual(on.memory.accuracyNapCount, 1)
+        XCTAssertEqual(on.memory.accuracySleepCount, 2, "the night and the nap")
         XCTAssertEqual(on.plan.lastRealSleepEndMinutes, 645, "the abandoned plan keeps the logged sleep's end")
 
         let off = read(day(usualDays() + [nap(0, 570, 645)], hintsOn: false), at: 916)
@@ -160,12 +167,34 @@ final class SleepCardTests: XCTestCase {
         XCTAssertNotEqual(read(abandonedDay, at: 1000, memory: memory).notice, .addSleeps)
     }
 
+    /// The day stays abandoned after each added sleep, so only the added
+    /// sleep can close the notice: a nap, then one the plan joins to the nap
+    /// before it.
     func testAnAddedSleepClosesTheAccuracyNotice() {
-        let shown = read(abandonedDay, at: 916)
-        let added = day(usualDays() + [nap(0, 570, 645), nap(0, 780, 800)])
-        let after = read(added, at: 917, memory: shown.memory)
-        XCTAssertTrue(after.memory.accuracyClosed)
-        XCTAssertNotEqual(after.notice, .addSleeps)
+        let cases = [(before: day(usualDays()), after: day(usualDays() + [nap(0, 540, 615)]), at: 930),
+                     (before: abandonedDay, after: day(usualDays() + [nap(0, 570, 645), nap(0, 645, 660)]), at: 958)]
+        for (before, after, minute) in cases {
+            XCTAssertEqual(read(after, at: minute + 2).notice, .addSleeps, "due without the memory")
+            XCTAssertEqual(read(after, at: minute + 2).today.facts.naps.count, 1)
+
+            let shown = read(before, at: minute)
+            XCTAssertEqual(shown.notice, .addSleeps)
+            let closed = read(after, at: minute + 2, memory: shown.memory)
+            XCTAssertTrue(closed.plan.abandoned)
+            XCTAssertNotEqual(closed.notice, .addSleeps)
+
+            // Due under another notice, not yet on screen.
+            let covered = read(before, at: minute, scheduleCheckDue: true)
+            XCTAssertEqual(covered.notice, .checkSchedule)
+            XCTAssertNotEqual(read(after, at: minute + 2, memory: covered.memory).notice, .addSleeps)
+        }
+    }
+
+    func testACancelledSleepLeavesTheAccuracyNotice() {
+        let shown = read(abandonedDay, at: 930)
+        let running = read(day(usualDays() + [nap(0, 570, 645), nap(0, 935, nil)]), at: 940, memory: shown.memory)
+        XCTAssertEqual(running.card.state, .sleepRunning)
+        XCTAssertEqual(read(abandonedDay, at: 945, memory: running.memory).notice, .addSleeps)
     }
 
     func testARunningNapOrAPutDownRulesTheAbandonedDayOut() {
@@ -233,6 +262,201 @@ final class SleepCardTests: XCTestCase {
         XCTAssertEqual(read(missed, at: 830).card.line, .pastPlan(55))
     }
 
+    func testPutDownNowComesWithTheLineAndEachTapIsTheNewStart() {
+        let missed = day(usualDays() + [nap(0, 570, 645)])
+        // The next nap is planned at 12:53.
+        XCTAssertFalse(read(missed, at: 777).card.offersPutDown, "4 minutes late")
+        XCTAssertTrue(read(missed, at: 778).card.offersPutDown)
+
+        for (tap, minute, line) in [(800, 800, nil), (800, 804, nil), (800, 805, 5), (815, 815, nil), (815, 821, 5),
+                                    (815, 825, 10)] as [(Int, Int, Int?)] {
+            let card = read(missed, at: minute, putDown: tap).card
+            XCTAssertEqual(card.state, .timeToSleep, "\(minute)")
+            XCTAssertEqual(card.next, .nap(startMinutes: tap, overdue: true), "\(minute)")
+            XCTAssertEqual(card.line, line.map(SleepCard.Line.pastPlan), "\(minute)")
+            XCTAssertEqual(card.offersPutDown, line != nil, "\(minute)")
+        }
+    }
+
+    func testPutDownNowGoesWhenNoNapFitsAndTheLineStays() {
+        // A nap still fits at 17:05 before the 19:30 bedtime.
+        let evening = day(usualDays() + [nap(0, 570, 645), nap(0, 780, 870)])
+        XCTAssertTrue(read(evening, at: 1020).card.offersPutDown)
+        XCTAssertTrue(read(evening, at: 1025, putDown: 1020).card.offersPutDown)
+        let tooLate = read(evening, at: 1026, putDown: 1020)
+        XCTAssertEqual(tooLate.card.state, .timeToSleep)
+        XCTAssertEqual(tooLate.card.line, .pastPlan(5))
+        XCTAssertFalse(tooLate.card.offersPutDown)
+    }
+
+    func testAPassedBedtimeAndTheFirstDayOfferNoPutDown() throws {
+        let done = read(day(usualDays() + [nap(0, 570, 645), nap(0, 780, 870), nap(0, 1005, 1035)]), at: 1200)
+        XCTAssertEqual(done.card.state, .timeToSleep)
+        XCTAssertNotNil(done.card.line)
+        XCTAssertFalse(done.card.offersPutDown, "only bedtime is left")
+
+        let window = try XCTUnwrap(SleepUsualTable.row(month: 6)).usualWindow
+        let first = read(day([nap(0, 570, 645)]), at: 645 + window + 10)
+        XCTAssertEqual(first.card.state, .gettingAcquainted)
+        XCTAssertEqual(first.card.line, .pastPlan(10))
+        XCTAssertFalse(first.card.offersPutDown)
+    }
+
+    func testTheSofterAgesOfferPutDownToo() {
+        let young = day(usualDays(), month: 2, bedtime: 1305)
+        let late = (420 ..< 700).map { read(young, at: $0).card }.first { $0.line == .pastPlan(5) }
+        XCTAssertEqual(late?.state, .timeToSleep)
+        XCTAssertEqual(late?.weakEvidence, true)
+        XCTAssertEqual(late?.offersPutDown, true)
+    }
+
+    /// Without the tap this record is given up six minutes after it; while
+    /// the tap counts it is not.
+    func testATapThatStopsCountingLeavesTheDayAsWithoutIt() {
+        XCTAssertFalse(read(abandonedDay, at: 1000, putDown: 910).plan.abandoned)
+        let after = read(abandonedDay, at: 1100, putDown: 910)
+        XCTAssertTrue(after.plan.abandoned)
+        XCTAssertEqual(after.plan, read(abandonedDay, at: 1100).plan)
+        XCTAssertEqual(after.card, read(abandonedDay, at: 1100).card)
+    }
+
+    /// The abandoned-day check reads the day as if its used tap were not there.
+    func testATapWhoseNapIsLoggedCountsForNothingMore() {
+        let used = read(abandonedDay, at: 916, putDown: 565, before: day(usualDays()))
+        XCTAssertNil(used.today.facts.putDownMinutes)
+        XCTAssertTrue(used.plan.abandoned)
+        XCTAssertEqual(used.notice, .addSleeps)
+    }
+
+    func testASleepAddedBeforeATapDropsItAndTheParentCanTapAgain() throws {
+        let missed = day(usualDays() + [nap(0, 570, 645)])
+        XCTAssertEqual(read(missed, at: 821, putDown: 820).card.next, .nap(startMinutes: 820, overdue: true))
+        let added = day(usualDays() + [nap(0, 570, 645), nap(0, 770, 810)])
+        for minute in [821, 900, 1000] {
+            let now = read(added, at: minute, putDown: 820, before: missed)
+            XCTAssertNil(now.today.facts.putDownMinutes, "\(minute)")
+            XCTAssertEqual(now.plan, read(added, at: minute).plan, "\(minute)")
+        }
+        let again = try XCTUnwrap((821...1025).first {
+            read(added, at: $0, putDown: 820, before: missed).card.offersPutDown
+        })
+        XCTAssertEqual(read(added, at: again, putDown: again).card.next, .nap(startMinutes: again, overdue: true))
+    }
+
+    /// By the minute: another second in it is not another end.
+    func testACorrectedEndDropsTheTap() {
+        let missed = day(usualDays() + [nap(0, 570, 645)])
+        func tap(end: Date) -> Int? {
+            let now = day(usualDays() + [SleepPiece(start: moment(0, 570), end: end, type: .nap)])
+            return read(now, at: 830, putDown: 820, before: missed).today.facts.putDownMinutes
+        }
+        XCTAssertEqual(tap(end: moment(0, 645)), 820)
+        XCTAssertEqual(tap(end: moment(0, 645).addingTimeInterval(40)), 820)
+        XCTAssertNil(tap(end: moment(0, 646)))
+        XCTAssertNil(tap(end: moment(0, 644)))
+        XCTAssertNil(read(day(usualDays()), at: 830, putDown: 820, before: missed).today.facts.putDownMinutes,
+                     "the sleep was deleted")
+    }
+
+    /// Nothing clears a stored tap: with its nap deleted it counts again.
+    func testDeletingTheTapsNapMakesItCountAgain() {
+        let missed = day(usualDays() + [nap(0, 570, 645)])
+        let logged = day(usualDays() + [nap(0, 570, 645), nap(0, 822, 860)])
+        XCTAssertNil(read(logged, at: 861, putDown: 820, before: missed).today.facts.putDownMinutes)
+        XCTAssertEqual(read(missed, at: 862, putDown: 820, before: missed).today.facts.putDownMinutes, 820)
+    }
+
+    /// The last logged sleep ended at 14:30, so at 2 months a sleep seems
+    /// not logged from 19:30, also five minutes after a tap.
+    func testSeemsNotLoggedComesBeforeATapThatStillCounts() {
+        let nights = [night(-2, 1305, 1860), night(-1, 1305, 1860)]
+        let young = day(nights + [nap(0, 510, 600), nap(0, 690, 780), nap(0, 820, 870)], month: 2, bedtime: 1305)
+        XCTAssertTrue(read(young, at: 1165).card.offersPutDown)
+        XCTAssertEqual(read(young, at: 1169, putDown: 1165).card.state, .timeToSleep)
+        let covered = read(young, at: 1170, putDown: 1165)
+        XCTAssertEqual(covered.card.state, .seemsNotLogged)
+        XCTAssertFalse(covered.card.offersPutDown)
+        XCTAssertEqual(covered.plan.nextSleep, .nap(startMinutes: 1165, overdue: true))
+    }
+
+    /// Each age on its default schedule, each nap of the day late: a sleep
+    /// logged since the tap, for a time before it or after it, leaves the
+    /// plan as with no tap, so the tap cannot move bedtime. Only the stored
+    /// end drops the tap when that sleep ended by it.
+    func testASleepLoggedSinceATapLeavesThePlanAsWithNoTap() throws {
+        var compared = 0
+        for month in [0, 2, 4, 6, 9, 12, 18, 36] {
+            let row = try XCTUnwrap(SleepUsualTable.row(month: month))
+            let (wake, bedtime) = (row.defaultWake, row.defaultBedtime)
+            let nights = [night(-2, bedtime, 1440 + wake), night(-1, bedtime, 1440 + wake)]
+            func record(_ naps: [SleepPiece]) -> Day { day(nights + naps, month: month, wake: wake, bedtime: bedtime) }
+            let planned = read(record([]), at: wake).plan.base.naps
+            for (count, next) in planned.enumerated() {
+                let naps = planned.prefix(count).map { nap(0, $0.start, $0.end) }
+                for tap in [next.start + 5, next.start + 35] where read(record(naps), at: tap).card.offersPutDown {
+                    for added in [nap(0, tap - 25, tap - 5), nap(0, tap - 10, tap), nap(0, tap + 2, tap + 22)] {
+                        for minute in [tap + 22, tap + 60, tap + 120] {
+                            let after = read(record(naps + [added]), at: minute, putDown: tap, before: record(naps))
+                            let what = "month \(month), \(count) naps, tap \(tap), at \(minute)"
+                            XCTAssertEqual(after.plan, read(record(naps + [added]), at: minute).plan, what)
+                            compared += 1
+                        }
+                    }
+                }
+            }
+        }
+        XCTAssertGreaterThan(compared, 200)
+    }
+
+    func testTheLastFinishedRecordIsTheOneThatEndedLast() throws {
+        XCTAssertNil(today(day([]), at: 600).lastFinished)
+        XCTAssertNil(today(day([nap(0, 570, nil)]), at: 600).lastFinished)
+        let nights = usualDays()
+        XCTAssertEqual(today(day(nights), at: 480).lastFinished, nights.last)
+        let pieces = nights + [nap(0, 570, 645), nap(0, 780, nil)]
+        XCTAssertEqual(today(day(pieces), at: 800).lastFinished, pieces[pieces.count - 2])
+    }
+
+    // MARK: Figures
+
+    func testARunningNapsBarAndEndComeFromItsPlan() throws {
+        // A nap from 09:30; its plan ends 10:14.
+        let running = day(usualDays() + [nap(0, 570, nil)])
+        XCTAssertEqual(read(running, at: 570).figures.progress, 0)
+        XCTAssertEqual(try XCTUnwrap(read(running, at: 592).figures.progress), 0.5, accuracy: 0.001)
+        XCTAssertEqual(read(running, at: 592).figures.asleep, .plannedEnd(minutes: 614))
+        XCTAssertEqual(read(running, at: 614).figures.asleep, .plannedEnd(minutes: 614))
+        XCTAssertNil(read(running, at: 618).figures.asleep, "under 5 minutes over")
+        XCTAssertEqual(read(running, at: 618).figures.progress, 1)
+        XCTAssertEqual(read(running, at: 675).figures.asleep, .longerBy(minutes: 60))
+    }
+
+    func testASleepWithNoPlannedEndHasNoBarAndNoEnd() {
+        func expectNothing(_ now: SleepNow, _ state: SleepCard.State, _ what: String) {
+            XCTAssertEqual(now.card.state, state, what)
+            XCTAssertNil(now.figures.progress, what)
+            XCTAssertNil(now.figures.asleep, what)
+        }
+        expectNothing(read(day(usualDays() + [night(0, 1170, nil)]), at: 1200), .sleepRunning, "a night")
+        expectNothing(read(day(usualDays() + [nap(0, 570, 645), nap(0, 780, 870), nap(0, 1005, 1035),
+                                              nap(0, 1080, nil)]), at: 1090), .sleepRunning, "an unplanned nap")
+        expectNothing(read(day(usualDays() + [nap(0, 600, nil)], napCount: 0), at: 620), .sleepRunning, "a night-only day")
+        var resumed = usualDays()
+        resumed[resumed.count - 1] = night(-1, 1170, 1440 + 370)
+        expectNothing(read(day(resumed + [night(0, 390, nil)]), at: 400), .toppingUp, "a topped-up night")
+    }
+
+    func testTheNextSleepsBarRunsFromTheLastSleepToItsStart() throws {
+        let missed = day(usualDays() + [nap(0, 570, 645)])
+        // Awake from 10:45, the next nap at 12:53.
+        XCTAssertEqual(read(missed, at: 645).figures.progress, 0)
+        XCTAssertEqual(try XCTUnwrap(read(missed, at: 709).figures.progress), 0.5, accuracy: 0.001)
+        XCTAssertEqual(read(missed, at: 776).figures.progress, 1)
+        XCTAssertEqual(read(missed, at: 830).figures.progress, 1)
+        XCTAssertNil(read(day([]), at: 600).figures.progress)
+        XCTAssertNil(read(day([nap(0, 570, 645)]), at: 700).figures.progress, "the first day has no bar")
+    }
+
     func testAWakeReadsJustWokeForItsFirstMinutes() {
         XCTAssertEqual(plannedDay(at: 647).card.state, .justWoke)
         XCTAssertEqual(plannedDay(at: 648).card.state, .justWoke)
@@ -287,6 +511,44 @@ final class SleepCardTests: XCTestCase {
         XCTAssertEqual(hint(read(overlong, at: 675)), .sleepingLonger(overByMinutes: 61, napsLeft: true))
     }
 
+    /// The hint names the sleep it adds on the 5-minute mark: 1 or 2 minutes
+    /// would read "0".
+    func testAShortNightHintsOnlyWhenTheAddedSleepRoundsAboveZero() throws {
+        let today = today(day(usualDays()), at: 480)
+        let others = Set(SleepHint.Kind.allCases).subtracting([.shortNight])
+        var seen = Set<Int>()
+        for month in [2, 6, 12] {
+            let row = try XCTUnwrap(SleepUsualTable.row(month: month))
+            // By the minute: at this shortfall no 5-minute bedtime gives an
+            // addition of 1 or 2.
+            for bedtime in 1080...1380 {
+                let schedule = day([], bedtime: bedtime).schedule
+                let plan = SleepDayPlan.make(
+                    row: row, schedule: schedule,
+                    facts: .init(wakeMinutes: 420, nightMinutes: row.night.lowerBound - 120), now: 480)
+                guard !plan.base.isNightOnly else { continue }
+                let added = plan.addedDaySleepMinutes
+                seen.insert(added)
+                var memory = SleepCardMemory()
+                let hint = SleepHint.read(state: .nextSleep, today: today, plan: plan, row: row, schedule: schedule,
+                                          dismissed: others, memory: &memory)
+                XCTAssertEqual(hint, added > 2 ? .shortNight(addedMinutes: added) : nil, "\(month), \(bedtime)")
+            }
+        }
+        XCTAssertTrue(seen.isSuperset(of: [0, 1, 2, 3]), "\(seen.sorted())")
+    }
+
+    func testAShortNapSaysEarlierAndLongerOnlyForTheNapRightAfterIt() {
+        let others = Set(SleepHint.Kind.allCases).subtracting([.shortNap])
+        func shortNapHint(_ naps: [SleepPiece], at minute: Int) -> SleepHint? {
+            hint(read(day(usualDays() + naps), at: minute, dismissed: others))
+        }
+        XCTAssertEqual(shortNapHint([nap(0, 570, 590)], at: 600), .shortNap(nextEarlierAndLonger: true))
+        XCTAssertEqual(shortNapHint([nap(0, 570, 590), nap(0, 690, 780)], at: 790),
+                       .shortNap(nextEarlierAndLonger: false), "another nap has followed")
+        XCTAssertNil(shortNapHint([nap(0, 570, 645)], at: 660))
+    }
+
     func testTheThresholdSidesAreKeptPerDayOnThePhone() {
         let settings = SleepPlanDeviceSettings(defaults: suite)
         let day = moment(0, 600), nextDay = moment(1, 600)
@@ -322,7 +584,7 @@ final class SleepCardTests: XCTestCase {
         let id = UUID()
         func now(_ minute: Int) -> SleepNow {
             settings.readNow(today: today(overlong, at: minute), babyID: id, correctedMonth: 6,
-                             schedule: { _ in overlong.schedule }, scheduleCheckDue: false, calendar: Self.calendar)
+                             schedule: { _ in overlong.schedule }, calendar: Self.calendar)
         }
         XCTAssertNotNil(hint(now(700)))
         XCTAssertTrue(settings.cardMemory(on: Self.today, calendar: Self.calendar).sleepingLonger)
@@ -448,8 +710,11 @@ extension SleepCardTests {
             SleepPiece(start: moment(piece.day, piece.start), end: piece.end.map { moment(piece.day, $0) },
                        type: piece.type)
         }
-        return day(pieces, month: month, wake: fixture.wakeMinutes ?? 420,
-                   bedtime: fixture.bedtimeMinutes ?? (fixture.ageMonths < 15 ? 1170 : 1200), hintsOn: hintsOn)
+        let schedule = SleepSchedule.resolve(wakeMinutes: fixture.storedTimes?.wake,
+                                             bedtimeMinutes: fixture.storedTimes?.bedtime,
+                                             napCountManual: nil, hintsOn: nil, correctedAgeMonths: month)
+        return day(pieces, month: month, wake: schedule.wakeMinutes, bedtime: schedule.bedtimeMinutes,
+                   hintsOn: hintsOn)
     }
 
     private func start(of next: SleepDayPlan.NextSleep?) -> Int? {

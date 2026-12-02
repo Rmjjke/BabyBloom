@@ -1,19 +1,13 @@
 import SwiftUI
 
-/// The logging block in its card, with the running sleep above it, on Home
-/// and on the Sleep screen. The block's sheets and alerts are on each
-/// screen's root.
+/// The Sleep screen's card: the logging block, with the running sleep above
+/// it. The block's sheets and alerts are on the screen's root.
 struct SleepLogCard: View {
-    enum Place { case home, sleepScreen }
-
-    let place: Place
     let active: SleepEntry?
     let model: SleepLogModel
     let deleter: SleepRecordDeleter
 
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.reviewPrompt) private var reviewPrompt
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @AccessibilityFocusState private var isTitleFocused: Bool
 
     var body: some View {
@@ -24,73 +18,75 @@ struct SleepLogCard: View {
         // keeps VoiceOver's focus) as it changes its word.
         VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
             if let running {
-                VStack(alignment: .leading,
-                       spacing: place == .home ? BBTheme.Spacing.sm : BBTheme.Spacing.md) {
-                    titleAndTimer(running)
-                    SleepTypeControl(type: running.type) { type in
-                        TimerActions.setType(type, ofRunning: running.id, in: modelContext)
-                    }
+                titleAndTimer(running)
+                SleepTypeControl(type: running.type) { type in
+                    TimerActions.setType(type, ofRunning: running.id, in: modelContext)
                 }
             }
-            let action = running.map(SleepLogAction.wokeUp) ?? .fellAsleep
-            BBSleepLogBlock(isAsleep: running != nil, onLog: {
-                log(action)
-            }, onEarlier: {
-                model.sheet = SleepLogSheet(action: action)
-            }, onChangeStart: {
-                guard let running else { return }
-                model.sheet = SleepLogSheet(action: .changeStart(running))
-            }, onCancelSleep: {
-                guard let running else { return }
-                deleter.requestCancel(running.id, in: modelContext)
-            })
+            SleepLogControls(running: running, model: model, deleter: deleter)
         }
-        .padding(isLargeBox ? BBTheme.Spacing.lg : BBTheme.Spacing.md)
-        .background { box }
+        // The running card keeps the larger padding and corners of its timer
+        // card.
+        .padding(running == nil ? BBTheme.Spacing.md : BBTheme.Spacing.lg)
+        .background { SleepCardBox(isAsleep: running != nil, asleepRadius: BBTheme.Radius.lg) }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(active == nil ? "sleep.log.card" : "timer.card.sleep")
-        .task(id: model.titleFocusDelay) {
-            guard let delay = model.titleFocusDelay else { return }
-            try? await Task.sleep(for: .seconds(delay))
-            if !Task.isCancelled { isTitleFocused = true }
-            model.forgetTitleFocus()
-        }
-    }
-
-    /// The Sleep screen's running card keeps the larger padding and corners
-    /// of its timer card.
-    private var isLargeBox: Bool { active != nil && place == .sleepScreen }
-
-    @ViewBuilder
-    private var box: some View {
-        if active == nil {
-            // The card's own look, without its padding: the padding above
-            // changes with the state, and the block has to stay one view.
-            Color.clear.bbCard(padding: 0)
-        } else {
-            let shape = RoundedRectangle(cornerRadius: isLargeBox ? BBTheme.Radius.lg : BBTheme.Radius.md)
-            shape
-                .fill(BBTheme.Colors.sleep.opacity(0.08))
-                .background(BBTheme.Colors.background, in: shape)
-                .overlay(shape.stroke(BBTheme.Colors.sleep.opacity(0.3), lineWidth: 1.5))
-        }
+        .sleepTitleFocus(model, $isTitleFocused)
     }
 
     private func titleAndTimer(_ running: SleepPiece) -> some View {
         // A sleep becomes the night going on as the plan's day moves.
         TimelineView(.everyMinute) { context in
-            let title = title(at: AppClock.ticking(context.date))
-            BBTimerFit(startTime: running.start, showsHours: true) {
-                heading(title)
-                    .foregroundStyle(BBTheme.Colors.textPrimary)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityFocused($isTitleFocused)
-            }
+            SleepTimerHeading(title: title(at: AppClock.ticking(context.date)), start: running.start,
+                              isFocused: $isTitleFocused, identifier: "sleep.log.title")
+        }
+    }
+
+    private func title(at now: Date) -> String {
+        let reading = SleepPlanReading(in: modelContext, now: now)
+        return SleepPlanText.sleepingTitle(nightContinues: reading?.isNightContinuing == true)
+    }
+}
+
+/// A sleep card's box. A background, not a wrapper: around the content it
+/// would make the logging block another view in each state.
+struct SleepCardBox: View {
+    let isAsleep: Bool
+    var asleepRadius: CGFloat = BBTheme.Radius.md
+
+    var body: some View {
+        if isAsleep {
+            let shape = RoundedRectangle(cornerRadius: asleepRadius)
+            shape
+                .fill(BBTheme.Colors.sleep.opacity(0.08))
+                .background(BBTheme.Colors.background, in: shape)
+                .overlay(shape.stroke(BBTheme.Colors.sleep.opacity(0.3), lineWidth: 1.5))
+        } else {
+            Color.clear.bbCard(padding: 0)
+        }
+    }
+}
+
+/// A running sleep's title beside its timer, or above it.
+struct SleepTimerHeading: View {
+    let title: String
+    let start: Date
+    var isFocused: AccessibilityFocusState<Bool>.Binding
+    let identifier: String
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        BBTimerFit(startTime: start, showsHours: true) {
+            heading
+                .foregroundStyle(BBTheme.Colors.textPrimary)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused(isFocused)
+                .accessibilityIdentifier(identifier)
         }
     }
 
     @ViewBuilder
-    private func heading(_ title: String) -> some View {
+    private var heading: some View {
         if dynamicTypeSize.isAccessibilitySize {
             // Always above the timer here, so only a word can miss the width.
             BBSteppedText(title)
@@ -100,10 +96,33 @@ struct SleepLogCard: View {
             BBTheme.Typography.title3(title).wordFitTypesetting()
         }
     }
+}
 
-    private func title(at now: Date) -> String {
-        let reading = SleepPlanReading(in: modelContext, now: now)
-        return (reading?.isNightContinuing == true ? "nextsleep.night_continues" : "status.sleeping_now").l
+/// The logging block, wired to its screen's model.
+struct SleepLogControls: View {
+    /// The actions keep this copy.
+    let running: SleepPiece?
+    let model: SleepLogModel
+    let deleter: SleepRecordDeleter
+    /// After a tap that saves at once, also a refused one.
+    var onLogged: () -> Void = {}
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.reviewPrompt) private var reviewPrompt
+
+    var body: some View {
+        let action = running.map(SleepLogAction.wokeUp) ?? .fellAsleep
+        BBSleepLogBlock(isAsleep: running != nil, onLog: {
+            log(action)
+        }, onEarlier: {
+            model.sheet = SleepLogSheet(action: action)
+        }, onChangeStart: {
+            guard let running else { return }
+            model.sheet = SleepLogSheet(action: .changeStart(running))
+        }, onCancelSleep: {
+            guard let running else { return }
+            deleter.requestCancel(running.id, in: modelContext)
+        })
     }
 
     private func log(_ action: SleepLogAction) {
@@ -111,6 +130,19 @@ struct SleepLogCard: View {
         let result = model.saver.save(attempt, in: modelContext)
         reviewPrompt.sleepLogged(attempt, result)
         model.logged(attempt, result, inSheet: false)
+        onLogged()
+    }
+}
+
+extension View {
+    /// Moves VoiceOver to the card's title once `model` asks for it.
+    func sleepTitleFocus(_ model: SleepLogModel, _ isFocused: AccessibilityFocusState<Bool>.Binding) -> some View {
+        task(id: model.titleFocusDelay) {
+            guard let delay = model.titleFocusDelay else { return }
+            try? await Task.sleep(for: .seconds(delay))
+            if !Task.isCancelled { isFocused.wrappedValue = true }
+            model.forgetTitleFocus()
+        }
     }
 }
 

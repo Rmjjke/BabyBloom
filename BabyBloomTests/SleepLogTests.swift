@@ -477,6 +477,19 @@ final class SleepLogTests: XCTestCase {
         XCTAssertGreaterThan(try XCTUnwrap(model.titleFocusDelay), afterTap)
     }
 
+    /// Home's card has a title while the baby is awake; the Sleep screen's
+    /// has none.
+    func testWithATitleForTheBabyAwakeAStopMovesTheFocusToo() {
+        let piece = SleepPiece(start: ago(20), end: nil, type: .nap)
+        let stop = SleepLogAttempt(action: .wokeUp(piece), time: now)
+        let model = SleepLogModel(hasAwakeTitle: true)
+        model.logged(SleepLogAttempt(action: .changeStart(piece), time: now), .saved, inSheet: false)
+        model.logged(stop, .refused(.futureTime(.end)), inSheet: false)
+        XCTAssertNil(model.titleFocusDelay)
+        model.logged(stop, .saved, inSheet: false)
+        XCTAssertNotNil(model.titleFocusDelay)
+    }
+
     func testOnlyAFinishedSleepCountsForTheReviewPrompt() {
         var notes = 0
         let trigger = ReviewPromptTrigger(note: { notes += 1 }, flush: {}, isDeferred: true)

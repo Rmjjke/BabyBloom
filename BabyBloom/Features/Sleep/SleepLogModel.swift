@@ -114,9 +114,15 @@ final class SleepLogSaver {
 final class SleepLogModel {
     let saver = SleepLogSaver()
     var sheet: SleepLogSheet?
-    /// How long until VoiceOver moves to the running sleep's title, after a
-    /// saved "Fell Asleep"; nil: it stays where it is.
+    /// How long until VoiceOver moves to the card's title, after a saved
+    /// "Fell Asleep" and, where the card has a title for the baby awake, a
+    /// saved "Woke Up"; nil: it stays where it is.
     private(set) var titleFocusDelay: Double?
+    private let hasAwakeTitle: Bool
+
+    init(hasAwakeTitle: Bool = false) {
+        self.hasAwakeTitle = hasAwakeTitle
+    }
 
     /// A sheet or an alert of the block is up.
     var isPresenting: Bool { sheet != nil || saver.showsProblem }
@@ -124,7 +130,12 @@ final class SleepLogModel {
     /// - Parameter inSheet: the sheet has to close first, and iOS then gives
     ///   the focus back to the button that opened it.
     func logged(_ attempt: SleepLogAttempt, _ result: TimerActions.SleepLogResult?, inSheet: Bool) {
-        guard result == .saved, attempt.action == .fellAsleep else { return }
+        guard result == .saved else { return }
+        switch attempt.action {
+        case .fellAsleep: break
+        case .wokeUp where hasAwakeTitle: break
+        case .wokeUp, .changeStart: return
+        }
         titleFocusDelay = SavedRowCueModel.focusDelay * (inSheet ? 2 : 1)
     }
 
