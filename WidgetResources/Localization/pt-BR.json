@@ -1009,7 +1009,7 @@
   "sleeplog.earlier_times": "Horários em “Mais cedo…”",
   "sleeplog.earlier_times_none": "Nenhum",
   "sleeplog.earlier_times_footer": "Estes horários aparecem quando você toca em “Mais cedo…”. Se não escolher nenhum, só “Horário exato” aparece.",
-  "sleeplog.ago.one": "há %d min",
-  "sleeplog.ago.many": "há %d min",
-  "sleeplog.ago.other": "há %d min"
+  "sleeplog.ago.one": "Há %d min",
+  "sleeplog.ago.many": "Há %d min",
+  "sleeplog.ago.other": "Há %d min"
 }

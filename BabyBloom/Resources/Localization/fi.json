@@ -993,9 +993,9 @@
   "schedule.preview_footer": "Tämä on suunnitelma, ennen kuin kirjatut unijaksot muuttavat sitä. Tämän päivän suunnitelma voi olla erilainen.",
   "schedule.balance_switch": "Päivän tasapaino",
   "schedule.balance_hint": "Vertaa päiväunien yhteiskestoa tavalliseen",
-  "sleeplog.earlier_times": "Ajat kohdassa ”Aiemmin…”",
+  "sleeplog.earlier_times": "Ajat kohdassa ​”⁠Aiemmin…”",
   "sleeplog.earlier_times_none": "Ei yhtään",
-  "sleeplog.earlier_times_footer": "Nämä ajat näkyvät, kun napautat kohtaa ”Aiemmin…”. Jos et valitse yhtään, näkyvissä on vain ”Tarkka aika”.",
+  "sleeplog.earlier_times_footer": "Nämä ajat näkyvät, kun napautat kohtaa ​”⁠Aiemmin…”. Jos et valitse yhtään, näkyvissä on vain ​”⁠Tarkka aika”.",
   "sleeplog.ago.one": "%d min sitten",
   "sleeplog.ago.other": "%d min sitten"
 }

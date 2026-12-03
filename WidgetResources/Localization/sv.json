@@ -993,9 +993,9 @@
   "schedule.preview_footer": "Det här är planen innan loggad sömn ändrar den. Dagens plan kan se annorlunda ut.",
   "schedule.balance_switch": "Dagsbalans",
   "schedule.balance_hint": "I planen: dagsömn jämfört med det vanliga",
-  "sleeplog.earlier_times": "Tider i ”Tidigare…”",
+  "sleeplog.earlier_times": "Tider i ​”⁠Tidigare…”",
   "sleeplog.earlier_times_none": "Inga",
-  "sleeplog.earlier_times_footer": "De här tiderna visas när du trycker på ”Tidigare…”. Om du inte väljer någon finns bara ”Exakt tid”.",
+  "sleeplog.earlier_times_footer": "De här tiderna visas när du trycker på ​”⁠Tidigare…”. Om du inte väljer någon finns bara ​”⁠Exakt tid”.",
   "sleeplog.ago.one": "%d min sedan",
   "sleeplog.ago.other": "%d min sedan"
 }

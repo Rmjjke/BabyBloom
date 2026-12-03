@@ -996,6 +996,6 @@
   "sleeplog.earlier_times": "Zeiten unter „Früher…“",
   "sleeplog.earlier_times_none": "Keine",
   "sleeplog.earlier_times_footer": "Diese Zeiten erscheinen, wenn du auf „Früher…“ tippst. Wählst du keine, gibt es nur „Genaue Zeit“.",
-  "sleeplog.ago.one": "vor %d Min.",
-  "sleeplog.ago.other": "vor %d Min."
+  "sleeplog.ago.one": "Vor %d Min.",
+  "sleeplog.ago.other": "Vor %d Min."
 }
