@@ -418,6 +418,16 @@ and the Live Activity read the byte-identical copies in
     so it never has to break inside a word. The report's lists and the
     medication dose line join their parts in code with the same pair of
     spaces (`ReportFormat.listSeparator`, `MedicationFormat.separator`).
+  - Finnish and Swedish open a quotation with ” (U+201D), the mark that also
+    closes it, and the line may end right after it: «kohdassa ”» /
+    «Aiemmin…”». An opening ” after a space takes a zero-width space
+    (U+200B) before it and a word joiner (U+2060) after it:
+    `Ajat kohdassa \u{200B}”\u{2060}Aiemmin…”`. The word joiner alone is not
+    enough. The line may not break before ” either, so the space-mark-word
+    run becomes one unit, and the title broke inside the word
+    («”Aiemm» / «in…»). The zero-width space gives back the break before the
+    quotation. Both characters are invisible and VoiceOver skips them. Other
+    languages' opening marks (“ „ «) already stay with their word.
   - In the JSON the no-break space and the word joiner are the raw
     characters U+00A0 and U+2060, not escapes. An editor and a diff show
     them as a plain space or as nothing, so a value is checked with a script
@@ -805,3 +815,16 @@ renamed when it took a new argument by its new name.
   `day-plan.md`. The table of switches above has its switches. New rows in
   the glossary: "Undo" in § 3.2; "Fell asleep", "bedtime", "time awake",
   "sleep schedule" and "day plan" in § 5.
+- 2026-12-03 — The fi and sv opening ” keeps to its word in
+  `sleeplog.earlier_times` and `sleeplog.earlier_times_footer` (§ Line
+  breaks around numbers). Measured from 13 to 48 pt in rooms of 100 to
+  420 pt, the mark ended a line in 3323–7107 layouts per text and now
+  never does. No line breaks inside a word. The title holds on 440 and
+  320 pt screens at Large and AX2. Not yet applied, the same pattern in
+  fi/sv: `planhint.nap_count_body`, `planhint.hidden_footer_off`,
+  `dayplan.how.day_sleep_body`, `dayplan.how.rounding_body`,
+  `schedule.naps_back_to_auto`.
+- 2026-12-03 — `sleeplog.ago.*` ("5 min ago"), the label that opens its
+  row in the sleep log sheet and in the earlier-times list, starts with a
+  capital in es, de, da, nb, fr and pt-BR, as it does in pt-PT: «Hace»,
+  «Vor», «For», «Il y a», «Há». fr and pt-BR capitalise `.many` too.
