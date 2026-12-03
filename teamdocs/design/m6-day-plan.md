@@ -238,6 +238,7 @@ An `entrySheet`: medium and large detents, opening large at accessibility sizes,
 - **Place:** the block stands where the start tiles were, above the history. "The button above" in the empty history's text is therefore the block's primary button, not an add button.
 - **Awake:** `bbCard()`, padding md 16, with the block only. **Asleep:** today's `SleepTimerCard` box (padding lg 24, radius lg 24, BBSleep@0.08, stroke BBSleep@0.3 at 1.5 pt), `VStack(alignment: .leading, spacing: md 16)` of title and timer, type control, block. No plan bar, line or state action: those are the next-sleep card's, on Home.
 - **The way to the plan:** straight under that card, md 16 below it, a separate `bbCard()` (padding md 16) holds the next-sleep card's "Day Plan" row as it is (§ 2.1). It pushes the plan screen (§ 12). It shows awake and asleep alike, so it never moves. It is outside the asleep wash, so its contrast is the surface's. Identifier `sleep.day_plan`.
+- **Today's caption (flag on only):** Today's two tiles count the sleep day, as Home's tile does: last night whole on this morning, tonight's night on tomorrow, while the History list below stays records by start time. So one short sentence names that span. It stands straight under the section title "Today", xs 4 below it, and the tiles stay md 16 below the caption. Type: 15 regular rounded relative to `.body` (17.7 pt line), BBTextSecondary (5.12 / 6.82 on BBBackground), letter-spacing 0, leading, `wordFitTypesetting()`, wrapping onto more lines with no limit and never cut. It is plain text, not part of the header and not a button. VoiceOver reads it after "Today", before the tiles. Identifier `sleep.today.caption`. The words are Content's. With the flag off there is no caption, because the tiles count records by start time, as in 1.4.0.
 - The FAB and the bar "+" still open the add sheet. On a 320 pt screen the asleep card's content is 240 pt wide, the narrowest place for the block; § 9 has its length budget.
 
 ## 4. Next-feeding line
@@ -369,7 +370,7 @@ nap or night                              check the wake time
 
 | part | spec |
 |---|---|
-| sheet | `entrySheet`, medium and large detents, opening large at accessibility sizes; visible drag indicator; BBBackground; `ScrollView`; padding md 16; bar `BBBarButton(.close)`, leading. It is `.close`, not `.cancel`, because leaving undoes nothing: the record is already saved |
+| sheet | `entrySheet`, medium and large detents, opening large at accessibility sizes and in regular width (decided 2026-12-03: on the iPad the medium detent floats at about 580 × 360 pt and leaves the second action at its lower edge); visible drag indicator; BBBackground; `ScrollView`; padding md 16; bar `BBBarButton(.close)`, leading. It is `.close`, not `.cancel`, because leaving undoes nothing: the record is already saved |
 | title | **the content's first line at every size:** `bbSheetTitle(_:placement: .content)` with `BBSheetHeading(title:placement: .content)`; title type, BBTextPrimary, wraps, a header. Why not the default placement: up to Large that shows the title in the bar, on one line that can shrink to 13/17. Most of the questions are longer than the bar's length budget (§ 9): German "nap or night" is 341.4 pt wide there, and still about 261 at 13/17 |
 | record line | only when the sheet opens after a stop from the Live Activity: the first line under the title names the record, "Nap, 1:20 PM – 1:42 PM", with its date when it is another day's (text, BBTextPrimary) |
 | content | `VStack(alignment: .leading, spacing: md 16)`: title · record line · why · picker, if any · buttons. The buttons scroll with the content, after the reason. They are not pinned, so the parent meets the reason first |
@@ -743,9 +744,10 @@ The same `List` as Settings, with the same background, insets and surfaces. Its 
 ### 13.3 Wake time and bedtime
 
 - Two rows: label in field type, BBTextPrimary, and a compact `DatePicker` (hour and minute, to the minute). They stack sm 8 apart when they do not fit side by side, and always at accessibility sizes. The time is exact.
-- **The pickers stay inside the limits**, so no impossible time can be picked. A time the parent set never moves by itself:
+- **The pickers stay inside the limits**, so no impossible pair can be saved. A time the parent set never moves by itself:
   - **Wake:** from 5:00 to 9:30 AM, and from 10 to 17 h before the bedtime shown.
   - **Bedtime:** from 10 to 17 h after the wake shown, and no later than 11:30 PM.
+  - **A time that is still the age's default does not limit the other picker.** While bedtime is the default, the wake picker runs the whole 5:00–9:30 AM; while wake is the default, the bedtime picker runs 3:00–11:30 PM. The default then moves by the least needed (below). A picker takes the 10–17 h limit only from a time the parent set; with both times the parent's, the limits above stand as written. Otherwise a valid time (a 5:00 AM wake in the first weeks, a 5:00 PM bedtime at three years) could not be picked until the other time was changed first. An early bedtime can move a default wake a long way; the screen shows the new wake with no note.
 - **A footer gives the limits in words**†: the wake hours, the latest bedtime, and a night of 7 to 14 h. Otherwise a parent would only find that the picker stops.
 - **The pair shown is always inside the limits.** When one time is the parent's and the other is the age's default, the default is moved by the least that brings the pair inside them. For example, with wake set to 5:00 AM and an age whose default bedtime is 10:30 PM, bedtime is 10:00 PM, a day of 17 h. The moved time is still a default:
   - It is shown as the time in use, with no mark or note, and it still moves with age.
@@ -945,7 +947,7 @@ Schedule comes right after Birth because its defaults need the birth date and th
 
 - **The times, durations and counts in the drawings of §§ 12–15 are examples** that show the layout. They are not results from the engine. A "day" in the fit check is the time from wake to bedtime.
 - **Frame:** as on Birth, with the progress bar, Back, a scroll view, and Next below it, not over it. The content is `onboardingHeroIcon("bed.double.fill")` in the sleep colour, title and hint in Birth's types, then the cards, xl 32 apart. Cards are full width with lg 24 at the sides.
-- **Times:** one `bbCard()` with § 13.3's two rows, picker limits, stacking and limits line (text, BBTextSecondary, sm 8 below the card). The defaults come from the age, so a parent who agrees only taps Next.
+- **Times:** one `bbCard()` with § 13.3's two rows, picker limits (the same ranges from the same one place as the schedule screen, a default time included: it does not limit the other picker), stacking and limits line (text, BBTextSecondary, sm 8 below the card). The defaults come from the age, so a parent who agrees only taps Next.
 - **The nap count is not asked.** It stays on Auto and can be changed in settings (§ 13.5).
 - **Fit check:** § 13.4's parts, words and three cases, in a `bbCard()` md 16 below the limits line. There is no "Not saved until it fits.", as nothing is saved yet. In the last case the line says what to change. There is no "Open Schedule" here.
 - **Next waits until the times fit.** Until then it is disabled, drawn as on the name page, and the fit check is its visible reason. The times are always inside the limits (§ 13.3), so the limits never hold Next. VoiceOver gets a hint on Next: "Available once the times fit."† Back always works.
