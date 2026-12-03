@@ -121,15 +121,17 @@ The plan names the state; the card draws it. "Planned" means "≈" and rounded t
 | 7 | woke up recently | next | Woke up recently | Planned nap (or Planned bedtime) → planned time | yes | "In ≈ 1 h 50 min"; under 5 min "Soon" | — |
 | 8 | soon | next | Sleep soon | Planned nap (or Planned bedtime) → planned time | yes | "In ≈ 15 min"; under 5 min no line, because the title already says "soon" | — |
 | 9 | next sleep | next | Next sleep | Planned nap, or Planned bedtime when no nap is left → planned time | yes | "In ≈ 1 h 40 min"; under 5 min "Soon" | — |
-| 10 | the first day | next | The first day with the plan | Next sleep → planned time | — | "Counted from the last sleep and the usual time awake at this age."† | — |
+| 10 | the first day | next | The first day with the plan | Next sleep → planned time | — | "Counted from the last sleep and the usual time awake at this age."†; once the next sleep's planned time (a nap's or the bedtime's) is 5 min or more past and no sleep runs, state 6's "≈ 20 min after the planned time" in its place. Under 5 min past it, as before | — (no Put Down Now on a first day, even past the time) |
 | 11 | empty | empty | Next sleep | Planned nap (or Planned bedtime) → the schedule's next slot, planned time | — | "Log the last wake to make the plan more accurate." | Add Sleep |
 | 12 | day not started | settle | The day hasn't started yet | — | — | "The last sleep is logged as a nap. Was it the night?"† · "Last sleep"†: its exact start–end | Change to Night Sleep |
 | 13 | night not logged | settle | Last night isn't logged | — | — | "Add it, and the day is counted from the morning."† | Add Sleep |
 | 14 | night only: above the table's range, or the nap count set to 0 | next | Night Sleep | Planned bedtime → planned time | — | "The plan shows only the night."† One text, true of both causes | — |
 
 - **Where the words go.** A working string that joins a label and a time, such as "Planned bedtime: ≈ 8:00 PM", is drawn as the hero label and the hero. "Next sleep: ≈ 1:20 PM" is drawn as state 9's title and hero, and in state 10 as the hero label and hero. "Planned end: …" and "Longer than planned: …" stay whole, as the line. "Planned bedtime" labels a planned time, and plain "Bedtime" labels an exact one.
-- **Softer texts** are chosen by the plan's weak-evidence mark, which the plan sets for ages under 4 months. The states, geometry, bar and buttons stay the same. Only state 6 loses a part, its line:
+- **State 10 past its time.** The check order puts 10 before 6, so a first day whose next sleep is overdue stays state 10, with its title, hero label and hero: the planned time is not moved and not hidden. Only the line changes, so the card never shows a past time as still to come. No string is added: the amount is state 6's line, rounded the same way.
+- **Softer texts** are chosen by the plan's weak-evidence mark, which the plan sets for ages under 4 months. The states, geometry, bar and buttons stay the same. Only states 6 and 10 change a part:
   - State 6's title is "It may be time to sleep", its hero label is "In the plan" over the same planned time, and it has no line, so the planned time shows once.
+  - State 10, once its time is 5 min or more past: the hero label is "In the plan" over the same planned time, and the line stays the explanation sentence. No amount is shown.
   - State 8's title is "Sleep may be soon". Its line is hidden under 5 min, as in the ordinary version.
 - **State 1 and hint 7 (§ 5) can both show how far a sleep is past its plan. Both stay.** The parent can hide the hint, but not the card, and the amount is hint 7's main fact. Both use **one value from the plan, rounded once**, so they never differ.
 - **Why the hero is a clock time, with the amount in the line.** A clock time stays the same while the plan does, and it is short in every language. The amount changes as time passes, so it is in a sentence that can wrap.
@@ -638,7 +640,7 @@ The screen reads the plan and the card's state, and **computes nothing**. Its st
 | 3, 4, 5, 12, 13 something to settle | "Now": the card's title, line and value rows | **none**: the card shows no time, so neither does the list | as the plan gives it |
 | 6 time to sleep | header **"Time to sleep"** in place of "Now": the sleep's type (title) · value row with the card's hero label and planned time · for a nap, its planned length · the card's line | the sleeps after it | yes |
 | 7, 8, 9 awake | "Now": "Woke up"†, exact · "Planned time awake"†, "≈" | all that is left | yes |
-| 10 the first day | "Now": "Woke up"†, exact · the card's line | **the next sleep only**, as a start time with no end: that is all this state forecasts | yes |
+| 10 the first day | "Now": "Woke up"†, exact · the card's line (past the next sleep's time by 5 min or more, the same "≈ … after the planned time" as the card; softer, the explanation) | **the next sleep only**, as a start time with no end: that is all this state forecasts, also once that time has passed | yes |
 | 11 empty | no "Now". The card's line is the screen note, with its action under it | what is left of the base plan | none |
 | 14 night only | no "Now". The card's line is the screen note | "Night Sleep" only | logged sleeps, if any, with no time-awake rows |
 
