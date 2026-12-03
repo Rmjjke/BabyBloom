@@ -820,10 +820,18 @@ renamed when it took a new argument by its new name.
   breaks around numbers). Measured from 13 to 48 pt in rooms of 100 to
   420 pt, the mark ended a line in 3323–7107 layouts per text and now
   never does. No line breaks inside a word. The title holds on 440 and
-  320 pt screens at Large and AX2. Not yet applied, the same pattern in
-  fi/sv: `planhint.nap_count_body`, `planhint.hidden_footer_off`,
-  `dayplan.how.day_sleep_body`, `dayplan.how.rounding_body`,
-  `schedule.naps_back_to_auto`.
+  320 pt screens at Large and AX2. The same glue is in the other day-plan
+  texts with an opening ” after a space: fi and sv
+  `planhint.nap_count_body`, `planhint.hidden_footer_off`,
+  `dayplan.how.day_sleep_body`, `dayplan.how.rounding_body`, and fi
+  `schedule.naps_back_to_auto` (sv «Tillbaka till Auto» has no quotation
+  marks). There, too, the mark ended a line in 1934–11487 layouts per text
+  and now never does. Left as they are:
+  - `dayplan.how.a11y_rounding_body`, which only VoiceOver reads;
+  - `dayplan.how.naps_body`, which opens with the mark;
+  - the older fi/sv texts with the same pattern (velocity.*,
+    `notification.sleep_active_body`, `report.no_visit_hint`, onboarding.*,
+    `form.birth_weight_hint`, `nutrition.info_body`).
 - 2026-12-03 — `sleeplog.ago.*` ("5 min ago"), the label that opens its
   row in the sleep log sheet and in the earlier-times list, starts with a
   capital in es, de, da, nb, fr and pt-BR, as it does in pt-PT: «Hace»,
