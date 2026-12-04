@@ -117,7 +117,9 @@ struct SleepPlanList: Equatable, Sendable {
                 case .nap(let start, _), .night(let start): return SleepCard.windowMinutes(before: start, plan: plan)
                 }
             }
-            top = .awake(wokeUp: today.lastFinished?.end, plannedAwakeMinutes: window)
+            // An abandoned day keeps the plain plan, whose window starts at a
+            // planned sleep, not at the logged wake shown above it.
+            top = .awake(wokeUp: today.lastFinished?.end, plannedAwakeMinutes: plan.abandoned ? nil : window)
             next = nextIndex.map { Self.entries(timeline[$0...], night) } ?? [night]
         case .gettingAcquainted:
             top = .firstDay(wokeUp: today.lastFinished?.end)

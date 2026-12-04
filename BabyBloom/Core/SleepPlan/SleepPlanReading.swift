@@ -33,10 +33,17 @@ struct SleepPlanReading {
         let recent = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.startTime >= since || $0.endTime == nil })
         // Every sleep, as the screens count them: the app keeps one baby.
         let entries = ((try? context.fetch(recent)) ?? []).filter { $0.id != ignored }
-        // The oldest record tells a first day from a day with history.
+        // The oldest record tells a first day from a day with history. One
+        // with no length is not a sleep, as `SleepToday.hold` reads it, so a
+        // lone one leaves no record at all. Fetched a few at a time, since
+        // the store cannot compare the two times by the clock minute.
         var oldest = FetchDescriptor<SleepEntry>(sortBy: [SortDescriptor(\.startTime)])
-        oldest.fetchLimit = ignored == nil ? 1 : 2
-        let earliest = (try? context.fetch(oldest))?.first { $0.id != ignored }.map(SleepPiece.init)
+        oldest.fetchLimit = 4
+        var earliest: SleepPiece?
+        while earliest == nil, let batch = try? context.fetch(oldest), !batch.isEmpty {
+            earliest = batch.filter { $0.id != ignored }.map(SleepPiece.init).first { !SleepToday.hasNoLength($0) }
+            oldest.fetchOffset = (oldest.fetchOffset ?? 0) + batch.count
+        }
 
         self.baby = baby
         running = entries.filter(\.isActive).max { $0.startTime < $1.startTime }.map(SleepPiece.init)

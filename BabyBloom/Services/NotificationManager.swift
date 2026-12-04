@@ -178,9 +178,14 @@ final class NotificationManager: @unchecked Sendable {
     ///     (supplied by the view). When ≥3 are available, the reminder uses the
     ///     observed average interval (+10 min buffer); otherwise it falls back
     ///     to the age-based table.
+    ///   - runningBreastfeedStart: the start of the newest breastfeed still
+    ///     running after the save (`TimerActions.runningBreastfeedStart`),
+    ///     whichever feeding was saved: a bottle logged meanwhile must not
+    ///     take that feed's long-feed alert away.
     ///   - feedingsNow: the newest starts after the save, newest first. With
     ///     the day plan on the reminder follows their forecast instead.
-    func onFeedingSaved(ageMonths: Int, babyName: String, isActiveBF: Bool, recentFeedingTimes: [Date] = [],
+    func onFeedingSaved(ageMonths: Int, babyName: String, runningBreastfeedStart: Date?,
+                        recentFeedingTimes: [Date] = [],
                         feedingsNow: [Date], dayPlanOn: Bool = DayPlanFlag.isOn) {
         storeBabyName(babyName)
         let isFirst = !UserDefaults.standard.bool(forKey: kFirstFeeding)
@@ -194,23 +199,17 @@ final class NotificationManager: @unchecked Sendable {
         postFeedingReminder(in: dayPlanOn
             ? forecastDelay(newestFirst: feedingsNow, ageMonths: ageMonths)
             : feedingReminderInterval(ageMonths: ageMonths, recentFeedingTimes: recentFeedingTimes))
-        // BF active-session alert
-        cancel(.feedingActiveBF)
-        if isActiveBF {
-            post(id: .feedingActiveBF,
-                 title: .init("notification.feeding_long_title"),
-                 body:  .init("notification.feeding_long_body"),
-                 in:    40 * 60,
-                 timeSensitive: true)
-        }
+        repostLongFeedAlert(runningBreastfeedStart: runningBreastfeedStart)
     }
 
     /// Call when a feeding timer is stopped. With the day plan on the
     /// reminder keeps the forecast's time, which counts from the feed's start
     /// (`feedingsNow`: the newest starts, newest first); off, it runs the
-    /// age's interval from the stop.
-    func onFeedingTimerStopped(ageMonths: Int, feedingsNow: [Date], dayPlanOn: Bool = DayPlanFlag.isOn) {
-        cancel(.feedingActiveBF)
+    /// age's interval from the stop. `runningBreastfeedStart` is read after
+    /// the stop is saved: another breastfeed still running keeps its alert.
+    func onFeedingTimerStopped(ageMonths: Int, runningBreastfeedStart: Date?, feedingsNow: [Date],
+                               dayPlanOn: Bool = DayPlanFlag.isOn) {
+        repostLongFeedAlert(runningBreastfeedStart: runningBreastfeedStart)
         cancel(.feedingReminder)
         postFeedingReminder(in: dayPlanOn
             ? forecastDelay(newestFirst: feedingsNow, ageMonths: ageMonths)
@@ -226,6 +225,30 @@ final class NotificationManager: @unchecked Sendable {
         guard let next = FeedingRhythm.forecast(newestFirst: starts, ageMonths: ageMonths)?.next else { return nil }
         let delay = next.timeIntervalSince(now)
         return delay > 0 ? delay : nil
+    }
+
+    private static let longFeedAfter: TimeInterval = 40 * 60
+
+    /// Seconds until the long-feed alert of the breastfeed started at
+    /// `start`, so a request posted again keeps its moment; nil with no
+    /// breastfeed running or once that moment has gone by.
+    func longFeedDelay(runningBreastfeedStart start: Date?, now: Date = AppClock.now) -> TimeInterval? {
+        guard let start else { return nil }
+        let delay = start.addingTimeInterval(Self.longFeedAfter).timeIntervalSince(now)
+        return delay > 0 ? delay : nil
+    }
+
+    /// One request id serves every running breastfeed, so it is always
+    /// rebuilt from the store's newest one rather than kept or dropped by
+    /// whatever entry changed.
+    private func repostLongFeedAlert(runningBreastfeedStart start: Date?) {
+        cancel(.feedingActiveBF)
+        guard let delay = longFeedDelay(runningBreastfeedStart: start) else { return }
+        post(id: .feedingActiveBF,
+             title: .init("notification.feeding_long_title"),
+             body:  .init("notification.feeding_long_body"),
+             in:    delay,
+             timeSensitive: true)
     }
 
     private func postFeedingReminder(in delay: TimeInterval?) {
@@ -301,17 +324,15 @@ final class NotificationManager: @unchecked Sendable {
 
     /// Call when a feeding entry is deleted.
     /// - Parameters:
-    ///   - remainingActive: whether an active breastfeeding session still exists.
-    ///     The active-BF alert is cancelled only when no active session remains.
+    ///   - runningBreastfeedStart: the start of the newest breastfeed that
+    ///     survives the delete and still runs; the long-feed alert follows it.
     ///   - remainingFeedingTimes: start times of the feedings that SURVIVE the
     ///     delete, newest first. The generic reminder is re-anchored on the
     ///     newest of them; with the day plan on, on their forecast.
-    func onFeedingDeleted(ageMonths: Int, remainingActive: Bool, remainingFeedingTimes: [Date],
+    func onFeedingDeleted(ageMonths: Int, runningBreastfeedStart: Date?, remainingFeedingTimes: [Date],
                           dayPlanOn: Bool = DayPlanFlag.isOn) {
         cancel(.feedingReminder)
-        if !remainingActive {
-            cancel(.feedingActiveBF)
-        }
+        repostLongFeedAlert(runningBreastfeedStart: runningBreastfeedStart)
         postFeedingReminder(in: dayPlanOn
             ? forecastDelay(newestFirst: remainingFeedingTimes, ageMonths: ageMonths)
             : reanchoredDelay(

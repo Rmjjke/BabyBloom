@@ -22,6 +22,10 @@ struct BBSteppedText: View {
 
         /// `BBTheme.Typography.title3`.
         static let title3 = Face(size: 18, style: .headline, weight: .semibold, design: .default)
+        /// A notice's title: 15 semibold rounded relative to `.body`.
+        static let noticeTitle = Face(size: 15, style: .body, weight: .semibold, design: .rounded)
+        /// A notice's text: 15 regular rounded relative to `.body`.
+        static let noticeText = Face(size: 15, style: .body, weight: .regular, design: .rounded)
 
         func font(_ pointSize: CGFloat) -> Font {
             .system(size: pointSize, weight: weight, design: design)

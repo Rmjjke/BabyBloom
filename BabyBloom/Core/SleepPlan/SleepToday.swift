@@ -180,13 +180,28 @@ struct SleepToday: Equatable, Sendable {
 
     /// The records as they stood at `now`: one begun later is not there yet,
     /// one that ends later still runs. The app runs one timer, so of two
-    /// running at once the earlier was stopped when the later began.
+    /// running at once the earlier was stopped when the later began. A
+    /// finished one with no length is left out.
     static func hold(_ pieces: [SleepPiece], at now: Date) -> [SleepPiece] {
         var held = pieces.filter { $0.start <= now }.sorted { $0.start < $1.start }
         for i in held.indices where held[i].end.map({ $0 > now }) ?? false { held[i].end = nil }
         let running = held.indices.filter { held[$0].isRunning }
         for i in running.dropLast() { held[i].end = now }
+        // Only after the step above: read at its own start, a timer stopped
+        // within that minute still runs, so the stop is asked about as usual.
+        held.removeAll(where: hasNoLength)
         return held
+    }
+
+    /// A finished record that starts and ends in the same clock minute: Add
+    /// Sleep saves one when its two times are left as they open. The plan
+    /// counts whole minutes, so it would read a sleep that took none.
+    static func hasNoLength(_ piece: SleepPiece) -> Bool {
+        guard let end = piece.end else { return false }
+        // Every time zone in use is a whole number of minutes off UTC, so a
+        // minute counted from the reference date is a clock minute anywhere.
+        func minute(_ date: Date) -> Double { (date.timeIntervalSinceReferenceDate / 60).rounded(.down) }
+        return minute(piece.start) == minute(end)
     }
 
     /// Minutes from `day`'s midnight by the clock, so 07:00 is 420 on the

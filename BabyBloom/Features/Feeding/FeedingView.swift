@@ -66,7 +66,7 @@ struct FeedingView: View {
                 }
                 // Extra bottom clearance so the history period-selector / delete-all
                 // button never tucks under the tab bar.
-                .padding(.bottom, BBTheme.Spacing.xxl + BBTheme.Spacing.md)
+                .padding(.bottom, BBFab.contentInset)
             }
             .background(BBTheme.Colors.background.ignoresSafeArea())
             .overlay(alignment: .bottomTrailing) {
@@ -593,7 +593,7 @@ struct AddFeedingSheet: View {
         NotificationManager.shared.onFeedingSaved(
             ageMonths: baby?.ageInMonths ?? 0,
             babyName: baby?.name ?? "baby.default_name".l,
-            isActiveBF: selectedType == .breast && startTimer,
+            runningBreastfeedStart: TimerActions.runningBreastfeedStart(in: modelContext),
             recentFeedingTimes: Array(feedings.prefix(7).map(\.startTime)),
             feedingsNow: TimerActions.recentFeedingTimes(in: modelContext),
             dayPlanOn: TimerActions.dayPlanOn()

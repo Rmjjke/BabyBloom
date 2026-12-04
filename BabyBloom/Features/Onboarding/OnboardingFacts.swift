@@ -47,7 +47,9 @@ enum OnboardingFacts {
         // citation states what the fact states — review found the previous
         // doubling claim was not on the cited page, and a citation that does
         // not support its sentence is worse for App Review than none.
-        Fact(key: "onboarding.fact.older2",   number: 5,  ageRange: 5..<36,  feeding: nil,
+        // Open-ended: the growth charts are the one fact that still holds for
+        // a child of three or more, who would otherwise get the newborn fallback.
+        Fact(key: "onboarding.fact.older2",   number: 5,  ageRange: 5..<Int.max, feeding: nil,
              sourceKey: "source.who_standards",
              source: URL(string: "https://www.who.int/tools/child-growth-standards/standards/weight-for-age")!),
         Fact(key: "onboarding.fact.breast1",  number: 3,  ageRange: 0..<12,  feeding: .breast,

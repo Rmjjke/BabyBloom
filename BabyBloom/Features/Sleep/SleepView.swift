@@ -103,7 +103,7 @@ struct SleepView: View {
             }
             // Extra bottom clearance so the history period-selector / delete-all
             // button never tucks under the tab bar.
-            .padding(.bottom, BBTheme.Spacing.xxl + BBTheme.Spacing.md)
+            .padding(.bottom, BBFab.contentInset)
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .overlay(alignment: .bottomTrailing) {
@@ -181,7 +181,21 @@ struct SleepView: View {
     private var todaySection: some View {
         let counts = counts
         return VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
-            BBSectionHeader(title: "section.today")
+            VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
+                BBSectionHeader(title: "section.today")
+                // Only with the plan: the tiles then count the sleep day, last
+                // night included, while the history below goes by start time.
+                if DayPlanFlag.isOn {
+                    Text("sleep.today_caption".l)
+                        .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded))
+                        .foregroundStyle(BBTheme.Colors.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .wordFitTypesetting()
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("sleep.today.caption")
+                }
+            }
             BBStatGrid {
                 BBStatCard(
                     title: "stat.sleep_episodes",

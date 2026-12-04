@@ -14,6 +14,23 @@ final class OnboardingFactsTests: XCTestCase {
         }
     }
 
+    /// At three years and older only the growth-charts fact still applies; the
+    /// newborn fallback (a dozen feeds a day) must never reach that parent.
+    func testAChildOfThreeOrMoreGetsTheGrowthChartsFact() {
+        for feeding in Baby.FeedingType.allCases {
+            let at35 = OnboardingFacts.eligible(ageMonths: 35, feedingType: feeding).map(\.key)
+            XCTAssertEqual(Set(at35), ["onboarding.fact.older1", "onboarding.fact.older2"], "35 months, \(feeding)")
+            for age in [36, 60] {
+                XCTAssertEqual(OnboardingFacts.eligible(ageMonths: age, feedingType: feeding).map(\.key),
+                               ["onboarding.fact.older2"], "\(age) months, \(feeding)")
+                for seed in 0..<4 {
+                    XCTAssertEqual(OnboardingFacts.pick(ageMonths: age, feedingType: feeding, seed: seed).key,
+                                   "onboarding.fact.older2", "\(age) months, \(feeding), seed \(seed)")
+                }
+            }
+        }
+    }
+
     func testFeedingTypedFactsRequireAMatch() {
         let formulaFacts = OnboardingFacts.eligible(ageMonths: 1, feedingType: .formula)
         XCTAssertFalse(formulaFacts.contains { $0.key == "onboarding.fact.breast1" })

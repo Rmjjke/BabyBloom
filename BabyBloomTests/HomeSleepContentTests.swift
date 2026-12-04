@@ -171,6 +171,82 @@ final class HomeSleepContentTests: XCTestCase {
         XCTAssertNil(SleepCardContent(night, schedule: schedule).line)
     }
 
+    // MARK: The first day past its time
+
+    private static let overdueNap = SleepDayPlan.NextSleep.nap(startMinutes: 773, overdue: true)
+
+    /// The first day keeps its title, hero label and planned time; only the
+    /// line becomes "time to sleep"'s, so a passed time never reads as ahead.
+    func testTheFirstDayPastItsTimeSaysHowLate() {
+        for next in [Self.overdueNap, Self.bedtime] {
+            let past = content(.gettingAcquainted, line: .pastPlan(20), next: next)
+            let line = filled("nextsleep.after_planned_fmt", SleepPlanText.plannedLength(20))
+            XCTAssertEqual(past.line, line, "\(next)")
+            XCTAssertEqual(past.line?.spoken, line.spoken, "VoiceOver reads the same line: \(next)")
+            XCTAssertEqual(past.line, content(.timeToSleep, line: .pastPlan(20), next: next).line, "\(next)")
+            XCTAssertEqual(past.title, "nextsleep.first_day".l)
+            XCTAssertEqual(past.layout, .next)
+            XCTAssertEqual(past.hero, content(.gettingAcquainted, next: next).hero, "the planned time stays: \(next)")
+            XCTAssertEqual(past.hero?.label, "nextsleep.next_sleep".l)
+        }
+    }
+
+    /// Softer: the time is named as the plan's, the explanation stays and no
+    /// amount is shown.
+    func testTheSofterFirstDayPastItsTimeShowsNoAmount() {
+        let times: [(SleepDayPlan.NextSleep, Int)] = [(Self.overdueNap, 773), (Self.bedtime, 1173)]
+        for (next, time) in times {
+            let past = content(.gettingAcquainted, line: .pastPlan(20), next: next, soft: true)
+            XCTAssertEqual(past.title, "nextsleep.first_day".l)
+            XCTAssertEqual(past.hero, .init(label: "nextsleep.in_plan_soft".l, value: SleepPlanText.plannedTime(time)),
+                           "\(next)")
+            XCTAssertEqual(past.line, SpokenText("nextsleep.first_day_body".l), "\(next)")
+        }
+    }
+
+    /// The first logged day of a baby `month` old: one nap, 09:30 to 10:45.
+    private func firstDay(at minute: Int, month: Int) -> SleepNow {
+        let row = SleepUsualTable.row(month: month)
+        let naps = row.map { SleepBasePlan.make(row: $0, schedule: schedule).napCount } ?? 0
+        let today = SleepToday.read(pieces: [SleepPiece(start: moment(0, 570), end: moment(0, 645), type: .nap)],
+                                    rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
+                                    expectedNaps: naps, now: moment(0, minute), calendar: Self.calendar)
+        return SleepNow.read(today: today, row: row, schedule: schedule, scheduleCheckDue: false, newAge: nil,
+                             dismissed: [], memory: SleepCardMemory())
+    }
+
+    /// Read from the records: under 5 minutes past, the card is as it was; from
+    /// 5 on, its line changes, and the plan screen's "Now" shows the same one.
+    func testTheFirstDaysLineFromTheRecords() throws {
+        for (month, soft) in [(6, false), (3, true)] {
+            guard case .nap(let start, false)? = firstDay(at: 650, month: month).card.next else {
+                XCTFail("a nap is planned after the first one at \(month) months")
+                continue
+            }
+            let early = firstDay(at: start + 4, month: month)
+            XCTAssertEqual(early.card.state, .gettingAcquainted, "\(month)")
+            XCTAssertEqual(early.card.next, .nap(startMinutes: start, overdue: true), "\(month)")
+            XCTAssertNil(early.card.line, "\(month)")
+            let asBefore = SleepCardContent(early, schedule: schedule)
+            XCTAssertEqual(asBefore.hero?.label, "nextsleep.next_sleep".l, "\(month)")
+            XCTAssertEqual(asBefore.line, SpokenText("nextsleep.first_day_body".l), "\(month)")
+
+            let late = firstDay(at: start + 10, month: month)
+            XCTAssertEqual(late.card.state, .gettingAcquainted, "\(month)")
+            XCTAssertEqual(late.card.weakEvidence, soft, "\(month)")
+            let card = SleepCardContent(late, schedule: schedule)
+            XCTAssertNil(card.action, "no Put Down Now on a first day: \(month)")
+            XCTAssertEqual(card.hero?.label, (soft ? "nextsleep.in_plan_soft" : "nextsleep.next_sleep").l, "\(month)")
+            XCTAssertEqual(card.line, soft ? SpokenText("nextsleep.first_day_body".l)
+                                           : filled("nextsleep.after_planned_fmt", SleepPlanText.plannedLength(10)),
+                           "\(month)")
+
+            let screen = DayPlanContent(SleepPlanList(late, summary: nil), card: card)
+            let line = try XCTUnwrap(card.line)
+            XCTAssertEqual(screen.top?.parts.last, .text(line), "\(month)")
+        }
+    }
+
     // MARK: The notice
 
     private let age = SleepNoticeContent.Age(month: 7, isCorrected: false)

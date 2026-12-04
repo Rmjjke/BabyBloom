@@ -113,8 +113,14 @@ struct SleepCardContent: Equatable {
             // This text stands where the other states have the time line.
             layout = .next
             title = "nextsleep.first_day".l
-            hero = Self.hero(card.next, label: "nextsleep.next_sleep")
-            line = SpokenText("nextsleep.first_day_body".l)
+            var past = false
+            if case .pastPlan? = card.line { past = true }
+            // Once the planned time has passed, the explanation would leave a
+            // past time reading as still ahead: the ordinary texts say how
+            // late it is, as "time to sleep" does; the softer ones name the
+            // time as the plan's and give no amount.
+            hero = Self.hero(card.next, label: past && soft ? "nextsleep.in_plan_soft" : "nextsleep.next_sleep")
+            line = past && !soft ? Self.timeLine(card.line) : SpokenText("nextsleep.first_day_body".l)
         case .timeToSleep:
             layout = .next
             title = (soft ? "nextsleep.time_to_sleep_soft" : "nextsleep.time_to_sleep").l

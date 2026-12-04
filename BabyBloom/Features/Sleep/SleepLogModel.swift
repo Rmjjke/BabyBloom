@@ -244,6 +244,7 @@ private struct SleepLogPresentations: ViewModifier {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.reviewPrompt) private var reviewPrompt
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
     func body(content: Content) -> some View {
         @Bindable var saver = model.saver
@@ -256,7 +257,8 @@ private struct SleepLogPresentations: ViewModifier {
             .entrySheet(item: $model.question, onDismiss: {
                 model.questionClosed(review: reviewPrompt)
             }) { session in
-                BBSleepQuestionSheet(session: session, opensLarge: dynamicTypeSize.isAccessibilitySize)
+                BBSleepQuestionSheet(session: session,
+                                     opensLarge: BBSleepQuestionSheet.opensLarge(at: dynamicTypeSize, width: horizontalSizeClass))
             }
             .sleepProblemAlert(saver.problem, isPresented: $saver.showsProblem) {
                 guard let attempt = saver.refused else { return }

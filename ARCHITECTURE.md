@@ -274,7 +274,9 @@ set at the first plan, moved only when the message was shown.
 **What the parent is told now is one reading of the records and the clock.**
 `SleepToday.read` (same module, pure) holds the records at `now` — a start
 after it is not there yet, an end after it still runs, of two running the
-earlier was stopped — and builds the day's facts, the running sleep and
+earlier was stopped, a finished one that starts and ends in the same clock
+minute is left out (the plan counts whole minutes; `SleepPlanReading` skips
+such a record when it looks for the oldest one too) — and builds the day's facts, the running sleep and
 whether it tops up a night, and `joinsNight` (a sleep before the morning
 edge, or one the night join would take; a sleep begun after the night's last
 piece closes it). `SleepNow.read` makes the day's
@@ -384,7 +386,8 @@ card's next sleep, then the night) and what is logged (Done); `DayPlanContent`
 turns that into words with the card's own title, line, rows and action, so the
 two never say different things. Planned values carry "≈", logged ones are
 exact. On a day the plan has abandoned, Done lists only the logged sleeps: a
-gap may hold one nobody logged, so no stretch awake is counted. From the start
+gap may hold one nobody logged, so no stretch awake is counted, and Now shows
+the last logged wake with no planned time awake. From the start
 of the night to the next morning's edge (or, for a night still going, its
 wake) `SleepDaySummary` reads the day that ended as the plan read it at the
 night's start; the screen then shows its totals and Done lists that day,

@@ -31,6 +31,7 @@ private struct SleepStopQuestion: ViewModifier {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @State private var session: SleepQuestionSession?
 
     /// Long enough for a launch to put up a sheet of its own.
@@ -41,7 +42,8 @@ private struct SleepStopQuestion: ViewModifier {
         content
             .environment(\.isSleepStopQuestionUp, session != nil)
             .entrySheet(item: $session) {
-                BBSleepQuestionSheet(session: $0, opensLarge: dynamicTypeSize.isAccessibilitySize)
+                BBSleepQuestionSheet(session: $0,
+                                     opensLarge: BBSleepQuestionSheet.opensLarge(at: dynamicTypeSize, width: horizontalSizeClass))
             }
             .task(id: scenePhase) {
                 guard scenePhase == .active else { return }

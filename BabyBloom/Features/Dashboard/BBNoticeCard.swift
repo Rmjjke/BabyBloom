@@ -24,10 +24,10 @@ struct BBNoticeCard: View {
         BBCornerClearStack(spacing: BBTheme.Spacing.sm,
                            clearance: notice.control == nil ? 0 : BBCardCorner.clearance) {
             if let title = notice.title {
-                Text(title)
-                    .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
+                // Steps down only where a word misses the column the stack
+                // gives it: 220 pt beside the corner control on 320, else 256.
+                BBSteppedText(title, face: .noticeTitle)
                     .foregroundStyle(BBTheme.Colors.textPrimary)
-                    .wordFitTypesetting()
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused(isFocused)
@@ -54,10 +54,8 @@ struct BBNoticeCard: View {
     }
 
     private func paragraph(_ text: String) -> some View {
-        Text(text)
-            .font(Self.textFont)
+        BBSteppedText(text, face: .noticeText)
             .foregroundStyle(notice.title == nil ? BBTheme.Colors.textPrimary : BBTheme.Colors.textSecondary)
-            .wordFitTypesetting()
             .fixedSize(horizontal: false, vertical: true)
     }
 
@@ -172,7 +170,9 @@ struct BBCornerClearStack: Layout {
         return parts
     }
 
+    /// Against the part's height on one unbounded line: a stepped text's
+    /// ideal is its widest word's width, one word a line, as tall as it gets.
     private func hasOneLine(_ part: Part, _ subview: LayoutSubview) -> Bool {
-        part.size.height < subview.sizeThatFits(.unspecified).height + 0.5
+        part.size.height < subview.sizeThatFits(ProposedViewSize(width: .infinity, height: nil)).height + 0.5
     }
 }

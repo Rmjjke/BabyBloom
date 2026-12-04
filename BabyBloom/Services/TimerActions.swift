@@ -40,7 +40,7 @@ enum TimerActions {
         NotificationManager.shared.onFeedingSaved(
             ageMonths: baby?.ageInMonths ?? 0,
             babyName: baby?.name ?? "baby.default_name".l,
-            isActiveBF: true,
+            runningBreastfeedStart: runningBreastfeedStart(in: context),
             recentFeedingTimes: recent,
             feedingsNow: recentFeedingTimes(in: context),
             dayPlanOn: dayPlanOn()
@@ -99,9 +99,12 @@ enum TimerActions {
             entry.endTime = date
             try? context.save()
             WidgetRefresh.entriesChanged()
-            NotificationManager.shared.onFeedingTimerStopped(ageMonths: ageMonths,
-                                                             feedingsNow: recentFeedingTimes(in: context),
-                                                             dayPlanOn: dayPlanOn())
+            NotificationManager.shared.onFeedingTimerStopped(
+                ageMonths: ageMonths,
+                runningBreastfeedStart: runningBreastfeedStart(in: context),
+                feedingsNow: recentFeedingTimes(in: context),
+                dayPlanOn: dayPlanOn()
+            )
         case .sleep:
             guard let entry = fetchOne(SleepEntry.self, id: entryID, in: context),
                   entry.endTime == nil else { return false }
@@ -362,7 +365,7 @@ enum TimerActions {
         let remaining = (try? context.fetch(feedsNewestFirst)) ?? []
         NotificationManager.shared.onFeedingDeleted(
             ageMonths: firstBaby(in: context)?.ageInMonths ?? 0,
-            remainingActive: remaining.contains { $0.isActive },
+            runningBreastfeedStart: runningBreastfeedStart(in: context),
             remainingFeedingTimes: Array(remaining.prefix(FeedingRhythm.rhythmWindow).map(\.startTime)),
             dayPlanOn: dayPlanOn()
         )
@@ -401,6 +404,16 @@ enum TimerActions {
         var descriptor = feedsNewestFirst
         descriptor.fetchLimit = FeedingRhythm.rhythmWindow
         return ((try? context.fetch(descriptor)) ?? []).map(\.startTime)
+    }
+
+    /// The start of the newest breastfeed still running, which the long-feed
+    /// alert counts from. Callers read it after their change is saved.
+    static func runningBreastfeedStart(in context: ModelContext) -> Date? {
+        let descriptor = FetchDescriptor<FeedingEntry>(predicate: #Predicate { $0.endTime == nil },
+                                                       sortBy: [SortDescriptor(\.startTime, order: .reverse)])
+        // The type is matched here, not in the predicate: SwiftData cannot
+        // reliably compare a stored enum inside #Predicate.
+        return ((try? context.fetch(descriptor)) ?? []).first { $0.type == .breast }?.startTime
     }
 
     private static func fetchOne(_: FeedingEntry.Type, id: UUID, in context: ModelContext) -> FeedingEntry? {
