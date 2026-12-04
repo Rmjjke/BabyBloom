@@ -218,7 +218,7 @@ final class FeedingReminderForecastTests: XCTestCase {
             let start = AppClock.now.addingTimeInterval(-3 * 3600)
             try feeds(6, newest: start.addingTimeInterval(-gap))
             let running = try feed(at: start, running: true)
-            manager.onFeedingSaved(ageMonths: 4, babyName: baby.name, isActiveBF: true,
+            manager.onFeedingSaved(ageMonths: 4, babyName: baby.name, runningBreastfeedStart: start,
                                    feedingsNow: [start], dayPlanOn: false)
             XCTAssertNotNil(reminderDelay, "a request from before to take away")
             XCTAssertTrue(TimerActions.stop(entryID: running.id, kind: .feeding, in: context))
@@ -238,8 +238,119 @@ final class FeedingReminderForecastTests: XCTestCase {
         XCTAssertNil(reminderDelay, "nothing left, no forecast")
         XCTAssertNil(longFeedAlert, "no feed runs")
 
-        manager.onFeedingSaved(ageMonths: 12, babyName: baby.name, isActiveBF: false,
+        manager.onFeedingSaved(ageMonths: 12, babyName: baby.name, runningBreastfeedStart: nil,
                                feedingsNow: [AppClock.now], dayPlanOn: true)
         XCTAssertNil(reminderDelay, "no forecast from 12 months")
+    }
+
+    // MARK: Long-feed alert
+
+    /// When the long-feed alert fires, counted as the reminder's delay is;
+    /// nil when none waits.
+    private var longFeedFireDate: Date? {
+        (longFeedAlert?.trigger as? UNTimeIntervalNotificationTrigger).map {
+            AppClock.now.addingTimeInterval($0.timeInterval)
+        }
+    }
+
+    /// A breastfeed started 10 minutes ago, its alert posted as its start
+    /// posted it: 40 minutes after that start.
+    @discardableResult
+    private func breastfeedRunningForTenMinutes() throws -> FeedingEntry {
+        let running = try feed(at: AppClock.now.addingTimeInterval(-10 * 60), running: true)
+        manager.onFeedingSaved(ageMonths: 4, babyName: baby.name,
+                               runningBreastfeedStart: TimerActions.runningBreastfeedStart(in: context),
+                               feedingsNow: feedingsNow, dayPlanOn: TimerActions.dayPlanOn())
+        XCTAssertEqual(try XCTUnwrap(longFeedFireDate).timeIntervalSince(running.startTime), 40 * 60, accuracy: 2)
+        return running
+    }
+
+    /// The add sheet's save of a bottle, as `AddFeedingSheet.save` makes it.
+    @discardableResult
+    private func saveBottleFromTheSheet() throws -> FeedingEntry {
+        let entry = FeedingEntry(startTime: AppClock.now, type: .formula, volumeML: 120)
+        entry.endTime = entry.startTime
+        entry.baby = baby
+        context.insert(entry)
+        try context.save()
+        manager.onFeedingSaved(ageMonths: 4, babyName: baby.name,
+                               runningBreastfeedStart: TimerActions.runningBreastfeedStart(in: context),
+                               feedingsNow: feedingsNow, dayPlanOn: TimerActions.dayPlanOn())
+        return entry
+    }
+
+    /// A bottle saved while a breastfeed runs leaves that feed's alert
+    /// pending at the same moment, with the day plan on and off.
+    func testABottleSavedWhileABreastfeedRunsKeepsTheLongFeedAlert() throws {
+        for on in [false, true] {
+            try newStore()
+            flag(on)
+            try breastfeedRunningForTenMinutes()
+            let fireDate = try XCTUnwrap(longFeedFireDate)
+            try saveBottleFromTheSheet()
+            XCTAssertEqual(try XCTUnwrap(longFeedFireDate).timeIntervalSince(fireDate), 0, accuracy: 2,
+                           "on: \(on)")
+            XCTAssertEqual(longFeedAlert?.content.interruptionLevel, .timeSensitive)
+        }
+    }
+
+    /// That bottle deleted again: the alert still waits, at the same moment.
+    func testDeletingTheBottleKeepsTheLongFeedAlert() throws {
+        for on in [false, true] {
+            try newStore()
+            flag(on)
+            try breastfeedRunningForTenMinutes()
+            let fireDate = try XCTUnwrap(longFeedFireDate)
+            let bottle = try saveBottleFromTheSheet()
+            TimerActions.delete(feedings: [bottle], in: context)
+            XCTAssertEqual(try XCTUnwrap(longFeedFireDate).timeIntervalSince(fireDate), 0, accuracy: 2,
+                           "on: \(on)")
+        }
+    }
+
+    /// The breastfeed stopped after the bottle: no alert is left.
+    func testStoppingTheBreastfeedCancelsTheLongFeedAlert() throws {
+        for on in [false, true] {
+            try newStore()
+            flag(on)
+            let running = try breastfeedRunningForTenMinutes()
+            try saveBottleFromTheSheet()
+            XCTAssertTrue(TimerActions.stop(entryID: running.id, kind: .feeding, in: context))
+            XCTAssertNil(longFeedAlert, "on: \(on)")
+        }
+    }
+
+    /// Two breastfeeds running: the alert counts from the newest; stopped or
+    /// deleted, it moves to the other; the last one stopped, none is left.
+    func testWithTwoRunningBreastfeedsTheAlertFollowsTheNewest() throws {
+        for removeByDelete in [false, true] {
+            try newStore()
+            flag(true)
+            let older = try breastfeedRunningForTenMinutes()
+            let newer = TimerActions.startBreastfeed(in: context)
+            XCTAssertEqual(try XCTUnwrap(longFeedFireDate).timeIntervalSince(newer.startTime), 40 * 60,
+                           accuracy: 2, "the newest start counts")
+
+            if removeByDelete {
+                TimerActions.delete(feedings: [newer], in: context)
+            } else {
+                XCTAssertTrue(TimerActions.stop(entryID: newer.id, kind: .feeding, in: context))
+            }
+            XCTAssertEqual(try XCTUnwrap(longFeedFireDate).timeIntervalSince(older.startTime), 40 * 60,
+                           accuracy: 2, "back to the one still running")
+
+            XCTAssertTrue(TimerActions.stop(entryID: older.id, kind: .feeding, in: context))
+            XCTAssertNil(longFeedAlert, "none runs")
+        }
+    }
+
+    /// The moment counts from the start, not from the call; once it has
+    /// gone by, or with no breastfeed running, there is nothing to post.
+    func testLongFeedDelayCountsFromTheStart() throws {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        XCTAssertEqual(try XCTUnwrap(manager.longFeedDelay(runningBreastfeedStart: now.addingTimeInterval(-10 * 60),
+                                                           now: now)), 30 * 60, accuracy: 0.001)
+        XCTAssertNil(manager.longFeedDelay(runningBreastfeedStart: now.addingTimeInterval(-40 * 60), now: now))
+        XCTAssertNil(manager.longFeedDelay(runningBreastfeedStart: nil, now: now))
     }
 }

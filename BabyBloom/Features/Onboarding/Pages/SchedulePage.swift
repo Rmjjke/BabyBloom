@@ -27,13 +27,16 @@ struct SchedulePage: View {
     var body: some View {
         let misfit = edit.misfit
         VStack(spacing: 0) {
+            // sm of clear space under Back, so scrolled text never reaches it;
+            // the hero gives the same sm back, so the page at rest is unchanged.
             backButton(action: onBack)
+                .padding(.bottom, BBTheme.Spacing.sm)
 
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: BBTheme.Spacing.xl) {
                         onboardingHeroIcon("bed.double.fill", color: BBTheme.Colors.sleep)
-                            .padding(.top, BBTheme.Spacing.md)
+                            .padding(.top, BBTheme.Spacing.md - BBTheme.Spacing.sm)
 
                         VStack(spacing: BBTheme.Spacing.sm) {
                             BBSteppedTitle("onboarding.plan.schedule_title".l)

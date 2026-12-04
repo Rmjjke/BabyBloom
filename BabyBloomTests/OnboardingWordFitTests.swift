@@ -113,13 +113,13 @@ final class OnboardingWordFitTests: XCTestCase {
     func testTheSwitchGoesUnderItsTitleWhereAWordMisses() throws {
         try requireSize(.large)
         let stackedIn: [FitLanguage: [Surface: Bool]] = [
-            .real(.ru): [.growthSwitch: true, .birthSwitch: true],
+            .real(.ru): [.growthSwitch: true, .birthSwitch: true, .birthSwitchPlan: true],
             .real(.en): [.growthSwitch: true, .birthSwitch: false],
         ]
         for language in FitLanguage.all {
             language.apply()
             for width: CGFloat in [240, 320] {
-                for surface in [Surface.growthSwitch, .birthSwitch] {
+                for surface in [Surface.growthSwitch, .birthSwitch, .birthSwitchPlan] {
                     // Only en and ru are pinned: elsewhere the switch's place
                     // is free, its texts' words are not.
                     var stacked: Bool?
@@ -264,7 +264,7 @@ final class OnboardingWordFitTests: XCTestCase {
                     try assertPercentileCard(in: growthCard, column: width - 32 - 32 - 72, size: size, bold: bold,
                                              language, "\(qualifier) growth screen")
 
-                    for surface in [Surface.growthSwitch, .birthSwitch] {
+                    for surface in [Surface.growthSwitch, .birthSwitch, .birthSwitchPlan] {
                         try assertSwitch(surface, on: screen, stacked: expected(surface), weight: weight,
                                          language, qualifier)
                     }
@@ -273,7 +273,8 @@ final class OnboardingWordFitTests: XCTestCase {
         }
     }
 
-    private enum Surface { case welcome, notifications, feedingRows, growthSwitch, birthSwitch }
+    /// `birthSwitchPlan`: the same switch with the day plan's hint.
+    private enum Surface { case welcome, notifications, feedingRows, growthSwitch, birthSwitch, birthSwitchPlan }
 
     /// nil where a word lands within a few points of its column, or in Bold
     /// Text: there only the words are checked. On 375 every word fits beside.
@@ -285,7 +286,7 @@ final class OnboardingWordFitTests: XCTestCase {
         let ax2 = size == .accessibilityLarge
         switch (surface, language.base) {
         // «Подгузники», «Смешанное» and «корректированному» miss by 8 pt or more.
-        case (.welcome, .ru), (.feedingRows, .ru), (.birthSwitch, .ru): return true
+        case (.welcome, .ru), (.feedingRows, .ru), (.birthSwitch, .ru), (.birthSwitchPlan, .ru): return true
         case (.notifications, .ru): return ax2 ? true : nil
         // «Окружность» lands on its column at AX2; at AX1 it fits.
         case (.growthSwitch, .ru): return ax2 ? nil : false
@@ -357,9 +358,9 @@ final class OnboardingWordFitTests: XCTestCase {
         let birth = Date().addingTimeInterval(-60 * 86_400)
         let elements = try page(BirthPage(birthDate: .constant(birth), gender: .constant(.female),
                                           gestationalWeeks: .constant(34), wasBornEarly: .constant(true),
-                                          onBack: {}),
+                                          onBack: {}, dayPlanOn: surface == .birthSwitchPlan),
                                 screen, language, "birth edges \(qualifier)", weight: weight)
-        return ("form.preterm", "form.preterm_hint", elements)
+        return ("form.preterm", BirthPage.pretermHintKey(dayPlanOn: surface == .birthSwitchPlan), elements)
     }
 
     /// The page on the flow's ground, as OnboardingView stacks them, read once

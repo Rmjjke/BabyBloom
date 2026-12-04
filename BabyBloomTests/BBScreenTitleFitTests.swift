@@ -295,40 +295,86 @@ final class BBScreenTitleFitTests: XCTestCase {
     func testAListHeadingTheBarHoldsIsNoRow() throws {
         let accessibility = HostedAccessibility()
         defer { accessibility.close() }
-        func look<V: View>(_ list: V) throws -> (cells: [String: CGRect], image: UIImage) {
-            let root = try accessibility.host(list.environment(\.colorScheme, .light),
-                                              size: CGSize(width: 320, height: 600))
-            defer { accessibility.close() }
-            let cells = Dictionary(accessibility.elements(root, automation: true).map { ($0.label, $0.frame) },
-                                   uniquingKeysWith: { $0.width >= $1.width ? $0 : $1 })
-            let format = UIGraphicsImageRendererFormat()
-            format.scale = 1
-            format.preferredRange = .standard  // 8 bits a channel, as firstInkX reads them
-            let image = UIGraphicsImageRenderer(bounds: root.bounds, format: format).image { _ in
-                root.drawHierarchy(in: root.bounds, afterScreenUpdates: true)
-            }
-            return (cells, image)
-        }
-        let plain = try look(List { Section { Text("Row") } })
+        let plain = try look(List { Section { Text("Row") } }, accessibility)
         let held = try look(List {
             BBScreenListHeading(title: "Feeding")
             Section { Text("Row") }
-        })
+        }, accessibility)
         let open = try look(List {
             BBScreenListHeading(title: "Feeding")
             Section { Text("Row") }
         }
-        .environment(\.bbScreenTitleInBar, false))
+        .environment(\.bbScreenTitleInBar, false), accessibility)
         let row = try XCTUnwrap(plain.cells["Row"], "\(plain.cells)")
         XCTAssertNil(held.cells["Feeding"], "\(held.cells)")
         XCTAssertEqual(try XCTUnwrap(held.cells["Row"], "\(held.cells)").minY, row.minY, accuracy: 0.5)
         let heading = try XCTUnwrap(open.cells["Feeding"], "\(open.cells)")
         let rowCell = try XCTUnwrap(open.cells["Row"], "\(open.cells)")
         XCTAssertEqual(rowCell.minY - heading.maxY, BBTheme.Spacing.lg, accuracy: 2, "\(open.cells)")
+        // The heading used to be a row of its own section; its glyphs and the
+        // rows below stand where that row put them. A header's element frame
+        // takes in its padding, so the glyphs are read from the pixels.
+        let asRow = try look(List {
+            Section {
+                BBScreenHeading(title: "Feeding", topPadding: 0)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            .listSectionSpacing(BBTheme.Spacing.lg)
+            Section { Text("Row") }
+        }
+        .environment(\.bbScreenTitleInBar, false), accessibility)
+        let rowHeading = try XCTUnwrap(asRow.cells["Feeding"], "\(asRow.cells)")
+        let headingTop = try XCTUnwrap(firstInkY(open.image, in: heading), "no heading glyphs in \(heading)")
+        let rowHeadingTop = try XCTUnwrap(firstInkY(asRow.image, in: rowHeading), "no glyphs in \(rowHeading)")
+        // The row's 44-pt minimum height set its glyphs 5 pt lower at Large
+        // and kept the next card about 30 pt away; the header keeps lg.
+        XCTAssertEqual(headingTop, rowHeadingTop, accuracy: 6, "the heading stands where its row did")
         let headingInk = try XCTUnwrap(firstInkX(open.image, in: heading), "no heading glyphs in \(heading)")
         let rowInk = try XCTUnwrap(firstInkX(open.image, in: rowCell), "no row glyphs in \(rowCell)")
         XCTAssertEqual(headingInk, rowCell.minX, accuracy: 4, "the heading starts at the section edge")
         XCTAssertGreaterThan(rowInk - headingInk, 8, "the cell insets its text, the heading does not")
+    }
+
+    /// A heading on two lines draws its first glyph whole: a List cell's
+    /// rounded corners cut about 4 pt off its top leading corner (fr
+    /// «Indications masquées» on 320 pt). Capitals of one height with square
+    /// corners, so the pixel just inside the first one's top leading corner
+    /// is ink unless it is cut, and no taller glyph sets the top.
+    func testATwoLineListHeadingDrawsItsFirstGlyphWhole() throws {
+        let accessibility = HostedAccessibility()
+        defer { accessibility.close() }
+        let title = "HHHHHH HHHHHH"
+        let open = try look(List {
+            BBScreenListHeading(title: title)
+            Section { Text("Row") }
+        }
+        .environment(\.bbScreenTitleInBar, false), accessibility)
+        let heading = try XCTUnwrap(open.cells[title], "\(open.cells)")
+        XCTAssertGreaterThan(heading.height, 60, "not two lines: \(heading)")
+        let left = try XCTUnwrap(firstInkX(open.image, in: heading), "no heading glyphs in \(heading)")
+        let top = try XCTUnwrap(firstInkY(open.image, in: heading), "no heading glyphs in \(heading)")
+        XCTAssertTrue(isInk(open.image, x: Int(left) + 1, y: Int(top) + 1),
+                      "the first glyph's top leading corner is cut at (\(left), \(top))")
+    }
+
+    /// Hosts `list` on a 320 × 600 light screen: its elements' frames by
+    /// label and its pixels, one a point.
+    private func look<V: View>(_ list: V, _ accessibility: HostedAccessibility) throws
+        -> (cells: [String: CGRect], image: UIImage) {
+        let root = try accessibility.host(list.environment(\.colorScheme, .light),
+                                          size: CGSize(width: 320, height: 600))
+        defer { accessibility.close() }
+        let cells = Dictionary(accessibility.elements(root, automation: true).map { ($0.label, $0.frame) },
+                               uniquingKeysWith: { $0.width >= $1.width ? $0 : $1 })
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.preferredRange = .standard  // 8 bits a channel, as firstInkX reads them
+        let image = UIGraphicsImageRenderer(bounds: root.bounds, format: format).image { _ in
+            root.drawHierarchy(in: root.bounds, afterScreenUpdates: true)
+        }
+        return (cells, image)
     }
 
     /// A List's heading scrolled under the bar hands the title to the bar,
@@ -397,6 +443,28 @@ final class BBScreenTitleFitTests: XCTestCase {
             }
         }
         return nil
+    }
+
+    /// The topmost row inside `rect` with a dark pixel: the first line's
+    /// highest glyph top.
+    private func firstInkY(_ image: UIImage, in rect: CGRect) -> CGFloat? {
+        let box = rect.integral
+        for y in Int(box.minY)..<Int(box.maxY) {
+            for x in Int(box.minX)..<Int(box.maxX) where isInk(image, x: x, y: y) {
+                return CGFloat(y)
+            }
+        }
+        return nil
+    }
+
+    /// A dark pixel on a light ground, as `firstInkX` reads one.
+    private func isInk(_ image: UIImage, x: Int, y: Int) -> Bool {
+        guard let cg = image.cgImage, cg.bitsPerComponent == 8,
+              x >= 0, y >= 0, x < cg.width, y < cg.height,
+              let data = cg.dataProvider?.data,
+              let bytes = CFDataGetBytePtr(data) else { return false }
+        let pixel = bytes + y * cg.bytesPerRow + x * (cg.bitsPerPixel / 8)
+        return (Int(pixel[0]) + Int(pixel[1]) + Int(pixel[2])) / 3 < 100
     }
 
     // MARK: - Helpers

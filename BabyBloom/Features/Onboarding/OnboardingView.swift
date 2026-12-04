@@ -66,7 +66,7 @@ struct OnboardingView: View {
                     case .birth: BirthPage(birthDate: $birthDate, gender: $gender,
                                            gestationalWeeks: $gestationalWeeks,
                                            wasBornEarly: $wasBornEarly,
-                                           onBack: back)
+                                           onBack: back, dayPlanOn: dayPlanOn)
                     case .schedule: SchedulePage(edit: scheduleEdit,
                                                  onSet: { time, minutes in changeSchedule { $0.set(time, to: minutes) } },
                                                  onFix: { bedtime in changeSchedule { $0.applyFix(bedtime: bedtime) } },

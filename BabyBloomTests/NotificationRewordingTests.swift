@@ -52,7 +52,8 @@ final class NotificationRewordingTests: XCTestCase {
         let calendar = Calendar.current
         switch scenario {
         case .awake:
-            manager.onFeedingSaved(ageMonths: 0, babyName: babyName, isActiveBF: true, feedingsNow: [now])
+            manager.onFeedingSaved(ageMonths: 0, babyName: babyName, runningBreastfeedStart: now,
+                                   feedingsNow: [now])
             manager.onSleepEnded(ageMonths: 0, endedAt: now)
             manager.scheduleIdleReminder()
             UserDefaults.standard.set(3600, forKey: "BBWeeklyNotifyIn")

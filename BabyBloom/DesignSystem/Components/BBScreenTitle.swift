@@ -244,21 +244,36 @@ struct BBSteppedTitle: View {
 }
 
 /// `BBScreenHeading` as a List's first section: flush with the sections'
-/// edges, where the bar's large title stands, on the screen's ground, with
-/// no separator, and lg above the next section as in a stack (the list's
-/// own section gap is half as much again). Where the bar holds the title it
-/// is no row at all, so the list starts where it did.
+/// edges, where the bar's large title stands, on the screen's ground, and
+/// lg above the next section as in a stack (the list's own section gap is
+/// half as much again). Where the bar holds the title there is no section
+/// at all, so the list starts where it did.
+///
+/// The heading is the section's header, not a row: a row is cut by the
+/// cell's rounded corners, which took about 4 pt off the first glyphs of a
+/// two-line heading (fr «Indications masquées» on 320 pt). A header is not
+/// clipped; its own capitals and insets are turned off.
 struct BBScreenListHeading: View {
     let title: String
 
+    /// The grouped list's margin above a first section that has no header.
+    /// A header with zero insets gives it up, which lifted the heading 35 pt
+    /// above where its row stood; the padding puts it back (5 pt higher at
+    /// Large, where the row's 44-pt minimum height centred it lower).
+    static let topMargin: CGFloat = 35
+
+    @Environment(\.bbScreenTitleInBar) private var inBar
+
     var body: some View {
-        Section {
-            BBScreenHeading(title: title, topPadding: 0)
-                .listRowInsets(EdgeInsets())
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
+        if !inBar {
+            Section {
+            } header: {
+                BBScreenHeading(title: title, topPadding: Self.topMargin)
+                    .textCase(nil)
+                    .listRowInsets(EdgeInsets())
+            }
+            .listSectionSpacing(BBTheme.Spacing.lg)
         }
-        .listSectionSpacing(BBTheme.Spacing.lg)
     }
 }
 

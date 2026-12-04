@@ -27,6 +27,14 @@ struct BBSleepQuestionSheet: View {
         _times = State(initialValue: Self.times(of: session.sleep))
     }
 
+    /// Large at the accessibility sizes, and in regular width: on the iPad
+    /// the medium detent floats as a short card with the second action at
+    /// its lower edge. The presenter passes its width: a detent changed on
+    /// appear could show the medium one for a moment first.
+    static func opensLarge(at size: DynamicTypeSize, width: UserInterfaceSizeClass?) -> Bool {
+        size.isAccessibilitySize || width == .regular
+    }
+
     private static func times(of sleep: SleepPiece) -> SleepFormTimes {
         SleepFormTimes(start: sleep.start, end: sleep.end ?? sleep.start)
     }

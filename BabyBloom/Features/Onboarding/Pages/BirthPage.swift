@@ -12,7 +12,14 @@ struct BirthPage: View {
     @Binding var gestationalWeeks: Double
     @Binding var wasBornEarly: Bool
     let onBack: () -> Void
+    var dayPlanOn: Bool = DayPlanFlag.isOn
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    /// With the day plan the corrected age also drives the sleep plan, so the
+    /// hint says so; the profile sheet shows the same switch and reads it here.
+    static func pretermHintKey(dayPlanOn: Bool = DayPlanFlag.isOn) -> String {
+        dayPlanOn ? "form.preterm_plan_hint" : "form.preterm_hint"
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -64,7 +71,7 @@ struct BirthPage: View {
                     // real baby against fiction.
                     BBOptionalMeasureToggle(
                         title: "form.preterm".l,
-                        hint: "form.preterm_hint".l,
+                        hint: Self.pretermHintKey(dayPlanOn: dayPlanOn).l,
                         isOn: $wasBornEarly,
                         value: $gestationalWeeks,
                         range: 22...36, step: 1,

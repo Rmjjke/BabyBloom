@@ -324,6 +324,32 @@ final class SleepPlanListTests: XCTestCase {
         XCTAssertTrue(before)
     }
 
+    /// An abandoned day keeps the plain plan, whose windows do not start at
+    /// the logged wake: "Now" shows that wake and no planned time awake.
+    func testAnAbandonedDaysNowHasTheWakeButNoPlannedTimeAwake() {
+        var seen = false
+        walk(fixture(.dayAbandoned), from: 930, to: 930) { moment in
+            XCTAssertTrue(moment.now.plan.abandoned)
+            XCTAssertTrue([.justWoke, .soon, .nextSleep].contains(moment.list.state), "\(moment.list.state)")
+            XCTAssertEqual(moment.list.top, .awake(wokeUp: self.moment(0, 645), plannedAwakeMinutes: nil))
+            let labels = moment.content.top?.parts.compactMap { part -> String? in
+                if case .value(let value) = part { return value.label }
+                return nil
+            }
+            XCTAssertEqual(labels, ["nextsleep.row_woke_up".l])
+            seen = true
+        }
+        XCTAssertTrue(seen)
+        walk(fixture(.dayOnPlan), from: 480, to: 480) { moment in
+            XCTAssertFalse(moment.now.plan.abandoned)
+            let labels = moment.content.top?.parts.compactMap { part -> String? in
+                if case .value(let value) = part { return value.label }
+                return nil
+            }
+            XCTAssertEqual(labels, ["nextsleep.row_woke_up".l, "dayplan.planned_awake".l], "a usual day keeps it")
+        }
+    }
+
     func testAnEmptyDayListsOnlyWhatIsStillAhead() {
         walk(fixture(.firstDay), from: 660, to: 660) { moment in
             let list = moment.list
