@@ -40,7 +40,10 @@ final class OnboardingPageLayoutTests: XCTestCase {
         let birth = Date().addingTimeInterval(-60 * 86_400)
         let pages: [(button: String, page: AnyView)] = [
             ("button.next".l, AnyView(FactPage(babyName: "Mia", birthDate: birth, feedingType: .breast, onContinue: {}))),
-            ("onboarding.widget.cta".l, AnyView(WidgetShowcasePage(babyName: "Mia", isFinishing: false, onFinish: {}))),
+            ("onboarding.plan.widget_cta".l, AnyView(WidgetShowcasePage(babyName: "Mia", isFinishing: false,
+                                                                         dayPlanOn: true, onFinish: {}))),
+            ("onboarding.widget.cta".l, AnyView(WidgetShowcasePage(babyName: "Mia", isFinishing: false,
+                                                                    dayPlanOn: false, onFinish: {}))),
         ]
         for (button, page) in pages {
             // The page on the flow's ground, as OnboardingView stacks them.

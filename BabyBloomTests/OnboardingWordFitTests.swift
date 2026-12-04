@@ -65,7 +65,7 @@ final class OnboardingWordFitTests: XCTestCase {
         for language in FitLanguage.all {
             language.apply()
             let qualifier = "272 Large"
-            let welcome = try page(WelcomePage(onStart: {}), screen, language, "welcome edges \(qualifier)")
+            let welcome = try page(WelcomePage(dayPlanOn: false, onStart: {}), screen, language, "welcome edges \(qualifier)")
             let titles = try texts(welcomeTitleKeys, in: welcome, "\(language) \(qualifier)")
             try assertTaglineWhole(in: welcome, language, qualifier)
             // Unpinned languages: only whole words, no shape.
@@ -91,7 +91,7 @@ final class OnboardingWordFitTests: XCTestCase {
             language.apply()
             let qualifier = "240 Large"
             let bullets = try texts(notificationBulletKeys,
-                                    in: page(NotificationsPage(babyName: "Mia", onContinue: {}), screen,
+                                    in: page(NotificationsPage(babyName: "Mia", dayPlanOn: false, onContinue: {}), screen,
                                              language, "notifications edges \(qualifier)"),
                                     "\(language) \(qualifier)")
             // Unpinned languages: only whole words, no shape.
@@ -223,7 +223,7 @@ final class OnboardingWordFitTests: XCTestCase {
                         expectedStacked(surface, width: width, language: language, bold: bold, size: size)
                     }
 
-                    let welcome = try page(WelcomePage(onStart: {}), screen, language,
+                    let welcome = try page(WelcomePage(dayPlanOn: false, onStart: {}), screen, language,
                                            "welcome edges \(qualifier)", weight: weight)
                     let titles = try texts(welcomeTitleKeys, in: welcome, "\(name) welcome")
                     try assertTaglineWhole(in: welcome, bold: bold, language, qualifier)
@@ -233,7 +233,7 @@ final class OnboardingWordFitTests: XCTestCase {
                     assertWordsWhole(titles, welcomeFont, bold: bold, language, qualifier)
 
                     let bullets = try texts(notificationBulletKeys,
-                                            in: page(NotificationsPage(babyName: "Mia", onContinue: {}), screen,
+                                            in: page(NotificationsPage(babyName: "Mia", dayPlanOn: false, onContinue: {}), screen,
                                                      language, "notifications edges \(qualifier)", weight: weight),
                                             "\(name) notifications")
                     if let stacked = expected(.notifications) {

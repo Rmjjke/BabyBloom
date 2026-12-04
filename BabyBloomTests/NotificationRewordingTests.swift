@@ -44,6 +44,8 @@ final class NotificationRewordingTests: XCTestCase {
 
     /// The kinds that can be pending together; the sleep pair and the two
     /// growth signals exclude each other, so they come in separate passes.
+    /// The sleep pair is the plan-off one: with the plan on the sleep
+    /// reminders are rebuilt in the new language instead.
     private enum Scenario: CaseIterable { case awake, asleep, newborn, older }
 
     private func post(_ scenario: Scenario, babyName: String) {
@@ -54,12 +56,12 @@ final class NotificationRewordingTests: XCTestCase {
         case .awake:
             manager.onFeedingSaved(ageMonths: 0, babyName: babyName, runningBreastfeedStart: now,
                                    feedingsNow: [now])
-            manager.onSleepEnded(ageMonths: 0, endedAt: now)
+            manager.onSleepEnded(ageMonths: 0, endedAt: now, dayPlanOn: false)
             manager.scheduleIdleReminder()
             UserDefaults.standard.set(3600, forKey: "BBWeeklyNotifyIn")
             manager.rescheduleWeeklySummary()
         case .asleep:
-            manager.onSleepStarted(ageMonths: 0, babyName: babyName, isNight: false)
+            manager.onSleepStarted(ageMonths: 0, babyName: babyName, isNight: false, dayPlanOn: false)
         case .newborn:
             let birth = calendar.date(byAdding: .day, value: -5, to: now)!
             manager.onGrowthDataChanged(

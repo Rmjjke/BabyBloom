@@ -3010,8 +3010,8 @@ persisted, and there is no `hasShownSplash` flag.
 **One switch, `DayPlanFlag`** (`Core/Runtime/`), stands over every visible
 change of the day plan: the screens, the widget and the services that show
 or schedule something ask `DayPlanFlag.isOn`; the engine modules carry no
-flag. Off, the app behaves as 1.4.0. The compiled default is off until the
-release turns it on; on the simulator `-BBDayPlan on|off` overrides it for
+flag. Off, the app behaves as 1.4.0. The compiled default is on (since
+1.5.0); on the simulator `-BBDayPlan on|off` overrides it for
 one launch, and a value that is neither calls `fatalError`. The app copies
 the effective value into the App Group at launch (`bb.dayPlan.enabled`) and
 the widget reads that copy, since an extension gets no launch arguments.

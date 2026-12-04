@@ -14,6 +14,8 @@ appId: com.nenita.app
     stopApp: true
     arguments:
       "-BBSkipSplash": "true"
+      # The nine pages of the day plan off; ONBOARDING-day-plan walks the ten.
+      "-BBDayPlan": "off"
       "-appLanguage": "ru"
       "-appAppearance": "dark"
 
