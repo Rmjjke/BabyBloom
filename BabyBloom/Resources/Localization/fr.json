@@ -1010,7 +1010,7 @@
   "sleeplog.earlier_times": "Choix dans « Plus tôt… »",
   "sleeplog.earlier_times_none": "Aucun",
   "sleeplog.earlier_times_footer": "Ces choix apparaissent quand vous touchez « Plus tôt… ». Si vous n’en gardez aucun, il ne reste que « Heure exacte ».",
-  "sleeplog.ago.one": "il y a %d min",
-  "sleeplog.ago.many": "il y a %d min",
-  "sleeplog.ago.other": "il y a %d min"
+  "sleeplog.ago.one": "Il y a %d min",
+  "sleeplog.ago.many": "Il y a %d min",
+  "sleeplog.ago.other": "Il y a %d min"
 }

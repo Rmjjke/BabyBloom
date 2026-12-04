@@ -997,6 +997,6 @@
   "sleeplog.earlier_times": "Opciones en «Antes…»",
   "sleeplog.earlier_times_none": "Ninguna",
   "sleeplog.earlier_times_footer": "Estas opciones aparecen al tocar «Antes…». Si no eliges ninguna, solo queda «Hora exacta».",
-  "sleeplog.ago.one": "hace %d min",
-  "sleeplog.ago.other": "hace %d min"
+  "sleeplog.ago.one": "Hace %d min",
+  "sleeplog.ago.other": "Hace %d min"
 }

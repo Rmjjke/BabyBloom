@@ -997,6 +997,6 @@
   "sleeplog.earlier_times": "Tider i «Tidligere…»",
   "sleeplog.earlier_times_none": "Ingen",
   "sleeplog.earlier_times_footer": "Disse tidene vises når du trykker på «Tidligere…». Hvis du ikke velger noen, finnes bare «Nøyaktig tid».",
-  "sleeplog.ago.one": "for %d min siden",
-  "sleeplog.ago.other": "for %d min siden"
+  "sleeplog.ago.one": "For %d min siden",
+  "sleeplog.ago.other": "For %d min siden"
 }
