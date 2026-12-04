@@ -29,7 +29,8 @@ extension WeeklySummary.Input {
     /// morning ends. Growth is read whole, since a weighing pair can reach
     /// further back.
     @MainActor
-    static func load(in context: ModelContext, now: Date) -> WeeklySummary.Input? {
+    static func load(in context: ModelContext, now: Date,
+                     bySleepDay: Bool = DayPlanFlag.isOn) -> WeeklySummary.Input? {
         var babyQuery = FetchDescriptor<Baby>(sortBy: [SortDescriptor(\.createdAt)])
         babyQuery.fetchLimit = 1
         guard let baby = (try? context.fetch(babyQuery))?.first else { return nil }
@@ -45,6 +46,6 @@ extension WeeklySummary.Input {
             predicate: #Predicate { $0.time >= since }))) ?? []
         let growth = (try? context.fetch(FetchDescriptor<GrowthEntry>())) ?? []
         return WeeklySummary.Input(baby: baby, feeds: feeds, sleeps: sleeps, diapers: diapers,
-                                   growth: growth, events: events, now: now)
+                                   growth: growth, events: events, now: now, bySleepDay: bySleepDay)
     }
 }

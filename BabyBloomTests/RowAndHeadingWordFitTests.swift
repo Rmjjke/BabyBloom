@@ -100,6 +100,8 @@ final class RowAndHeadingWordFitTests: XCTestCase {
     }
 
     private static let side: CGFloat = 2700
+    /// A row's switch (51 pt) and the inset after it, with room to spare.
+    private static let switchEdge: CGFloat = 90
     private static let height: CGFloat = side
 
     private func checkScenes(width: CGFloat) throws {
@@ -116,6 +118,29 @@ final class RowAndHeadingWordFitTests: XCTestCase {
             }
         }
         XCTAssert(misses.isEmpty, "\(misses.count) misses:\n" + misses.joined(separator: "\n"))
+    }
+
+    /// The texts of a column the read lines do not hold whole; each entry
+    /// lists alternatives, one of which must be drawn.
+    private static func misses(of texts: [[String]], in lines: [DrawnTextReader.Line], language: FitLanguage) -> [String] {
+        var judge = DrawnWordJudge(lines: lines, script: isCJK(language.base) ? .cjk : .words)
+        var misses: [String] = []
+        // Longest first: a short text (one month's title) would otherwise
+        // take the lines of a longer one that holds it (a two-month week).
+        let ordered = texts.sorted { lhs, rhs in
+            lhs.map { DrawnWordJudge.skeleton($0).count }.max() ?? 0 > rhs.map { DrawnWordJudge.skeleton($0).count }.max() ?? 0
+        }
+        for alternatives in ordered {
+            var firstMiss: String?
+            var drawn = false
+            for text in alternatives {
+                var trial = judge
+                guard let verdict = trial.judge(text) else { judge = trial; drawn = true; break }
+                firstMiss = firstMiss ?? verdict
+            }
+            if !drawn, let firstMiss { misses.append(firstMiss) }
+        }
+        return misses
     }
 
     /// Hosts the columns side by side in scenes a hosted layer can draw: one
@@ -168,24 +193,20 @@ final class RowAndHeadingWordFitTests: XCTestCase {
             CGRect(x: columns[..<index].reduce(0) { $0 + $1.width }, y: 0, width: columns[index].width, height: Self.height)
         }
         let columnLines = try DrawnTextReader.lines(in: image, rects: rects, scale: scale, languages: Self.recognition(language.base))
-        for (column, lines) in zip(columns, columnLines) {
+        for (index, (column, lines)) in zip(columns, columnLines).enumerated() {
             defer { x += column.width }
-            var judge = DrawnWordJudge(lines: lines, script: Self.isCJK(language.base) ? .cjk : .words)
-            var columnMisses: [String] = []
-            // Longest first: a short text (one month's title) would otherwise
-            // take the lines of a longer one that holds it (a two-month week).
-            let ordered = column.texts.sorted { lhs, rhs in
-                lhs.map { DrawnWordJudge.skeleton($0).count }.max() ?? 0 > rhs.map { DrawnWordJudge.skeleton($0).count }.max() ?? 0
-            }
-            for alternatives in ordered {
-                var firstMiss: String?
-                var drawn = false
-                for text in alternatives {
-                    var trial = judge
-                    guard let verdict = trial.judge(text) else { judge = trial; drawn = true; break }
-                    firstMiss = firstMiss ?? verdict
-                }
-                if !drawn, let firstMiss { columnMisses.append(firstMiss) }
+            var columnMisses = Self.misses(of: column.texts, in: lines, language: language)
+            // The recogniser can garble or drop a line that stands beside a
+            // switch, so a column with a miss is read again without its
+            // trailing edge, where the switches sit, and the miss stands only
+            // if that read misses too. Leaving pixels out never makes a cut
+            // word whole.
+            if !columnMisses.isEmpty {
+                var rect = rects[index]
+                rect.size.width -= Self.switchEdge
+                let again = try DrawnTextReader.lines(in: image, rect: rect, scale: scale,
+                                                      languages: Self.recognition(language.base))
+                if Self.misses(of: column.texts, in: again, language: language).isEmpty { columnMisses = [] }
             }
             if !columnMisses.isEmpty {
                 misses += columnMisses.map { "\(tag) \(Int(column.width)) pt: \($0)" }
@@ -292,9 +313,9 @@ final class RowAndHeadingWordFitTests: XCTestCase {
                 babyName: name, birthDate: Date().addingTimeInterval(-10 * 86_400), gender: .female,
                 birthWeightKg: 3.45, gestationalWeeks: nil, onContinue: {})),
                    texts: [[String(format: "onboarding.showcase.title".l, name)], ["section.who_percentiles".l]]),
-            Column(width: w, view: screen(NotificationsPage(babyName: name, onContinue: {})),
+            Column(width: w, view: screen(NotificationsPage(babyName: name, dayPlanOn: false, onContinue: {})),
                    texts: [[String(format: "onboarding.notify.title".l, name)]]),
-            Column(width: w, view: screen(WidgetShowcasePage(babyName: name, isFinishing: false, onFinish: {})),
+            Column(width: w, view: screen(WidgetShowcasePage(babyName: name, isFinishing: false, dayPlanOn: false, onFinish: {})),
                    texts: [["onboarding.widget.free_title".l]]),
         ]
         return [settings, switches, feeding, export, headings] + charts + onboarding

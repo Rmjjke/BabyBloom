@@ -5,12 +5,12 @@ import Foundation
 /// app behaves as 1.4.0. The engine modules carry no flag: only the screens,
 /// the widget and the services that show or schedule something ask it.
 ///
-/// Compiled default off until the release turns it on. On the simulator
-/// `-BBDayPlan on|off` overrides the default for one launch. The app copies
+/// Compiled default on. On the simulator `-BBDayPlan on|off` overrides the
+/// default for one launch, so a check can still see 1.4.0. The app copies
 /// the effective value into the App Group at launch (`mirror`), and the
 /// widget reads that copy, since an extension gets no launch arguments.
 enum DayPlanFlag {
-    static let compiledDefault = false
+    static let compiledDefault = true
 
     static let mirrorKey = "bb.dayPlan.enabled"
 

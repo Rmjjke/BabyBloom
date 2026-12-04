@@ -21,15 +21,15 @@ final class DayPlanTestHooksTests: XCTestCase {
 
     // MARK: The flag
 
-    /// Shipping with it on would show every unfinished screen.
-    func testTheFlagIsCompiledOff() {
-        XCTAssertFalse(DayPlanFlag.compiledDefault)
-        XCTAssertFalse(DayPlanFlag.isOn, "the test host launches without -BBDayPlan")
+    /// The release ships the day plan; only the simulator lever turns it off.
+    func testTheFlagIsCompiledOn() {
+        XCTAssertTrue(DayPlanFlag.compiledDefault)
+        XCTAssertTrue(DayPlanFlag.isOn, "the test host launches without -BBDayPlan")
     }
 
     func testTheLaunchArgumentReadsOnAndOffInAnySpelling() {
-        XCTAssertEqual(DayPlanFlag.resolve(argument: nil), false)
-        XCTAssertEqual(DayPlanFlag.resolve(argument: nil, default: true), true)
+        XCTAssertEqual(DayPlanFlag.resolve(argument: nil), true)
+        XCTAssertEqual(DayPlanFlag.resolve(argument: nil, default: false), false)
         for on in ["on", "ON", "true", "yes", "1"] { XCTAssertEqual(DayPlanFlag.resolve(argument: on), true, on) }
         for off in ["off", "Off", "false", "no", "0"] { XCTAssertEqual(DayPlanFlag.resolve(argument: off), false, off) }
         // A typo is not "off": the launch traps instead of running the wrong app.
@@ -39,10 +39,10 @@ final class DayPlanTestHooksTests: XCTestCase {
     /// The widget reads the copy; before the app's first launch there is none.
     func testTheWidgetReadsTheMirroredFlag() {
         XCTAssertEqual(DayPlanFlag.read(from: suite), DayPlanFlag.compiledDefault)
-        suite.set(true, forKey: DayPlanFlag.mirrorKey)
-        XCTAssertTrue(DayPlanFlag.read(from: suite))
+        suite.set(false, forKey: DayPlanFlag.mirrorKey)
+        XCTAssertFalse(DayPlanFlag.read(from: suite))
         DayPlanFlag.mirror(into: suite)
-        XCTAssertEqual(suite.object(forKey: DayPlanFlag.mirrorKey) as? Bool, false,
+        XCTAssertEqual(suite.object(forKey: DayPlanFlag.mirrorKey) as? Bool, true,
                        "the launch's value replaces a previous launch's")
     }
 

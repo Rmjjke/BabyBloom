@@ -82,6 +82,8 @@ final class EndBeforeStartTests: XCTestCase {
 
     // MARK: The weekly card, from the store
 
+    /// By start date, as 1.4.0 files the week; the sleep day leaves a row
+    /// with no length out (SleepNoLengthTests).
     func testTheWeeklyCardReadsTheRowAsZero() throws {
         let (container, context) = try makeContext()
         context.insert(Baby(name: "Mia", birthDate: date(6, 1, 12), gender: .female, feedingType: .breast))
@@ -89,7 +91,7 @@ final class EndBeforeStartTests: XCTestCase {
         context.insert(night())
         try context.save()
 
-        let input = try XCTUnwrap(WeeklySummary.Input.load(in: context, now: now))
+        let input = try XCTUnwrap(WeeklySummary.Input.load(in: context, now: now, bySleepDay: false))
         let week = try XCTUnwrap(WeeklySummary.make(now: now, input: input)).current
 
         XCTAssertEqual(week.sleepByDay[2], 0, "Wednesday: the row reads 0 min")

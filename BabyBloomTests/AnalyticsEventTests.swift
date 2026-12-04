@@ -241,14 +241,15 @@ final class AnalyticsEventTests: XCTestCase {
     }
 
     /// Both onboarding events carry the flow version, so the funnel of this
-    /// flow is never mixed with the one before it, which sent no version.
+    /// flow is never mixed with the one before it, which sent no version. The
+    /// build ships the day plan, so it is the ten pages' 3.
     func testOnboardingEventsCarryTheFlowVersion() {
         let events: [AnalyticsEvent] = [
             .onboardingPageViewed(.welcome), .onboardingPageViewed(.widgets),
             .onboardingCompleted(birthMeasurementsKnown: true),
         ]
         for event in events {
-            XCTAssertEqual(event.properties[.flowVersion], .int(2), "\(event)")
+            XCTAssertEqual(event.properties[.flowVersion], .int(3), "\(event)")
         }
     }
 
