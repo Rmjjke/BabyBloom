@@ -125,8 +125,9 @@ take an optional reading, so a day's total cannot differ between them. The
 Sleep tab's History list stays records by start time. The store
 bridges fill it only with `DayPlanFlag` on (`SleepDayReading.current`); a
 reader given none counts records as 1.4.0 did. The report's longest sleep
-is the longest piece, the CSV stays one row a record, the offer cards' bars
-count records, and the Live Activity reads the running record. The widget
+is the longest piece, dated by the sleep day it is filed on
+(`PeriodSummary.longestSleepDay`; without a reading, its start's day), the
+CSV stays one row a record, the offer cards' bars count records, and the Live Activity reads the running record. The widget
 shows a finished night as its whole time asleep (`SleepDays.lastSleep`,
 built into both targets) from 36 h of sleep it fetches with the flag on.
 Home's sleep target with the flag on is the table's usual night plus usual
@@ -1588,8 +1589,9 @@ bar keeps its large title and the heading draws nothing, not even stack
 spacing. Where it misses, the bar goes inline and the heading shows the
 title: largeTitle bold, wrapping between words, stepping to title1, title2
 and title3 while its widest word misses the width with sm 8 to spare
-(`WidestWordIdeal`'s `spare`). The system's Bold Text sets these faces
-heavier than a measure can ask for (es «Medicamentos» in title2 at AX2:
+(`WidestWordIdeal`'s `spare`), then title3 capped at AX1's size and on down
+to Large's (sv «Sömnpåminnelser» at AX2 on 320 pt). The system's Bold Text
+sets these faces heavier than a measure can ask for (es «Medicamentos» in title2 at AX2:
 about 290 pt against 288 on a 320-pt screen), so title3 is the step the
 heading lands on there. `EmptyStateView`'s title steps the same way: drawn
 at AX1's size, then xxxLarge's, while its widest word misses the card's line
@@ -1938,8 +1940,10 @@ they changed stays. The pickers (`BBScheduleTimes`) and the fit check
 hides while it does. The nap count is not asked. `createAndFinish` passes the
 `Saved` to `OnboardingBabyBuilder.build(schedule:)`, which stores only the
 parent's times, so a default keeps following the age; Home then opens on the
-card's empty state, the base plan's next slot. With the flag on, the welcome
-page's promise replaces the tagline, and the notifications page, three facts
+card's empty state, the base plan's next slot; from 5 minutes past that time
+(only bedtime can be, with no record) the hero labels it as the plan's
+(`nextsleep.in_plan_soft`) and the card still names no amount. With the
+flag on, the welcome page's promise replaces the tagline, and the notifications page, three facts
 (`OnboardingFacts.dayPlanKeys`) and the last page take the `onboarding.plan.*`
 texts.
 
@@ -1968,6 +1972,10 @@ size it is offered: its blobs, larger than a small phone, are drawn in an
 button of its own puts its content in `onboardingCenteredScroll` (centred
 while it fits, scrolling at the accessibility sizes on a small phone) and the
 button under it, outside the scroll, so the button never leaves the screen;
+the name page passes `keepsFieldInView`, so where the room the keyboard
+leaves cannot show its focused field whole with sm clear above Next (a
+two-line title with Bold Text) it scrolls just that far, and where it can,
+nothing moves;
 the quiz pages scroll above the shared nav. `OnboardingPageLayoutTests` pins
 the ground's size to its proposal, portrait and landscape, and, in a window
 shorter than the content, the button inside the screen (DECISIONS 2026-11-06).
@@ -1987,11 +1995,15 @@ the feeding subtitle (`FeedingHint`) steps down from the reader's size to
 AX1's, then xxxLarge's, only where one word misses its column. The setup
 pages' titles (name, birth, feeding, growth) and the paywall hero's are
 `BBSteppedTitle` (`DesignSystem/Components/BBScreenTitle.swift`): title1,
-stepping to title2 and title3 while the widest word misses the column with
-sm 8 to spare, as `BBScreenHeading` steps.
+stepping to title2 while the widest word misses the column with sm 8 to
+spare, as `BBScreenHeading` steps, then a `BBSteppedText` in title3, which
+steps to AX1's size and down to Large's (fi «nukkumaanmenoajat?» at AX2 on
+320 pt). Under its icon a bullet of `OnboardingBulletList` is a
+`BBSteppedText` too, for a word that misses the card even there.
 `OnboardingWordFitTests` pins the shapes in narrow windows at Large and, when
 the simulator runs at AX1 or AX2, every word whole on 320 and 375 pt, with
-each title's face and the percentile card's label size, on the showcase and
+each title's face (the day plan's schedule title included), the plan's
+notification bullets and the percentile card's label size, on the showcase and
 as the Growth screen sets the card (DECISIONS 2026-11-07, 2026-11-13).
 
 Two of those pages show the REAL product rather than a picture of it.

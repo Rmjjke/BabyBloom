@@ -113,6 +113,20 @@ final class SleepCardTests: XCTestCase {
         XCTAssertEqual(now.plan.lastRealSleepEndMinutes, 420, "with no record the day starts at the schedule's wake")
     }
 
+    /// Nothing logged: the card says how late the plan is only from 5 minutes
+    /// past bedtime, so its label can name the time as the plan's.
+    func testNothingLoggedPastBedtimeCarriesHowLate() {
+        let empty = day([])
+        let before = read(empty, at: 1170 + 4)
+        XCTAssertEqual(before.card.state, .empty)
+        XCTAssertNil(before.card.line, "under 5 minutes past is on time")
+        let past = read(empty, at: 1170 + 5)
+        XCTAssertEqual(past.card.state, .empty)
+        XCTAssertEqual(past.card.line, .pastPlan(5))
+        XCTAssertEqual(past.card.next, .night(bedtimeMinutes: 1170))
+        XCTAssertEqual(read(empty, at: 1170 + 102).card.line, .pastPlan(100))
+    }
+
     func testAWakingBeforeTheMorningEdgeReadsNightWakingNotUnlogged() {
         // The night ended at 02:40; at 03:00 nothing else is logged.
         var pieces = usualDays()
@@ -801,6 +815,13 @@ extension SleepCardTests {
                 if now.notice == .addSleeps { XCTAssertFalse(SleepNow.addSleepsHiddenIn.contains(state), at) }
 
                 switch state {
+                case .empty:
+                    // Only how late the plan is, from 5 minutes on.
+                    if case .pastPlan(let over)? = now.card.line {
+                        XCTAssertGreaterThanOrEqual(over, 5, at)
+                    } else {
+                        XCTAssertNil(now.card.line, at)
+                    }
                 case _ where Self.planless.contains(state):
                     XCTAssertNil(now.card.line, at)
                 case .soon:

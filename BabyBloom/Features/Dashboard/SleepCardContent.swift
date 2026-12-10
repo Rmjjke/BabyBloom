@@ -101,7 +101,11 @@ struct SleepCardContent: Equatable {
         case .empty:
             layout = .empty
             title = "nextsleep.next_sleep".l
-            hero = Self.hero(card.next)
+            // Once the planned time has passed, the label names it as the
+            // plan's rather than as the next sleep still ahead; no amount.
+            var past = false
+            if case .pastPlan? = card.line { past = true }
+            hero = Self.hero(card.next, label: past ? "nextsleep.in_plan_soft" : nil)
             line = SpokenText("nextsleep.log_wake_body".l)
             action = .addSleep(.nap)
         case .nightOnly:

@@ -111,7 +111,10 @@ struct OnboardingBulletList: View {
                 if stacked {
                     VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
                         icon
-                        styled(Text(bullet.text))
+                        // Under its icon a word can still miss the card's
+                        // width (da «Søvnpåmindelserne» on 320 pt at AX2):
+                        // the text then steps down a size.
+                        styled(BBSteppedText(bullet.text, face: Self.textFace))
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 } else {
@@ -125,6 +128,8 @@ struct OnboardingBulletList: View {
         }
     }
 
+    private static let textFace = BBSteppedText.Face(size: 14, style: .body, weight: .medium, design: .rounded)
+
     private func styled(_ text: some View) -> some View {
         text
             .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .medium, design: .rounded))
@@ -136,14 +141,44 @@ struct OnboardingBulletList: View {
 /// Vertically centred content that falls back to scrolling. Pages built on
 /// bare Spacers squeeze their texts at large type sizes and truncate the
 /// question; a scroll view lets the title take the height it needs.
-func onboardingCenteredScroll<Content: View>(@ViewBuilder _ content: @escaping () -> Content) -> some View {
+///
+/// `keepsFieldInView` is for a page with a focused field, marked by
+/// `onboardingKeptInView()`: where the space the keyboard leaves cannot show
+/// the field whole with sm clear under it (a two-line title with Bold Text),
+/// the page scrolls just that far. Where it can, nothing moves, since a
+/// scroll never passes the content's top.
+func onboardingCenteredScroll<Content: View>(keepsFieldInView: Bool = false,
+                                             @ViewBuilder _ content: @escaping () -> Content) -> some View {
     GeometryReader { geo in
-        ScrollView(showsIndicators: false) {
-            content()
-                .frame(maxWidth: .infinity, minHeight: geo.size.height)
+        ScrollViewReader { proxy in
+            ScrollView(showsIndicators: false) {
+                content()
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            // The keyboard rises after the page appears and shrinks the space.
+            .onChange(of: geo.size.height) {
+                if keepsFieldInView { proxy.scrollTo(OnboardingKeptInView.id, anchor: .bottom) }
+            }
         }
-        .scrollBounceBehavior(.basedOnSize)
     }
+}
+
+extension View {
+    /// The field `onboardingCenteredScroll(keepsFieldInView:)` keeps in view.
+    /// The page scrolls to a clear shape behind it that reaches sm further
+    /// down; the negative padding leaves the field's own layout as it was.
+    func onboardingKeptInView() -> some View {
+        background {
+            Color.clear
+                .id(OnboardingKeptInView.id)
+                .padding(.bottom, -BBTheme.Spacing.sm)
+        }
+    }
+}
+
+private enum OnboardingKeptInView {
+    static let id = "onboarding.kept-in-view"
 }
 
 func backButton(action: @escaping () -> Void) -> some View {

@@ -253,6 +253,22 @@ final class OnboardingWordFitTests: XCTestCase {
                     try assertTitle("onboarding.name_title", in: namePage, column: width - 48, bold: bold,
                                     language, qualifier)
 
+                    // The day plan's pages: the schedule's title past title3
+                    // (fi «nukkumaanmenoajat?») and a bullet under its icon
+                    // (da «Søvnpåmindelserne») step down a size.
+                    let schedule = try page(schedulePage(), screen, language, "schedule edges \(qualifier)",
+                                            weight: weight)
+                    try assertTitle("onboarding.plan.schedule_title", in: schedule, column: width - 48, bold: bold,
+                                    language, qualifier)
+                    let planBullets = try texts(planBulletKeys,
+                                                in: page(NotificationsPage(babyName: "Mia", dayPlanOn: true,
+                                                                           onContinue: {}),
+                                                         screen, language, "plan notifications edges \(qualifier)",
+                                                         weight: weight),
+                                                "\(name) plan notifications")
+                    // The page's 24 a side and the card's 24.
+                    assertBullets(planBullets, column: width - 96, bold: bold, language, qualifier)
+
                     // The page's 24 a side, the card's 16, the ring and its gap.
                     let showcase = try page(showcasePage(), screen, language, "showcase edges \(qualifier)",
                                             weight: weight)
@@ -324,8 +340,17 @@ final class OnboardingWordFitTests: XCTestCase {
                                     "onboarding.feature.growth", "nav.diapers"]
     private let notificationBulletKeys = ["onboarding.notify.b1", "onboarding.notify.b2", "onboarding.notify.b3"]
 
+    private let planBulletKeys = ["onboarding.plan.notify_b1", "onboarding.plan.notify_b2",
+                                  "onboarding.plan.notify_b3"]
+
     private func feedingPage() -> FeedingPage {
         FeedingPage(feedingType: .constant(.breast), babyName: "Mia", onBack: {})
+    }
+
+    /// A six-month-old's defaults: they fit, so the preview shows.
+    private func schedulePage() -> SchedulePage {
+        SchedulePage(edit: SleepScheduleEdit(saved: .init(), ageMonths: 6), onSet: { _, _ in }, onFix: { _ in },
+                     onBack: {})
     }
 
     /// The showcase with a birth weight, so it shows the percentile card.
@@ -513,8 +538,43 @@ final class OnboardingWordFitTests: XCTestCase {
                        accuracy: 1, "\(name): not set at \(setAt.rawValue)", file: file, line: line)
     }
 
-    /// A page's title takes the first of title1, title2 and title3 whose
-    /// widest unit fits the column with the heading's spare, title3 where none
+    /// A bullet beside its icon is set at the list's size; under it, a word
+    /// that still misses the card steps the text down (`BBSteppedText`): it
+    /// is set at the first of the reader's size and the smaller steps whose
+    /// widest unit fits, and keeps every unit whole.
+    private func assertBullets(_ bullets: [(key: String, element: HostedAccessibility.Element)], column: CGFloat,
+                               bold: Bool, _ language: FitLanguage, _ qualifier: String,
+                               file: StaticString = #filePath, line: UInt = #line) {
+        let face = BBSteppedText.Face(size: 14, style: .body, weight: .medium, design: .rounded)
+        let stepped = BBSteppedText("", face: face)
+        let sizes = [stepped.naturalSize] + PercentileLabel.steps.map(stepped.steppedSize)
+        for bullet in bullets {
+            // Under its icon the text starts at the page's 24 plus the card's
+            // 24 and may step down; beside the icon it is only read whole.
+            guard abs(bullet.element.frame.minX - 48) < 0.5 else {
+                assertWordsWhole([bullet], bulletFont, bold: bold, language, qualifier, file: file, line: line)
+                continue
+            }
+            let widest = sizes.map { FitMeasure.widestUnit(bullet.element.label, font: face.font($0), bold: bold) }
+            // The column falls on a pixel: a third of a point either way.
+            let index = widest.firstIndex { $0 <= column + 0.5 }
+            check(language, "\(bullet.key) \(qualifier)",
+                  index == nil ? "widest unit \(points(widest[sizes.count - 1])) at Large in \(points(column))" : nil,
+                  file: file, line: line)
+            let setAt = sizes[index ?? sizes.count - 1]
+            // Measured in the text's own width: the card's column falls on
+            // a pixel (224.33 on 320), and a line can break on that third.
+            XCTAssertEqual(bullet.element.frame.height,
+                           height(of: Text(bullet.element.label).font(face.font(setAt)),
+                                  in: bullet.element.frame.width, bold: bold),
+                           accuracy: 1, "\(language) \(bullet.key) \(qualifier): not set at \(points(setAt)) pt",
+                           file: file, line: line)
+        }
+    }
+
+    /// A page's title takes the first of title1 and title2 whose widest unit
+    /// fits the column with the heading's spare, then title3 and the smaller
+    /// sizes `BBSteppedText` steps to, with no spare; the last where none
     /// does, and keeps every unit whole.
     private func assertTitle(_ key: String, in elements: [HostedAccessibility.Element], column: CGFloat,
                              bold: Bool, _ language: FitLanguage, _ qualifier: String,
@@ -523,12 +583,17 @@ final class OnboardingWordFitTests: XCTestCase {
         let name = "\(language) \(key) \(qualifier)"
         let title = try XCTUnwrap(elements.first { $0.label == text }, "\(name): no title in \(elements)",
                                   file: file, line: line)
+        let stepped = BBSteppedText("", face: .title3)
         let faces: [(name: String, style: (String) -> Text)] = [
             ("title1", BBTheme.Typography.title1), ("title2", BBTheme.Typography.title2),
             ("title3", BBTheme.Typography.title3),
-        ]
+        ] + PercentileLabel.steps.map { step in
+            let size = stepped.steppedSize(step)
+            return ("title3 at \(points(size))", { Text($0).font(BBSteppedText.Face.title3.font(size)) })
+        }
         let widest = faces.map { widestUnit(text, $0.style, face: $0.name, bold: bold) }
-        let index = widest.firstIndex { $0.width + BBScreenTitleFit.spare <= column } ?? faces.count - 1
+        let index = widest.indices.first { widest[$0].width + ($0 < 2 ? BBScreenTitleFit.spare : 0) <= column }
+            ?? faces.count - 1
         let face = faces[index]
         check(language, "\(key) \(qualifier)",
               title.frame.width + 0.5 < widest[index].width

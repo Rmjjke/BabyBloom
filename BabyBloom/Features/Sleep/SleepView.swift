@@ -416,6 +416,16 @@ struct AddSleepSheet: View {
     }
     private var savesOpen: Bool { offersStillAsleep && stillAsleep }
 
+    /// End leaves with the switch's animation and comes back without one: a
+    /// compact date picker made inside an animation is laid out short of its
+    /// full date, falls back to the numeric one («11/30/26») and keeps it,
+    /// drawn away from the label's edge.
+    private var stillAsleepSwitch: Binding<Bool> {
+        Binding(get: { stillAsleep }, set: { on in
+            withAnimation(on && !reduceMotion ? .easeInOut(duration: 0.25) : nil) { stillAsleep = on }
+        })
+    }
+
     /// Two-word names («Sueño nocturno», «En brazos») can wrap at
     /// accessibility sizes and are centred there. Below them a centred line
     /// sits a fraction of a pixel off the leading one, so the default stays.
@@ -559,7 +569,7 @@ struct AddSleepSheet: View {
             .onChange(of: times.start.shown) { times.keepEndAfterStart(now: AppClock.now) }
 
         if offersStillAsleep {
-            SleepStillAsleepField(isOn: $stillAsleep.animation(reduceMotion ? nil : .easeInOut(duration: 0.25)))
+            SleepStillAsleepField(isOn: stillAsleepSwitch)
                 .sleepFieldBox()
         }
 

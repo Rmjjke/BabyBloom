@@ -54,7 +54,7 @@ final class PeriodSummaryTests: XCTestCase {
         XCTAssertEqual(p.dayCount, 8)
         XCTAssertEqual(p.daysWithEntries, 0)
         XCTAssertNil(p.longestSleep)
-        XCTAssertNil(p.longestSleepStart)
+        XCTAssertNil(p.longestSleepDay)
     }
 
     /// A period ending exactly at midnight does not gain an empty extra day.
@@ -63,7 +63,7 @@ final class PeriodSummaryTests: XCTestCase {
         XCTAssertEqual(PeriodSummary.dayCount(start: at(12, 0), end: at(12, 0), calendar: calendar), 0)
     }
 
-    /// A sleep is filed whole on its start day; the longest keeps its start.
+    /// A sleep is filed whole on its start day; the longest is dated by that day.
     func testSleepsAreFiledOnTheirStartDayAndTheLongestKeepsItsDate() {
         let night = (start: at(13, 21), end: at(14, 5))   // 8 h
         let nap = (start: at(14, 13), end: at(14, 14))    // 1 h
@@ -71,7 +71,19 @@ final class PeriodSummaryTests: XCTestCase {
                                    input: .init(sleeps: [night, nap]), calendar: calendar)
         XCTAssertEqual(p.sleepByDay, [0, 8.0 * 3600, 3600])
         XCTAssertEqual(p.longestSleep, 8 * 3600)
-        XCTAssertEqual(p.longestSleepStart, at(13, 21))
+        XCTAssertEqual(p.longestSleepDay, at(13, 0))
+    }
+
+    /// Read by sleep day, the longest sleep is dated by the day it is filed
+    /// on: a night that began the evening before is its morning's.
+    func testTheLongestSleepOnASleepDayIsDatedByThatDay() {
+        let night = (day: at(13, 0), start: at(12, 21), end: at(13, 4))   // 7 h
+        let nap = (day: at(13, 0), start: at(13, 13), end: at(13, 14))    // 1 h
+        let p = PeriodSummary.make(start: at(12, 0), end: at(15, 0),
+                                   input: .init(sleepsOnDays: [night, nap]), calendar: calendar)
+        XCTAssertEqual(p.sleepByDay, [0, 8.0 * 3600, 0])
+        XCTAssertEqual(p.longestSleep, 7 * 3600)
+        XCTAssertEqual(p.longestSleepDay, at(13, 0))
     }
 
     func testATieForTheLongestGoesToTheLatestInAnyInputOrder() {
@@ -80,7 +92,7 @@ final class PeriodSummaryTests: XCTestCase {
         for sleeps in [[early, late], [late, early]] {
             let p = PeriodSummary.make(start: at(12, 0), end: at(15, 0),
                                        input: .init(sleeps: sleeps), calendar: calendar)
-            XCTAssertEqual(p.longestSleepStart, at(14, 1))
+            XCTAssertEqual(p.longestSleepDay, at(14, 0))
         }
     }
 }

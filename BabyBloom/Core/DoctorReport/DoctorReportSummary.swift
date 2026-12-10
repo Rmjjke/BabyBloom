@@ -171,7 +171,8 @@ struct DoctorReportSummary: Equatable {
         /// view prints `report.sleep_total_fmt`.
         let perDay: TimeInterval?
         let longest: TimeInterval?
-        let longestStart: Date?
+        /// The day the longest sleep is filed on, as the Sleep tab files it.
+        let longestDay: Date?
         let days: Days
 
         var averaged: Bool { perDay != nil }

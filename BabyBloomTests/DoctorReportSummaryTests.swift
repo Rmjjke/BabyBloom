@@ -87,7 +87,7 @@ final class DoctorReportSummaryTests: XCTestCase {
         ]))
         XCTAssertEqual(summary.sleep?.total, 6 * 3600)
         XCTAssertEqual(summary.sleep?.longest, 5 * 3600)
-        XCTAssertEqual(summary.sleep?.longestStart, visitStart, "the clipped part is filed on day 0")
+        XCTAssertEqual(summary.sleep?.longestDay, visitStart, "the clipped part is filed on day 0")
         XCTAssertEqual(summary.sleep?.days.withEntries, 2)
         XCTAssertEqual(summary.sleep?.perDay, 3 * 3600)
     }

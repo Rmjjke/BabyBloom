@@ -11,7 +11,7 @@ struct NamePage: View {
         VStack(spacing: 0) {
             backButton(action: onBack)
 
-            onboardingCenteredScroll {
+            onboardingCenteredScroll(keepsFieldInView: true) {
             VStack(spacing: BBTheme.Spacing.xl) {
                 onboardingHeroIcon("person.text.rectangle", color: BBTheme.Colors.primary)
 
@@ -33,6 +33,7 @@ struct NamePage: View {
                     .padding(BBTheme.Spacing.md)
                     .background(BBTheme.Colors.surface)
                     .cornerRadius(BBTheme.Radius.md)
+                    .onboardingKeptInView()
                     .bbShadow(BBTheme.Shadow.card)
                     .focused($focused)
                     .submitLabel(.done)

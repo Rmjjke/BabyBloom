@@ -78,7 +78,13 @@ struct SleepCard: Equatable, Sendable {
         }
         if case .night(_, true)? = today.running { return card(.toppingUp) }
         if today.running != nil { return card(.sleepRunning) }
-        if today.facts.history == .noRecord { return card(.empty) }
+        if today.facts.history == .noRecord {
+            // Only how late the plan is: the empty card names no amount, but
+            // a planned time already passed is labelled as the plan's.
+            let line = planState(plan: plan, now: now).1
+            if case .pastPlan? = line { return card(.empty, line) }
+            return card(.empty)
+        }
         if today.isNightWaking { return card(.nightWaking) }
         if today.nightEndedLast, now >= today.edgeMinutes, now < schedule.wakeMinutes { return card(.earlyMorning) }
         if !today.hasNightToday {

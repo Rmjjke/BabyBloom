@@ -118,6 +118,10 @@ final class SleepDayReadersTests: XCTestCase {
         let report = try XCTUnwrap(doctor(start: at(7, 0), now: at(14, 0), rule: rule))
         // Tuesday's night is 645 min asleep in two pieces; the longest piece is 600.
         XCTAssertEqual(report.longest.map(minutes), 600)
+        // A tie goes to the latest: Saturday's 20:00 night, dated by its morning.
+        XCTAssertEqual(report.longestDay, at(13, 0))
+        let byStart = try XCTUnwrap(doctor(start: at(7, 0), now: at(14, 0), rule: nil))
+        XCTAssertEqual(byStart.longestDay, at(12, 0), "without a reading, the day it starts")
     }
 
     func testTheWidgetsLastSleepIsTheWholeNight() {
