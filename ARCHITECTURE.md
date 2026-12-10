@@ -1262,7 +1262,12 @@ stacked buttons step with `BBFitsByTextSize(hugging: true)`, each step at the
 picker's own width: handed less than its full date, a compact picker shows
 the short date at the trailing end of the width it measured for the full one,
 away from the label's edge. The last step is not hugged, so a date that
-misses even at xxLarge shortens instead of passing the screen. The call site
+misses even at xxLarge shortens instead of passing the screen. For the same
+reason Add Sleep's End is never rebuilt by the "still asleep" switch. While
+the switch is on, End folds to no height, clear, disabled and hidden from
+VoiceOver. A picker made again after the switch drew the short date at the
+full one's width. The accessibility tree still read the full date, so only
+pixels show it. The call site
 builds the picker for the components it is handed, so the stacked buttons
 are two pickers on one selection. The profile edit sheet's birth date keeps that
 form's smaller caption above the picker, so it takes the same two halves without the helper: the caption
