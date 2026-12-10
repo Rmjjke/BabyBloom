@@ -274,6 +274,57 @@ final class BBScreenTitleFitTests: XCTestCase {
         }
     }
 
+    /// Past `.title3` the heading steps the text size down while its widest
+    /// unit misses: sv «Sömnpåminnelser», de «Schlaferinnerungen», nb
+    /// «Søvnpåminnelser» and da «Søvnpåmindelser» miss `.title3` on a 320-pt
+    /// screen at AX2. Every language's Sleep Reminders heading is set at the
+    /// first size whose widest unit fits, so no word breaks; a heading that
+    /// fits `.title3` keeps the reader's size.
+    func testTheRemindersHeadingStepsPastTitle3ToKeepItsWordsWhole() throws {
+        let caps: [DynamicTypeSize] = [.accessibility1, .xxxLarge, .xxLarge, .xLarge, .large]
+        var stepped: Set<String> = []
+        for language in FitLanguage.all {
+            try inLanguage(language) {
+                let title = "sleepreminders.title".l
+                for width in widths {
+                    let room = width - 32 - BBScreenTitleFit.spare
+                    for size in sizes {
+                        for bold in [false, true] {
+                            let name = "\(language) on \(Int(width)) at \(size)\(bold ? " bold" : "")"
+                            guard BBScreenTitleFit.headingStyle(title, width: width - 32, size: size,
+                                                                boldText: bold) == .title3 else { continue }
+                            let tries = [size] + caps.map { min(size, $0) }
+                            let widest = tries.map {
+                                FitMeasure.widestUnit(title, uiFont: BBScreenTitleFit.font(.title3, size: $0,
+                                                                                            boldText: bold))
+                            }
+                            let index = widest.firstIndex { $0 <= room }
+                            XCTAssertNotNil(index, "\(name): widest unit \(points(widest.last!)) in \(points(room))")
+                            let setAt = tries[index ?? tries.count - 1]
+                            // Where title3 fits at the reader's size the layout
+                            // may land a face above it, as SwiftUI measures a
+                            // word up to a point wider or narrower than CoreText:
+                            // the other tests hold those.
+                            guard setAt != size else { continue }
+                            stepped.insert("\(language) \(Int(width)) \(size)\(bold ? " bold" : "")")
+                            let heading = height(BBScreenHeading(title: title, topPadding: 0)
+                                .environment(\.bbScreenTitleInBar, false)
+                                .environment(\.legibilityWeight, bold ? .bold : .regular), size: size, width: width - 32)
+                            let plain = height(Text(title).font(BBScreenTitleFit.Style.title3.font)
+                                .environment(\.legibilityWeight, bold ? .bold : .regular), size: setAt, width: width - 32)
+                            XCTAssertEqual(heading, plain, accuracy: 0.5, "\(name): not set at \(setAt)")
+                        }
+                    }
+                }
+            }
+        }
+        // The cases behind the step: they do step.
+        for name in ["sv 320 accessibility2", "de 320 accessibility2", "nb 320 accessibility2",
+                     "da 320 accessibility2"] {
+            XCTAssertTrue(stepped.contains(name), "\(name) does not step: \(stepped.sorted())")
+        }
+    }
+
     // MARK: - Where the bar holds the title
 
     func testAHeadingTheBarHoldsTakesNoRoomAndNoSpacing() {

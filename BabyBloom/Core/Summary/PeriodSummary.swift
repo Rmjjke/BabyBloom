@@ -30,8 +30,9 @@ struct PeriodSummary: Equatable, Sendable {
     let sleepByDay: [TimeInterval]
     let dayHasEntries: [Bool]
     let longestSleep: TimeInterval?
-    /// Start of the longest sleep, for the report's «· 24 Oct».
-    let longestSleepStart: Date?
+    /// Midnight of the day the longest sleep is filed on, for the report's
+    /// «· 24 Oct»: its start's day, or a night's morning read by sleep day.
+    let longestSleepDay: Date?
 
     var daysWithEntries: Int { dayHasEntries.filter { $0 }.count }
     var totalFeeds: Int { feedsByDay.reduce(0, +) }
@@ -42,7 +43,7 @@ struct PeriodSummary: Equatable, Sendable {
         var feeds = Array(repeating: 0, count: count)
         var sleep = Array(repeating: TimeInterval(0), count: count)
         var hasEntries = Array(repeating: false, count: count)
-        var longest: (length: TimeInterval, start: Date)?
+        var longest: (length: TimeInterval, start: Date, day: Date)?
 
         let index = { (date: Date) in dayIndex(of: date, start: start, end: end, dayCount: count, calendar: calendar) }
         for date in input.feeds {
@@ -50,11 +51,12 @@ struct PeriodSummary: Equatable, Sendable {
             feeds[day] += 1
             hasEntries[day] = true
         }
-        let filed = input.sleeps.map { (day: index($0.start), start: $0.start, end: $0.end) }
-            + input.sleepsOnDays.map {
-                (day: calendarDayIndex(of: $0.day, start: start, dayCount: count, calendar: calendar),
-                 start: $0.start, end: $0.end)
-            }
+        let filed = input.sleeps.map {
+            (day: index($0.start), date: calendar.startOfDay(for: $0.start), start: $0.start, end: $0.end)
+        } + input.sleepsOnDays.map {
+            (day: calendarDayIndex(of: $0.day, start: start, dayCount: count, calendar: calendar),
+             date: calendar.startOfDay(for: $0.day), start: $0.start, end: $0.end)
+        }
         for entry in filed {
             guard let day = entry.day else { continue }
             let length = max(0, entry.end.timeIntervalSince(entry.start))
@@ -64,7 +66,7 @@ struct PeriodSummary: Equatable, Sendable {
             // fetched them in: the date printed beside it must not wander.
             if let current = longest, length < current.length
                 || (length == current.length && entry.start <= current.start) { continue }
-            longest = (length, entry.start)
+            longest = (length, entry.start, entry.date)
         }
         for date in input.otherEntries {
             guard let day = index(date) else { continue }
@@ -72,7 +74,7 @@ struct PeriodSummary: Equatable, Sendable {
         }
         return PeriodSummary(start: start, end: end, dayCount: count,
                              feedsByDay: feeds, sleepByDay: sleep, dayHasEntries: hasEntries,
-                             longestSleep: longest?.length, longestSleepStart: longest?.start)
+                             longestSleep: longest?.length, longestSleepDay: longest?.day)
     }
 
     /// Midnight to midnight through the calendar, never `/ 86_400`: a week that
@@ -109,6 +111,6 @@ struct PeriodSummary: Equatable, Sendable {
         lhs.start == rhs.start && lhs.end == rhs.end && lhs.dayCount == rhs.dayCount
             && lhs.feedsByDay == rhs.feedsByDay && lhs.sleepByDay == rhs.sleepByDay
             && lhs.dayHasEntries == rhs.dayHasEntries && lhs.longestSleep == rhs.longestSleep
-            && lhs.longestSleepStart == rhs.longestSleepStart
+            && lhs.longestSleepDay == rhs.longestSleepDay
     }
 }

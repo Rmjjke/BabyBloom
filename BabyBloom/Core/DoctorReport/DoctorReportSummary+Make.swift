@@ -190,7 +190,7 @@ extension DoctorReportSummary {
             perDay: frame.isShort || finished.daysWithEntries == 0
                 ? nil : finished.totalSleep / Double(finished.daysWithEntries),
             longest: summary.longestSleep,
-            longestStart: summary.longestSleepStart,
+            longestDay: summary.longestSleepDay,
             days: frame.days(finished))
     }
 
@@ -209,7 +209,7 @@ extension DoctorReportSummary {
             perDay: frame.isShort || finished.daysWithEntries == 0
                 ? nil : finished.totalSleep / Double(finished.daysWithEntries),
             longest: summary.longestSleep,
-            longestStart: summary.longestSleepStart,
+            longestDay: summary.longestSleepDay,
             days: frame.days(finished))
     }
 

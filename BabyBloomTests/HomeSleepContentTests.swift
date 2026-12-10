@@ -191,6 +191,24 @@ final class HomeSleepContentTests: XCTestCase {
         }
     }
 
+    /// Nothing logged and the planned time passed: the time is named as the
+    /// plan's, under any words, with no amount; the line and Add Sleep stay.
+    func testTheEmptyCardPastItsTimeNamesItAsThePlans() {
+        let times: [(SleepDayPlan.NextSleep, Int)] = [(Self.overdueNap, 773), (Self.bedtime, 1173)]
+        for soft in [false, true] {
+            for (next, time) in times {
+                let past = content(.empty, line: .pastPlan(20), next: next, soft: soft)
+                XCTAssertEqual(past.title, "nextsleep.next_sleep".l)
+                XCTAssertEqual(past.hero, .init(label: "nextsleep.in_plan_soft".l, value: SleepPlanText.plannedTime(time)),
+                               "\(next), soft \(soft)")
+                XCTAssertEqual(past.line, SpokenText("nextsleep.log_wake_body".l), "\(next), soft \(soft)")
+                XCTAssertEqual(past.action, .addSleep(.nap))
+            }
+        }
+        XCTAssertEqual(content(.empty, next: Self.bedtime).hero?.label, "nextsleep.planned_bedtime".l, "before the time")
+        XCTAssertEqual(content(.empty, next: Self.nap).hero?.label, "nextsleep.planned_nap".l, "before the time")
+    }
+
     /// Softer: the time is named as the plan's, the explanation stays and no
     /// amount is shown.
     func testTheSofterFirstDayPastItsTimeShowsNoAmount() {

@@ -151,9 +151,9 @@ private struct BBScreenTitle: ViewModifier {
 /// The screen's title as its content's first lines wherever the bar cannot
 /// hold it (`bbScreenTitle`); nothing, and no stack spacing, where it can.
 /// Wraps between words, never inside one: it steps from `.largeTitle` down
-/// to `.title1`, `.title2` and `.title3` while its widest word misses the
-/// width. The system's Bold Text sets these faces heavier than a measure can
-/// ask for (es «Medicamentos» in `.title2` at AX2: 290 pt against 288 on a
+/// to `.title1`, `.title2` and `.title3`, then `.title3` at smaller text
+/// sizes, while its widest word misses the width. The system's Bold Text
+/// sets these faces heavier than a measure can ask for (es «Medicamentos» in `.title2` at AX2: 290 pt against 288 on a
 /// 320-pt screen), so `.title3` is the step the layout lands on there.
 struct BBScreenHeading: View {
     let title: String
@@ -175,6 +175,14 @@ struct BBScreenHeading: View {
                 styled(.title1)
                 styled(.title2)
                 styled(.title3)
+                // Past the last face the text size steps down while the
+                // widest word still misses (sv «Sömnpåminnelser» on a 320-pt
+                // screen at AX2), the steps `PercentileLabel` takes.
+                styled(.title3).dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                styled(.title3).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                styled(.title3).dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                styled(.title3).dynamicTypeSize(...DynamicTypeSize.xLarge)
+                styled(.title3).dynamicTypeSize(...DynamicTypeSize.large)
             }
             .wordFitTypesetting()
             .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -214,10 +222,11 @@ struct BBScreenHeading: View {
 
 /// A page's own title in the theme's faces: `BBTheme.Typography.title1`,
 /// stepping to `title2` and `title3` while its widest word misses the width,
-/// the rule `BBScreenHeading` follows with the system's faces. Where every
-/// word fits at `title1` it draws exactly as a plain `title1` does; it never
-/// breaks inside a word that fits at `title3` (de «Geburtsdatum» on a 320-pt
-/// screen at AX2). The caller sets colour, alignment and `fixedSize`.
+/// the rule `BBScreenHeading` follows with the system's faces, and past
+/// `title3` a size smaller as `BBSteppedText` does. Where every word fits at
+/// `title1` it draws exactly as a plain `title1` does; it never breaks inside
+/// a word (de «Geburtsdatum» on a 320-pt screen at AX2). The caller sets
+/// colour, alignment and `fixedSize`.
 struct BBSteppedTitle: View {
     let text: String
 
@@ -227,7 +236,9 @@ struct BBSteppedTitle: View {
         ViewThatFits(in: .horizontal) {
             stepped(BBTheme.Typography.title1)
             stepped(BBTheme.Typography.title2)
-            stepped(BBTheme.Typography.title3)
+            // `title3`, then at smaller sizes while a word still misses (fi
+            // «nukkumaanmenoajat?» on a 320-pt screen at AX2).
+            BBSteppedText(text, face: .title3)
         }
         .wordFitTypesetting()
     }

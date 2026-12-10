@@ -426,7 +426,7 @@ enum DoctorReportPDF {
         }
         if let longest = sleep.longest {
             cells.append(row("weekly.longest_sleep_fmt", ReportFormat.duration(longest),
-                             suffix: sleep.longestStart.map { ReportFormat.date($0, now: now) }))
+                             suffix: sleep.longestDay.map { ReportFormat.date($0, now: now) }))
         }
         return section("export.cat.sleep", cells, days: sleep.days, averaged: sleep.averaged)
     }
