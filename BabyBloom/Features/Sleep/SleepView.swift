@@ -416,13 +416,10 @@ struct AddSleepSheet: View {
     }
     private var savesOpen: Bool { offersStillAsleep && stillAsleep }
 
-    /// End leaves with the switch's animation and comes back without one: a
-    /// compact date picker made inside an animation is laid out short of its
-    /// full date, falls back to the numeric one («11/30/26») and keeps it,
-    /// drawn away from the label's edge.
+    /// End folds and unfolds with the switch.
     private var stillAsleepSwitch: Binding<Bool> {
         Binding(get: { stillAsleep }, set: { on in
-            withAnimation(on && !reduceMotion ? .easeInOut(duration: 0.25) : nil) { stillAsleep = on }
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { stillAsleep = on }
         })
     }
 
@@ -568,13 +565,22 @@ struct AddSleepSheet: View {
         SleepTimeField(field: .start, times: $times, focus: $focusedPicker)
             .onChange(of: times.start.shown) { times.keepEndAfterStart(now: AppClock.now) }
 
-        if offersStillAsleep {
-            SleepStillAsleepField(isOn: stillAsleepSwitch)
-                .sleepFieldBox()
-        }
-
-        if !savesOpen {
+        // End folds away under the switch instead of leaving the tree: a
+        // compact date picker made again after the switch is laid out short
+        // of its full date, falls back to the numeric one («11/30/26») and
+        // keeps it, drawn away from the label's edge.
+        VStack(spacing: savesOpen ? 0 : BBTheme.Spacing.lg) {
+            if offersStillAsleep {
+                SleepStillAsleepField(isOn: stillAsleepSwitch)
+                    .sleepFieldBox()
+            }
             SleepTimeField(field: .end, times: $times, focus: $focusedPicker)
+                // Unclipped, so the box keeps its shadow; folded, it is clear.
+                .frame(height: savesOpen ? 0 : nil, alignment: .top)
+                .opacity(savesOpen ? 0 : 1)
+                // Disabled, not just untappable: a hardware keyboard's focus skips it too.
+                .disabled(savesOpen)
+                .accessibilityHidden(savesOpen)
         }
     }
 
