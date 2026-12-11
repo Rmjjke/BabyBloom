@@ -153,6 +153,32 @@ final class SleepTomorrowTests: XCTestCase {
         }
     }
 
+    /// Noon by the clock on the day the clocks go forward, and the day's
+    /// last minute against the next day's first.
+    func testTheNoonEdgeHoldsOnAClockChangeAndTomorrowGoesAtMidnight() throws {
+        var berlin = Calendar(identifier: .gregorian)
+        berlin.timeZone = try XCTUnwrap(TimeZone(identifier: "Europe/Berlin"))
+        let container = try ModelContainer(
+            for: AppSchema.schema,
+            configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true,
+                                                cloudKitDatabase: .none)])
+        let context = container.mainContext
+        let birth = try XCTUnwrap(berlin.date(from: DateComponents(year: 2025, month: 9, day: 10, hour: 8)))
+        context.insert(Baby(name: "Mia", birthDate: birth, gender: .female, feedingType: .breast))
+        try context.save()
+        func shows(_ day: Int, _ hour: Int, _ minute: Int) throws -> Bool {
+            let now = try XCTUnwrap(berlin.date(from: DateComponents(year: 2026, month: 3, day: day, hour: hour,
+                                                                     minute: minute)))
+            return try XCTUnwrap(SleepPlanReading(in: context, settings: settings, mode: .table, now: now,
+                                                  calendar: berlin)).showsTomorrow
+        }
+        // 2026-03-29 is 23 hours long in Berlin: 12:00 is 11 hours after midnight.
+        XCTAssertFalse(try shows(29, 11, 59))
+        XCTAssertTrue(try shows(29, 12, 0))
+        XCTAssertTrue(try shows(29, 23, 59))
+        XCTAssertFalse(try shows(30, 0, 0))
+    }
+
     // MARK: Tomorrow's age
 
     /// On the eve of a month's birthday the screen's "Tomorrow" takes the new

@@ -217,7 +217,7 @@ final class SleepReminderSync {
                       calendar: Calendar) -> SleepReminderPlan.Input? {
         guard let reading = SleepPlanReading(in: context, settings: settings, mode: mode, now: now,
                                              calendar: calendar) else { return nil }
-        // Tomorrow's chain waits for the plan screen's "Tomorrow". Today
+        // Tomorrow's chain lays the plan screen's "Tomorrow", one value. Today
         // joins the fit once tonight's night starts, and the chain follows at
         // the first rebuild after midnight.
         var kinds: [SleepPlanDeviceSettings.ReminderKind: SleepPlanDeviceSettings.Reminder] = [:]
