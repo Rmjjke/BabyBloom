@@ -1288,10 +1288,9 @@ Words that had a fixed point size grow the same way: `Typography.scaled(<size>,
 relativeTo: .body, …)` keeps their size, weight and design at Large and then
 follows the text size as body text does: smaller below Large, larger above
 it, most at accessibility sizes. The entry sheets' tile words (with their
-glyphs), the Diaper and Events quick tiles' glyphs, the Sleep start tiles'
-glyph and caption, the Feeding quick tiles' words and captions, the Home
-quick actions' words, the Feeding and Sleep timer cards' labels and the Home
-timer card's subtitle, the Diaper screen's norm chip (word and glyph),
+glyphs), the Diaper and Events quick tiles' glyphs, the Feeding quick tiles'
+words and captions, the Home quick actions' words, the Feeding timer card's
+labels and the Home timer card's subtitle, the Diaper screen's norm chip (word and glyph),
 onboarding's gender tiles (figure and word), stool colour names, slider
 ends and hints use it, and so do the stat card's title, unit and trend chip
 and the Growth gain card's interval, band label and reference line.
@@ -1319,8 +1318,7 @@ size too, xLarge, xxLarge, xxxLarge and accessibility. A row that is an
 sets it a third of a point lower), becomes a grid where the count drops and a
 `VStack` where it reaches one; a row that is a grid at Large takes the count.
 The counts, Large to accessibility:
-- Diaper and Feeding screens' quick-add 3/2/2/2/1; Sleep screen start tiles
-  2/2/2/1/1; Events quick row and `BBStatGrid` (five screens) 2/2/1/1/1.
+- Diaper and Feeding screens' quick-add 3/2/2/2/1; Events quick row and `BBStatGrid` (five screens) 2/2/1/1/1.
 - Stool colours 4/3/3/3/2; Feeding sheet types 3/3/3/2/2 and breast sides
   3/2/2/2/1; Diaper sheet types and Sleep sheet locations 3/3/3/3/2; Add Event
   types and moods 3/3/2/2/2; Sleep sheet types two at every size.
@@ -1343,7 +1341,7 @@ below), where 16 broke «Грязный», and none on the Feeding tile, where 8
 caption on one line keeps clear of the tile's border; es «Agregar manualmente»
 on 402 pt and ru «Добавить вручную» on 375 pt set on two lines.
 The breast-side chip sets its glyph 4 pt from its word, not the default 8. In
-one column a quick or start tile keeps its shape: glyph above word, centred,
+one column a quick tile keeps its shape: glyph above word, centred,
 full width. The profile edit sheet's gender and feeding rows and onboarding's
 gender row, measured at a 320-pt width, drop to one at accessibility sizes;
 the profile feeding row already takes two from xLarge, where «Смешанное» no
@@ -3032,8 +3030,8 @@ now: the day plan's switch was retired once 1.5.0 shipped with it on.
 
 **`AppClock` is the sleep path's clock.** It moved to `Core/Runtime/`, which
 the widget compiles with `Core/SleepSchedule/`, `Core/SleepDay/` and `Core/SleepPlan/`. Timers (`TimerActions`), the
-Sleep tab, `SleepEntry.duration`, the elapsed timer, the history window and
-the wake-window notification read `AppClock.now`, so `-BBNow` moves all of
+Sleep tab, `SleepEntry.duration`, the elapsed timer and the history window
+read `AppClock.now`, so `-BBNow` moves all of
 them together; `DayPlanTestHooksTests` reads those files and fails on a bare
 `Date()` outside a comment or a stored default. A pinned clock stands still:
 `AppClock.ticking(_:)` returns the pin for every `TimelineView` tick, and the
@@ -3114,7 +3112,7 @@ entitlement, spends a rating prompt or swaps the analytics backend:
 | `-BBPseudoLanguage en-XA\|ja-XB` | **Debug simulator builds only** (`DEBUG` and the simulator: a test language has no place in any shipped binary). Serves a pseudo-language's table in place of the stored language's; the plural rule, locale and typesetting follow its base (en, ja). The picker and the stored `appLanguage` are untouched, and the language reverts on a launch without the argument. See § Localization, Pseudo-languages. |
 | `-BBKeepSeed true` | **Simulator only.** With `-BBSeedScenario <name>`, relaunches the store that scenario left without wiping it, so a later `-BBNow` steps the same seeded day on. A store left by another scenario, or by none, a store with no baby, or a `-BBNow` before the moment the store was seeded at calls `fatalError`. |
 | `-BBSleepReminderFireIn <s>` | **Simulator only.** Every sleep request (`bb.sleep.` identifiers) fires N seconds from the real clock instead of at its time, keeping the words of its planned time. A plan built under a pinned `-BBNow` puts its times hours away on the real clock, so without it no delivery could be looked at. |
-| `-BBNow <ISO 8601>` | **Simulator only.** Pins `AppClock.now` (e.g. `2026-10-26T00:00:00`, local time), which the weekly card, the Monday notification, the weekly, doctor, medicines and plural-sweep seeds, the pediatrician period length, the visit date's default and upper bound, the Today tile's «last feed … ago», the medication screens (status lines, a dose's default time and the picker's upper bound, a course's end date, the confirmation), the Add Event form's default time and its Medication bound, the offer rule and its seeds, the baby's age, the week charts, the sleep path (timers, the Sleep tab, a sleep's duration, the elapsed timer, the history window, the wake-window notification), the day-plan seeds and the widget (through the App Group copy) read; nothing else moves. A value that does not parse calls `fatalError`. |
+| `-BBNow <ISO 8601>` | **Simulator only.** Pins `AppClock.now` (e.g. `2026-10-26T00:00:00`, local time), which the weekly card, the Monday notification, the weekly, doctor, medicines and plural-sweep seeds, the pediatrician period length, the visit date's default and upper bound, the Today tile's «last feed … ago», the medication screens (status lines, a dose's default time and the picker's upper bound, a course's end date, the confirmation), the Add Event form's default time and its Medication bound, the offer rule and its seeds, the baby's age, the week charts, the sleep path (timers, the Sleep tab, a sleep's duration, the elapsed timer, the history window), the day-plan seeds and the widget (through the App Group copy) read; nothing else moves. A value that does not parse calls `fatalError`. |
 | `-BBWeeklyNotifyIn <s>` | **Simulator only.** Schedules the weekly notification N seconds out, whatever the week holds, so its banner can be looked at. |
 | `-BBLogPendingNotifications true` | **Simulator only.** On every foreground, and after each medication reminder pass, logs each pending notification request with its family (`sleep`, `medication`, `other`) and its next fire date (category `Notifications`), then one line `total N (sleep k, medication m, other o)` against the 64-request ceiling, so a reminder's delivery time is read rather than waited for. |
 | `-BBMedicationNotifyIn <seconds>` | **Simulator only.** Every pending medication reminder fires in N seconds instead of at its time, with the words of its real time, so the banner can be looked at. |
