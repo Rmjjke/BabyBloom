@@ -74,17 +74,32 @@ and the Live Activity read the byte-identical copies in
   the plan goes back to the times usual at this age. It says what the plan
   uses now and that every record is kept. No "expired", "ended" or
   "locked".
-- **Day Rhythm** (the screen and its texts come in the second wave of 1.6).
+- **Day Rhythm** (`rhythm.day_rhythm.*`, `rhythm.review.*`,
+  `rhythm.chronic.*`, `rhythm.pattern.*`).
   - It compares the baby's day with the baby's own full days: "usual for
     your baby", never "usual at this age". "Usual" never stands bare where
-    both senses could be meant.
+    both senses could be meant. Two texts use the age's sense and say so:
+    the note at the top of Day Rhythm and the "Last 7 days" cards.
   - The figure has no noun. It is never called a score, never shown as
     "/100" or points, and never a rating (ru never «оценка», «балл»,
-    «очки», «рейтинг»). The band's label leads and the number follows.
+    «очки», «рейтинг»). The band's label leads and the number follows:
+    "Day Rhythm 84", in VoiceOver after the label. Only the about sheet
+    says the number goes "from 0 to 100", to explain it.
   - A band's label describes the day, never the baby or the parent. No
-    word ranks a day as good or bad.
-  - The note about several days in a row outside what is usual names no
-    figure, no cause and no doctor.
+    word ranks a day as good or bad: a different day is neither better
+    nor worse.
+  - A day without a figure says why: not logged in full, or not enough
+    days before it to compare. Today has no figure and is never read as a
+    miss. The line that counts the full days still needed reads whole on
+    its own and stays true while older days show their figures ("…to see
+    Day Rhythm for new days").
+  - The note about several days in a row outside what is usual at this
+    age states the fact against the age: one direction per text, "the last
+    few full days", no figure, no cause and no doctor. The "Last 7 days"
+    cards give one direction each, no cause and no advice.
+  - The doctor line ("Day Rhythm is a guide and doesn't replace advice
+    from your baby's doctor") stands in the about sheet only, never in the
+    note or a card.
 - **The Premium offer** (`offer.*`, one card on Home).
   - The body says one true sentence about the person's own records, then
     one thing Premium adds to them that the free app does not already show.

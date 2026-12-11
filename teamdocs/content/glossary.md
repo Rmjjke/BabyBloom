@@ -262,6 +262,14 @@ Notes:
   - de «Wach», fr «Réveil» and ja/ko/zh-Hant need no gender either.
   - **uk is the one gendered form**: «Прокинувся», as ru «Проснулся». A gender-free uk form is either bookish
     («Пробудження») or longer than the 12-character Stop budget («Вже не спить»).
+- **The baby's gender in sleep verbs (from 1.6).** ru and uk keep the masculine form as the base key and write the
+  feminine as a second key, `<key>_fem`; the app reads it when the baby's profile says "girl", and falls back to
+  the base key. No other language has the pair: their forms above are gender-free.
+  - ru pairs: «Уснула» (the button and the log), «Уснула раньше», «Проснулась» (the button, the widget's capsule and
+    the notification's quoted button name), «Проснулась раньше», «Проснулась недавно».
+  - uk pairs: «Прокинулась» (the button, the widget's capsule and the notification's quoted name), «Прокинулась
+    раніше». uk «Сон почався» and «Нещодавнє пробудження» have no gender, so they have no pair.
+  - A sentence about «малыш» / «малюк» agrees with that noun («Малыш уже проснулся?») and has no pair.
 - **Wet / dirty.** ja, ko and the Nordic "dirty" are the words parents use for what is in the diaper (うんち, 대변,
   bajs/bæsj/bæ, kakka), because an adjective "dirty diaper" is not said. The others agree with the noun for diaper:
   fr «couche» f., pt «fralda» f.
@@ -281,9 +289,10 @@ Notes:
     words.
   - **The more full days, the more closely the plan follows them**: never "the more accurate", which promises a
     result. uk «то ближче план до них», fi «sitä lähemmin suunnitelma seuraa niitä».
-  - **Fixed times** is a working name. Until its screen is named, the paused line says it in plain words, inside
-    the sleep schedule: de «feste Uhrzeiten», nb «faste klokkeslett», da «faste klokkeslæt», fi «kiinteät
-    kellonajat», uk «зафіксований час». The words align with the screen's name when it is drawn.
+  - **Fixed times** in the paused line says in plain words that the parent has set some times, inside the sleep
+    schedule: de «feste Uhrzeiten», nb «faste klokkeslett», da «faste klokkeslæt», fi «kiinteät kellonajat», uk
+    «зафіксований час». The section itself is named **Nap Times** (§ 13); the paused line keeps its sense and
+    stays.
 
 ## 6. Growth (WHO)
 
@@ -572,9 +581,14 @@ with notes. This section is outside § 3–8, so the check does not read it.
 | last 7 days | Last 7 days; "over the last 7 days" | «За 7 дней»; «за последние 7 дней» | The weekly hints count the last 7 sleep days. Never "this week" / «на этой неделе», which on a Tuesday means two days |
 | tomorrow | Tomorrow (the header); "tomorrow's plan" | «Завтра»; «план на завтра» | Tomorrow's times may change after the night and the morning wake, and the note under them says so |
 | suggested bedtime | Suggested bedtime | Предлагаемый отбой | The time a bedtime hint offers. It is exact: no "≈" |
-| Day Rhythm | Day Rhythm (a name: capitals, no quotes) | «Ритм дня» (a name: quotes in running text) | The figure has no noun. Never "score", "/100", "points", "rating" / «оценка», «балл», «очки», «рейтинг». The band's label leads and describes the day, never the baby |
-| sleep trends | Sleep Trends; in a sentence "sleep trends" | «Тренды сна» | Never a bare "trend": that is the centile trend's word (`section.trend`). ru «динамика» stays with the centile corridor |
+| Day Rhythm | Day Rhythm (a name: capitals, no quotes) | «Ритм дня» (a name: quotes in running text) | The figure has no noun: "Day Rhythm 84" / «Ритм дня 84». Never "score", "/100", "points", "rating" / «оценка», «балл», «очки», «рейтинг». The band's label leads and describes the day, never the baby. Its about sheet is "How Day Rhythm Works" / «Как устроен «Ритм дня»» |
+| Day Rhythm's three labels | Close to your baby's usual day · A little different · Noticeably different | «Близко к обычному дню малыша» · «Немного отличается» · «Заметно отличается» | They describe the day and never the baby. None reads as better or worse: "a different day is neither better nor worse". The first says "your baby's", so "usual" is never bare |
+| the day review | Within what is usual for your baby · Shorter / Longer than usual for your baby; rows Night Sleep, Day Sleep, Total Sleep | «В пределах обычного для малыша» · «Короче / Дольше, чем обычно для малыша»; rows as the Trends cards | Only in Day Rhythm and its day review. The note at the top of Day Rhythm and the "Last 7 days" cards say "usual at this age" |
+| sleep trends | Sleep Trends; in a sentence "sleep trends" | «Тренды сна» | Never a bare "trend": that is the centile trend's word (`section.trend`). ru «динамика» stays with the centile corridor. Cards: Total Sleep, Night Sleep, Day Sleep, Naps, Time Awake / «Всего сна», «Ночной сон», «Всего сна днём», «Дневные сны», «Время без сна». An average count of naps is label then value: "Per day: 2.4" / «В день: 2,4» |
 | night wakings | night wakings | ночные пробуждения | A count only. Never "too often" / «слишком часто» |
 | Baby's Energy and its zones | Baby's Energy · Calm start · Time to play · Time to wind down | «Энергия малыша» · «Спокойное начало» · «Время для игр» · «Пора затихать» | "Time to play", not "the best time to play": no promise of "best". Each zone is a time, not a state of the baby |
-| the day-by-day list | Sleep by Day | «Сон по дням» | Never "feed": in en a feed is a feeding |
-| fixed times | Fixed Times; in a sentence "fixed times" | «Закреплённое время» | The parent's own fixed times in the Sleep Schedule. A working name until its screen is drawn. Never "My schedule", which would read as a second Sleep Schedule |
+| Rhythm (the place) | Rhythm | Ритм | The row and the screen that hold the three parts. Never "Sleep Rhythm": it would sit too close to Day Rhythm |
+| the day-by-day list | Sleep by Day; the picker says "Days" | «Сон по дням»; the picker says «Дни» | The short word only in the picker, inside the place's own context; VoiceOver reads the full name. Never "feed": in en a feed is a feeding |
+| Nap Times | Nap Times; "Set" for one time | «Время дневных снов»; «Закрепить» for one time | The section in the Sleep Schedule where the parent sets nap starts and ends. Was the working "Fixed Times": most times stay free, so "fixed" names only the act. The paused line ("…has fixed times") keeps its sense. Never "My schedule", which would read as a second Sleep Schedule |
+| time entry · age format | Time Entry: Wheels / Keypad · Age Format: Automatic / Months and Days / Months with a Decimal | «Ввод времени»: «Прокрутка» / «Клавиатура» · «Формат возраста»: «Автоматически» / «Месяцы и дни» / «Месяцы с десятыми» | "Age Format", not "Age": the row sets how an age is written. Each choice shows a sample: "For example, %@" / «Например, %@», filled by the app. Months with a Decimal is offered only in a language whose plural rules have a decimal form |
+| the baby's gender in sleep verbs | Fell Asleep · Woke Up (en has no gender) | «Уснул» / «Уснула», «Проснулся» / «Проснулась» | ru and uk only: the feminine is the second key `<key>_fem` (§ 5). A sentence about «малыш» agrees with that noun and has no pair |

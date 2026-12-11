@@ -197,3 +197,9 @@ the glossary's word for undo, so that it reads the same as
   `glossary.md` § 5. ru: the paywall row names the fit
   («План дня с подстройкой под малыша и план на завтра»), and the "Auto" step
   keeps the range usual at this age.
+- 2026-12-11 — 1.6, second wave (en, ru): Baby's Energy (three zones, each a
+  time and never a state of the baby; a line for each zone, one while the
+  baby sleeps and one after the planned time awake, which blames no one) and
+  Nap Times in the Sleep Schedule (the parent sets nap starts and ends, the
+  plan fills in the rest; one line when no plan fits). Words:
+  `glossary.md` § 13.
