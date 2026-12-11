@@ -192,3 +192,8 @@ the glossary's word for undo, so that it reads the same as
   three new plural families, the lapse notice's close button, and "How the
   Plan Works" reread (the age step no longer names a table; "adjusts it to
   your day"; the ru steps in shorter sentences).
+- 2026-12-11 — 1.6, first wave in the other 13 languages. The words for a
+  full day, the switch, Tomorrow and the suggested bedtime are in
+  `glossary.md` § 5. ru: the paywall row names the fit
+  («План дня с подстройкой под малыша и план на завтра»), and the "Auto" step
+  keeps the range usual at this age.

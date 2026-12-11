@@ -205,6 +205,10 @@ Notes:
 | day plan ⁴ | план дня | Tagesplan | plan de la journée | 一日のプラン | 하루 계획 | 每日計畫 | plano do dia | plano do dia | dagsplan | dagsplan | dagsplan | päivän suunnitelma |
 | wake time (in the schedule) | час пробудження | Aufwachzeit | heure du réveil | 起床時刻 | 기상 시간 | 起床時間 | hora de acordar | hora de acordar | uppvaknande | oppvåkning | opvågning | heräämisaika |
 | plan hints ⁴ | підказки плану | Hinweise zum Plan | indications du plan | プランのヒント | 계획 힌트 | 計畫提示 | dicas do plano | dicas do plano | plantips | plantips | plantips | suunnitelman vihjeet |
+| full day ⁴ | повний день / повних днів / повні дні / повного дня | vollständiger Tag | journée complète | 記録がそろった日 | 빠짐없이 기록한 날 | 記錄齊全的日子 | dia completo | dia completo | fullständig dag | fullstendig dag | fuldstændig dag | täysi päivä |
+| Fit to Your Baby (the switch) ⁴ | Підлаштовувати під малюка | Auf dein Baby abstimmen | Adapter à bébé | 赤ちゃんに合わせる | 아기에 맞춰 조정 | 依寶寶調整 | Adaptar ao seu bebê | Adaptar ao teu bebé | Anpassa efter bebisen | Tilpass til babyen | Afstem efter babyen | Mukauta vauvalle |
+| Tomorrow (the header) | Завтра | Morgen | Demain | 明日 | 내일 | 明天 | Amanhã | Amanhã | Imorgon | I morgen | I morgen | Huominen / huomenna / huomisen |
+| Suggested bedtime ⁴ | Пропонований відбій | Vorgeschlagene Schlafenszeit | Coucher suggéré | 提案の就寝時刻 | 제안 취침 시간 | 建議就寢時間 | Hora de dormir sugerida | Hora de deitar sugerida | Föreslagen läggtid | Foreslått leggetid | Foreslået sengetid | Ehdotettu nukkumaanmeno |
 | diaper | підгузок | Windel | couche | おむつ | 기저귀 | 尿布 | fralda | fralda | blöja | bleie | ble | vaippa |
 | wet / dirty | мокрий / брудний | nass / voll | mouillée / sale | おしっこ / うんち | 소변 / 대변 | 濕 / 髒 | molhada / suja | molhada / suja | blöt / bajs | våt / bæsj | våd / bæ | märkä / kakka |
 | stool (parent-facing) | випорожнення | Stuhl | selles | うんち | 대변 | 大便 | cocô | cocó | bajs | bæsj | afføring | kakka |
@@ -265,6 +269,21 @@ Notes:
   report and the CSV use the clinical one. uk, de, fr, ko, zh-Hant and da use one word in both.
 - **(S) stool colour warning**: the action stays "see a doctor", never "maybe", "you could" or "if you are worried".
   Apple's word for doctor: § 6.
+- **The words of 1.6** (the rules are in § 13):
+  - **Full day** is a day with the morning wake, the naps and the bedtime logged. de, fr, pt, sv, nb and da say
+    "complete" (vollständig, complète, completo, fullständig, fullstendig, fuldstændig), because their word for
+    "full" reads as a whole calendar day. ja, ko and zh-Hant name what makes the day count: its records are
+    complete, or it is logged without a gap. uk «повний день» and fi «täysi päivä» say "full".
+  - **Fit to Your Baby** is a verb on the switch. The How step and the mark take a participle or a noun: uk
+    «Підлаштування під малюка», de «Auf dein Baby abgestimmt», fr «Adaptation à bébé», pt «Adaptação ao seu bebê /
+    ao teu bebé», sv «Anpassad efter bebisen», nb «Tilpasset babyen», da «Afstemt efter babyen», fi «Mukautettu
+    vauvalle». ja, ko and zh-Hant keep one form. A plan that "fits these times" (`schedule.fit_*`) keeps its own
+    words.
+  - **The more full days, the more closely the plan follows them**: never "the more accurate", which promises a
+    result. uk «то ближче план до них», fi «sitä lähemmin suunnitelma seuraa niitä».
+  - **Fixed times** is a working name. Until its screen is named, the paused line says it in plain words, inside
+    the sleep schedule: de «feste Uhrzeiten», nb «faste klokkeslett», da «faste klokkeslæt», fi «kiinteät
+    kellonajat», uk «зафіксований час». The words align with the screen's name when it is drawn.
 
 ## 6. Growth (WHO)
 
@@ -541,7 +560,8 @@ fail the check; other rows warn.
 ## 13. Release 1.6 "Rhythm" (en, ru)
 
 The words of 1.6 in en and ru, with the rule each one keeps. The 13 other languages take them from this table;
-their words join § 5 when they are written. This section is outside § 3–8, so the check does not read it.
+their words join § 5 when they are written: full day, Fit to Your Baby, Tomorrow and Suggested bedtime are there,
+with notes. This section is outside § 3–8, so the check does not read it.
 
 | term | en | ru | rule |
 |---|---|---|---|
