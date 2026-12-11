@@ -220,7 +220,8 @@ final class SleepReminderSync {
         let baby = reading.baby
         // Tomorrow may be a month birthday: its chain takes both its row and
         // its schedule at tomorrow's age. Tomorrow takes the fit as it stands
-        // today: the fit reads only days before today.
+        // now; today joins it once tonight's night starts, and the chain
+        // follows at the first rebuild after midnight.
         let tomorrowNoon = calendar.date(byAdding: .hour, value: 36, to: calendar.startOfDay(for: now)) ?? now
         let month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
                                                        gestationalWeeks: baby.gestationalWeeks, now: tomorrowNoon)

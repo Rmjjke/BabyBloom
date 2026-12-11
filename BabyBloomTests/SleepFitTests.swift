@@ -109,13 +109,20 @@ final class SleepFitTests: XCTestCase {
 
     // MARK: By construction
 
-    /// No fit, or a fit of no full day, is the table's plan, at every age and
-    /// on the schedules a parent can set.
+    /// No fit, a fit of no full day, or one day of a count the plan never
+    /// takes (no positions at the plan's count, too few days for a count, no
+    /// day-sleep target) is the table's plan, at every age and on the
+    /// schedules a parent can set.
     func testWithoutFullDaysThePlanIsTheTables() {
         let empty = SleepFit(fullDays: 0, recentCounts: [], positions: [:], daySleepMedian: nil)
+        let otherCount = SleepFit(fullDays: 1, recentCounts: [9],
+                                  positions: [9: .init(windows: Array(repeating: 100, count: 10),
+                                                       naps: Array(repeating: 60, count: 9), days: 1)],
+                                  daySleepMedian: nil)
         var rng = SplitMix64(seed: 1)
         for month in 0...SleepUsualTable.lastMonth {
             XCTAssertEqual(plan(month, fit: empty), plan(month), "month \(month)")
+            XCTAssertEqual(plan(month, fit: otherCount), plan(month), "month \(month), another count")
             for _ in 0..<50 {
                 let wake = Int.random(in: SleepScheduleLimits.wake, using: &rng)
                 let bedtime = Int.random(in: SleepScheduleLimits.bedtimes(wakeMinutes: wake)!, using: &rng)

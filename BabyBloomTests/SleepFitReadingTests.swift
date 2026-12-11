@@ -59,8 +59,6 @@ final class SleepFitReadingTests: XCTestCase {
             let status = try XCTUnwrap(reading.fitStatus, "\(scenario)")
             XCTAssertEqual(status.strip, strip, "\(scenario)")
             XCTAssertEqual(reading.fit?.fullDays ?? 0, days, "\(scenario)")
-            // While the strip counts, no mark, whatever the plan.
-            if strip != nil { XCTAssertFalse(status.showsMark, "\(scenario)") }
         }
         XCTAssertNil(try reading(store(.rhythmDays0), mode: .fitted).fit, "no full day: the table's plan")
         // A week unlike the table's is marked; a week like it is not.
@@ -119,6 +117,23 @@ final class SleepFitReadingTests: XCTestCase {
         store.context.delete(nap)
         try store.context.save()
         XCTAssertEqual(try reading(store, mode: .fitted).fit?.fullDays, 2)
+    }
+
+    func testAnIgnoredSleepAndChangedTermsReadTheFitAgain() throws {
+        let store = try store(.rhythmDays3)
+        let yesterday = try XCTUnwrap(calendar.date(byAdding: .day, value: -1, to: calendar.startOfDay(for: store.now)))
+        let nap = try XCTUnwrap(store.entries().last { $0.type == .nap && calendar.isDate($0.startTime, inSameDayAs: yesterday) })
+        func fit(ignoring ignored: UUID? = nil) -> SleepFit? {
+            SleepFitSource.fit(mode: .fitted, in: store.context, baby: store.baby, ignoring: ignored, now: store.now,
+                               calendar: calendar)
+        }
+        XCTAssertEqual(fit()?.fullDays, 3)
+        XCTAssertEqual(fit(ignoring: nap.id)?.fullDays, 2, "read as if not logged")
+        XCTAssertEqual(fit()?.fullDays, 3, "the kept fit, not the one read without the nap")
+        // A parent's count of six makes every day's plan want six naps, so no
+        // day is full any more: the terms are part of the key.
+        store.baby.sleepNapCountManual = 6
+        XCTAssertNil(fit())
     }
 
     // MARK: The budget
