@@ -512,9 +512,9 @@ final class SleepScheduleEditTests: XCTestCase {
     func testTheHiddenListNamesEveryKindOnce() {
         let names = SleepHint.Kind.allCases.map(\.nameKey)
         XCTAssertEqual(Set(names).count, names.count)
-        for name in names { XCTAssertNotEqual(name.l, name, "no text for \(name)") }
-        let all = SleepHint.Kind.allCases
-        XCTAssertEqual(HiddenHintsView.kinds(Set(all.map(\.rawValue)).union(["later"])), all)
+        let all = HiddenHintsView.listed
+        for name in all.map(\.nameKey) { XCTAssertNotEqual(name.l, name, "no text for \(name)") }
+        XCTAssertEqual(HiddenHintsView.kinds(Set(SleepHint.Kind.allCases.map(\.rawValue)).union(["later"])), all)
         XCTAssertEqual(HiddenHintsView.kinds([all[3].rawValue, all[1].rawValue]), [all[1], all[3]])
     }
 }

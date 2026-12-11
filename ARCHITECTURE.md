@@ -357,9 +357,10 @@ so the card computes nothing. The one notice, in a fixed order: the schedule
 does not fit, the caller's "check your schedule", a new age, "add the sleeps
 you missed" on an abandoned day (not while a sleep runs or the night goes on: a night timer
 is filed on tomorrow, so today's plan reads abandoned under it; nor where the
-card itself asks for the sleeps), then one hint (`SleepHint`, eight kinds in
+card itself asks for the sleeps), then one hint (`SleepHint`, eight kinds of the day in
 a fixed order: early bedtime, awake long, nap count misfit, short night, short
-nap, nap added or removed, sleeping longer, bedtime moved). Only the hint obeys
+nap, nap added or removed, sleeping longer, bedtime moved; then the four of
+the week, see "The week's hints"). Only the hint obeys
 the hints switch and the dismissals; a night-only day and an abandoned day show
 none. "Short night" needs an addition that is not rounded to 0. Two hints
 follow a value past a threshold with a lower clear value (sleeping longer 60/45
@@ -2902,7 +2903,7 @@ re-read `Configuration`, `TrackingOptions`, `ContextPlugin`, `Sessions`,
 | `sleep_card_state_seen` | `state`: `topping_up` \| `sleep_running` \| `empty` \| `night_waking` \| `early_morning` \| `night_not_logged` \| `day_not_started` \| `night_only` \| `seems_not_logged` \| `getting_acquainted` \| `time_to_sleep` \| `just_woke` \| `soon` \| `next_sleep` | `HomeSleepSection`, from `Reading.dayPlanUses`, while Home is in front. Day plan: kept for the day, sent the next day (below) |
 | `home_sleep_logged` | `action`: `fell_asleep` \| `woke_up` | `SleepLogModel.logged` on a `.saved` result, for Home's block only (`isOnHome`); not the Sleep screen's block, a changed start or Home's add-sleep sheet. Day plan |
 | `sleep_question_answered` | `topic`: `start` \| `type` \| `wake` \| `early` \| `midnight`; `answer`: `time_kept` \| `time_changed` \| `nap` \| `night` | `SleepQuestionSession.answer`, when an answer was saved (never a refused one, never "Continue Timer"); the time itself never goes out. Day plan |
-| `sleep_hint_dismissed` | `hint`: `early_bedtime` \| `awake_long` \| `nap_count_misfit` \| `short_night` \| `short_nap` \| `nap_count_changed` \| `sleeping_longer` \| `bedtime_moved`; `how`: `today` \| `for_good` | `HomeSleepModel.hideForToday` / `turnOff`. Day plan |
+| `sleep_hint_dismissed` | `hint`: `early_bedtime` \| `awake_long` \| `nap_count_misfit` \| `short_night` \| `short_nap` \| `nap_count_changed` \| `sleeping_longer` \| `bedtime_moved` \| `fewer_naps` \| `week_bedtime` \| `week_wake` \| `bedtime_advice`; `how`: `today` \| `for_good` | `HomeSleepModel.hideForToday` / `turnOff`. Day plan |
 | `sleep_schedule_changed` | `field`: `wake` \| `bedtime` \| `naps`; `source`: `schedule` \| `home` \| `onboarding` | `SleepScheduleStore.save(_:to:from:in:)`, one per field the save changed (`changedFields`), never the value; the onboarding's schedule page from `OnboardingView.createAndFinish` against the empty schedule. Day plan |
 | `sleep_reminder_switched` | `reminder`: `before_nap` \| `before_bedtime` \| `before_wake` \| `own`; `on`: Bool | `SleepRemindersView`, the three plan switches and the switch of any own reminder. Day plan |
 | `day_plan_opened` | `from`: `home` \| `sleep` | `DayPlanView(from:).onAppear`. Day plan |
@@ -3223,6 +3224,32 @@ advice was first shown, kept as a calendar date so a trip across time zones
 does not move it (it rests until the 7th calendar date after). The schedule is not
 versioned, so after the parent edits it the week still holds the days before
 the edit.
+
+**The week's hints** (`Core/SleepPlan/SleepWeekHints.swift`). After the eight
+hints of the day `SleepHint.read` offers four read from the week, in this
+order: fewer naps may suit (`SleepNapTransition`: of the week's last 5 full
+days at most, 3 or more, 60 % or more had fewer naps than the plan's count or a
+last nap under 15 min; the lower count inside the age's range and fitting the
+schedule's day; offered only, the count never moves by itself), the bedtime
+shift, the wake shift or spread, the bedtime advice. They are read only when
+none of the eight holds at that moment, dismissed or not, and only when the
+caller gives a `SleepWeekInput` (the week and the phone's answers), which
+`readNow(week:)` builds in the fitted mode only. Each has the dismissals of
+the eight; those with an offer also have a "no", kept per baby in
+`SleepPlanDeviceSettings+Week.swift` and never listed as a hidden hint: the
+bedtime shift's keeps its gap, the others rest the date of the "no" and the 6
+after (`SleepWeekMemory.rests`; a "no" to the wake shift rests the spread too).
+On Home, "Hide for Today" on the bedtime shift also records its "no" (a
+hint has no close of its own, and `close` also runs after a notice's action, so
+it records none), and the advice's first showing is stored when it is on
+screen (`HomeSleepModel.decline`, `hideForToday`, `wasOnScreen`). Home's
+model asks no week yet (`HomeSleepModel(week:)` is nil by default), so its card
+shows none of the four, and the hidden hints list only the eight. Simulator
+levers: `-BBRhythmHintReset true` forgets every answer and the four kinds'
+dismissals; `-BBRhythmHintNoDaysAgo fewerNaps=2,weekWake=7,bedtimeAdvice=0,adviceShown=6`
+dates each "no" (or the advice's first showing) that many days back;
+`-BBRhythmHintNoGap <minutes>` stores a "no" to a bedtime shift that many
+minutes later than the schedule's bedtime (negative: earlier).
 
 **`AppClock` is the sleep path's clock.** It moved to `Core/Runtime/`, which
 the widget compiles with `Core/SleepSchedule/`, `Core/SleepDay/` and `Core/SleepPlan/`. Timers (`TimerActions`), the

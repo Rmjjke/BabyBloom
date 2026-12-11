@@ -45,9 +45,11 @@ struct SleepNow: Equatable, Sendable {
     ///   - newAge: the step from the phone's new-age reference, if any.
     ///   - dismissed: the hint kinds dismissed for today or for good.
     ///   - memory: what the card kept today (`SleepCardMemory()` on a new day).
+    ///   - week: what the week's hints read; nil in the table's mode.
     static func read(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?,
                      scheduleCheckDue: Bool,
-                     newAge: SleepNewAge?, dismissed: Set<SleepHint.Kind>, memory: SleepCardMemory) -> SleepNow {
+                     newAge: SleepNewAge?, dismissed: Set<SleepHint.Kind>, memory: SleepCardMemory,
+                     week: SleepWeekInput? = nil) -> SleepNow {
         let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: today.facts, now: today.nowMinutes)
         let card = SleepCard.read(today: today, plan: plan, row: row, schedule: schedule, keptAsNap: memory.keptAsNap)
         var memory = memory
@@ -61,7 +63,7 @@ struct SleepNow: Equatable, Sendable {
         if addSleepsDue { memory.accuracySleepCount = today.endedTodayCount }
         // Read every time, so the hints' sides follow the values under any notice.
         let hint = SleepHint.read(state: card.state, today: today, plan: plan, row: row, schedule: schedule,
-                                  fit: fit, dismissed: dismissed, memory: &memory)
+                                  fit: fit, dismissed: dismissed, memory: &memory, week: week)
 
         var notice: SleepNotice?
         if let misfit = SleepScheduleFit.check(row: row, schedule: schedule) {

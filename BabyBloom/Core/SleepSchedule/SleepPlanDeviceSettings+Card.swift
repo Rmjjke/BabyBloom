@@ -81,8 +81,11 @@ extension SleepPlanDeviceSettings {
     ///   - schedule: the baby's schedule at an age.
     ///   - fit: the reading's fit; nil in the table's mode.
     ///   - kept: the notices marked as seen that are still to be shown.
+    ///   - week: the week the hints of the history read; nil in the table's
+    ///     mode, which shows none of them.
     func readNow(today: SleepToday, babyID: UUID, correctedMonth: Int, schedule: (_ month: Int) -> SleepSchedule,
-                 fit: SleepFit?, kept: SleepNoticesKept = SleepNoticesKept(), calendar: Calendar = .current) -> SleepNow {
+                 fit: SleepFit?, kept: SleepNoticesKept = SleepNoticesKept(), week: SleepWeek? = nil,
+                 calendar: Calendar = .current) -> SleepNow {
         let current = schedule(correctedMonth)
         // A time the parent set is a schedule they have looked at.
         let scheduleCheckDue = !current.wakeIsSet && !current.bedtimeIsSet
@@ -99,9 +102,14 @@ extension SleepPlanDeviceSettings {
         }
         let dismissed = Set(SleepHint.Kind.allCases.filter { isDismissed($0.rawValue, on: today.day, calendar: calendar) })
         let memory = cardMemory(on: today.day, calendar: calendar)
+        let weekInput = week.map {
+            SleepWeekInput(week: $0, memory: weekMemory(babyID: babyID, scheduleBedtimeMinutes: current.bedtimeMinutes,
+                                                        calendar: calendar),
+                           today: today.day, calendar: calendar)
+        }
         let now = SleepNow.read(today: today, row: SleepUsualTable.row(month: correctedMonth),
                                 schedule: current, fit: fit, scheduleCheckDue: scheduleCheckDue,
-                                newAge: newAge, dismissed: dismissed, memory: memory)
+                                newAge: newAge, dismissed: dismissed, memory: memory, week: weekInput)
         if now.memory != memory { setCardMemory(now.memory, day: today.day, calendar: calendar) }
         return now
     }

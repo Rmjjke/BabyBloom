@@ -14,8 +14,12 @@ struct HiddenHintsView: View {
     @AccessibilityFocusState private var focus: Target?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The kinds the list can show: the eight of the day. The week's four
+    /// join once they have names; a stored one is kept meanwhile.
+    static let listed = SleepHint.Kind.allCases.filter { !$0.isOfTheWeek }
+
     static func kinds(_ hidden: Set<String>) -> [SleepHint.Kind] {
-        SleepHint.Kind.allCases.filter { hidden.contains($0.rawValue) }
+        listed.filter { hidden.contains($0.rawValue) }
     }
 
     var body: some View {
@@ -89,6 +93,10 @@ extension SleepHint.Kind {
         case .napCountChanged: return "planhint.name_naps_changed"
         case .sleepingLonger: return "planhint.name_long_sleep"
         case .bedtimeMoved: return "planhint.name_bedtime_moved"
+        case .fewerNaps: return "planhint.name_fewer_naps"
+        case .weekBedtime: return "planhint.name_week_bedtime"
+        case .weekWake: return "planhint.name_week_wake"
+        case .bedtimeAdvice: return "planhint.name_bedtime_advice"
         }
     }
 }

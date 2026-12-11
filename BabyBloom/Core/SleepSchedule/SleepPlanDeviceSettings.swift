@@ -161,6 +161,14 @@ struct SleepPlanDeviceSettings {
         defaults.set(Array(hiddenHints.subtracting([hint])).sorted(), forKey: Self.hiddenKey)
     }
 
+    /// Back as if never dismissed: neither for the day nor for good.
+    func clearDismissal(_ hint: String) {
+        unhide(hint)
+        var map = dismissedUntil
+        map[hint] = nil
+        defaults.set(map, forKey: Self.dismissedUntilKey)
+    }
+
     var hiddenHints: Set<String> {
         Set(defaults.stringArray(forKey: Self.hiddenKey) ?? [])
     }

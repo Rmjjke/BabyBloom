@@ -17,6 +17,9 @@ struct SleepWeek: Equatable, Sendable {
     var wakes: [Int]
     /// The time asleep, in minutes, of the nights filed on each full date.
     var fullNights: [Int]
+    /// The naps and windows of each full date, oldest first: what the nap
+    /// transition reads.
+    var fullShapes: [SleepDayShape] = []
 
     var fullDays: Int { fullNights.count }
 
@@ -40,6 +43,7 @@ struct SleepWeek: Equatable, Sendable {
             if day.isFull {
                 // The same night Day rhythm reads: the time asleep, wakings out.
                 week.fullNights.append(Int((day.day.nights.reduce(0) { $0 + $1.asleep } / 60).rounded()))
+                if let shape = day.shape { week.fullShapes.append(shape) }
             }
         }
         return week
