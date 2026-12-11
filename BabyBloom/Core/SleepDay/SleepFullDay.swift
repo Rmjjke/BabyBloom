@@ -49,7 +49,7 @@ struct SleepDateTerms: Equatable, Sendable {
     var month: Int
     /// The night join of the night filed on the date.
     var rule: SleepJoinRule
-    /// The plan's naps: the parent's count when set (R4), else the table's.
+    /// The plan's naps: the parent's count when set, else the table's.
     var planNaps: Int
     /// The age's wake-window cap, in minutes.
     var windowCap: Int
@@ -60,6 +60,18 @@ struct SleepHistoryDay: Equatable, Sendable {
     var day: SleepDay
     var terms: SleepDateTerms
     var isFull: Bool
+    /// The day's windows and naps; nil without a morning wake or a night start.
+    var shape: SleepDayShape? = nil
+}
+
+/// A day as it went, in whole minutes: the windows from the morning wake to
+/// the night start, one more than the naps.
+struct SleepDayShape: Equatable, Sendable {
+    var windows: [Int]
+    var naps: [Int]
+
+    var napCount: Int { naps.count }
+    var daySleep: Int { naps.reduce(0, +) }
 }
 
 /// The one definition of a full day, read by the fitted plan, the feed's
@@ -80,11 +92,26 @@ enum SleepFullDay {
     /// - Parameter nextNights: the nights filed on the next date.
     static func isFull(_ day: SleepDay, nextNights: [SleepNight], terms: SleepDateTerms, now: Date,
                        calendar: Calendar) -> Bool {
+        guard let (wake, nightStart) = bounds(day, nextNights: nextNights, now: now, calendar: calendar)
+        else { return false }
+        return isFull(wake: wake, nightStart: nightStart,
+                      naps: joinedNaps(day, wake: wake, nightStart: nightStart, now: now), terms: terms)
+    }
+
+    /// The day's morning wake and evening night start; nil for today or when
+    /// either is missing.
+    static func bounds(_ day: SleepDay, nextNights: [SleepNight], now: Date,
+                       calendar: Calendar) -> (wake: Date, nightStart: Date)? {
         guard day.date < calendar.startOfDay(for: now),
               let wake = day.nights.filter({ !$0.isRunning }).map(\.end).max(),
-              let nightStart = nextNights.map(\.start).min(), nightStart > wake else { return false }
-        // The day's naps between the two, those that touch or overlap as one:
-        // the plan reads two records with no time awake between as one nap.
+              let nightStart = nextNights.map(\.start).min(), nightStart > wake else { return nil }
+        return (wake, nightStart)
+    }
+
+    /// The day's naps between the wake and the night start, those that touch
+    /// or overlap as one: the plan reads two records with no time awake
+    /// between as one nap.
+    static func joinedNaps(_ day: SleepDay, wake: Date, nightStart: Date, now: Date) -> [(start: Date, end: Date)] {
         var naps: [(start: Date, end: Date)] = []
         for piece in day.naps.sorted(by: { $0.start < $1.start })
         where piece.start >= wake && piece.start < nightStart {
@@ -96,6 +123,24 @@ enum SleepFullDay {
                 naps.append((piece.start, end))
             }
         }
+        return naps
+    }
+
+    /// The day in whole minutes: the windows from the wake to the night
+    /// start, one more than the naps.
+    static func shape(wake: Date, nightStart: Date, naps: [(start: Date, end: Date)]) -> SleepDayShape {
+        func minutes(_ from: Date, _ to: Date) -> Int { Int((to.timeIntervalSince(from) / 60).rounded()) }
+        var windows: [Int] = [], awakeSince = wake
+        for nap in naps {
+            windows.append(minutes(awakeSince, nap.start))
+            awakeSince = nap.end
+        }
+        windows.append(minutes(awakeSince, nightStart))
+        return SleepDayShape(windows: windows, naps: naps.map { minutes($0.start, $0.end) })
+    }
+
+    private static func isFull(wake: Date, nightStart: Date, naps: [(start: Date, end: Date)],
+                               terms: SleepDateTerms) -> Bool {
         let limit = TimeInterval((terms.windowCap + overCapMinutes) * 60)
         var awakeSince = wake
         for nap in naps {
@@ -127,9 +172,13 @@ enum SleepFullDay {
                                   expectedNaps: { terms($0).planNaps }, now: now, calendar: calendar)
         return zip(made, made.dropFirst()).map { day, next in
             let dateTerms = terms(day.date)
+            guard let (wake, nightStart) = bounds(day, nextNights: next.nights, now: now, calendar: calendar) else {
+                return SleepHistoryDay(day: day, terms: dateTerms, isFull: false)
+            }
+            let naps = joinedNaps(day, wake: wake, nightStart: nightStart, now: now)
             return SleepHistoryDay(day: day, terms: dateTerms,
-                                   isFull: isFull(day, nextNights: next.nights, terms: dateTerms, now: now,
-                                                  calendar: calendar))
+                                   isFull: isFull(wake: wake, nightStart: nightStart, naps: naps, terms: dateTerms),
+                                   shape: shape(wake: wake, nightStart: nightStart, naps: naps))
         }
     }
 }

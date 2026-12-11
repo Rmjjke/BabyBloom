@@ -633,7 +633,8 @@ private struct Replan {
             // Bridge naps keep the short-nap length; the others share the sleep.
             let added = Array(repeating: row.shortNap, count: bridges)
             func shared(_ total: Int) -> [Int] {
-                Self.fill(Array(naps.dropLast(bridges)), total: total, low: row.shortNap, high: row.longestNap) + added
+                SleepBasePlan.fillNaps(Array(naps.dropLast(bridges)), total: total, low: row.shortNap,
+                                       high: row.longestNap) + added
             }
             var lengths = shared(sleep)
             var end = latestBedtime
@@ -673,43 +674,11 @@ private struct Replan {
             naps = lengths
             let napSum = lengths.reduce(0, +)
             let rest = Array(windows.dropFirst(fixedFirst == nil ? 0 : 1))
-            let restLengths = Self.shift(rest, total: max(0, end - anchor - napSum - fixed),
-                                         low: row.shortestWindow, high: row.windowCap)
+            let restLengths = SleepBasePlan.shiftWindows(rest, total: max(0, end - anchor - napSum - fixed),
+                                                         low: row.shortestWindow, high: row.windowCap)
             windows = (fixedFirst.map { [$0] } ?? []) + restLengths
             bedtime = anchor + windows.reduce(0, +) + napSum
             return
         }
-    }
-
-    /// The naps scaled by one factor to `total`, each kept inside
-    /// [low, high] (or its own length when that is outside); unchanged when
-    /// they already sum to it.
-    static func fill(_ lengths: [Int], total: Int, low: Int, high: Int) -> [Int] {
-        guard !lengths.isEmpty, lengths.reduce(0, +) != total else { return lengths }
-        let low = Double(min(low, lengths.min()!)), high = Double(max(high, lengths.max()!))
-        func scaled(_ factor: Double) -> [Double] { lengths.map { min(max(Double($0) * factor, low), high) } }
-        var lower = 0.0, upper = high / Double(max(1, lengths.min()!)) + 1
-        for _ in 0..<100 {
-            let mid = (lower + upper) / 2
-            if scaled(mid).reduce(0, +) < Double(total) { lower = mid } else { upper = mid }
-        }
-        let values = scaled(upper)
-        return SleepBasePlan.apportion(values, total: Int(values.reduce(0, +).rounded()))
-    }
-
-    /// The windows moved by one even shift to `total`, each kept inside
-    /// [low, high] while the total allows; unchanged when they already sum to it.
-    static func shift(_ lengths: [Int], total: Int, low: Int, high: Int) -> [Int] {
-        guard !lengths.isEmpty, lengths.reduce(0, +) != total else { return lengths }
-        let n = lengths.count
-        let low = Double(total < n * low ? 0 : low)
-        let high = total > n * high ? Double.greatestFiniteMagnitude : Double(high)
-        func shifted(_ delta: Double) -> [Double] { lengths.map { min(max(Double($0) + delta, low), high) } }
-        var lower = -Double(lengths.max()! + 1), upper = Double(total + 1)
-        for _ in 0..<100 {
-            let mid = (lower + upper) / 2
-            if shifted(mid).reduce(0, +) < Double(total) { lower = mid } else { upper = mid }
-        }
-        return SleepBasePlan.apportion(shifted(upper), total: total)
     }
 }
