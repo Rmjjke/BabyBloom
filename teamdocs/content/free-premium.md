@@ -18,9 +18,10 @@ wrong too.
 | Growth notifications | — | The low-gain notification |
 | Pediatrician report | The report on screen (averages) | Its PDF (Share) |
 | Export | — | PDF and CSV |
-| Day plan (not in 1.4.0) | All of it: the next sleep and the next feeding on Home, the plan and its hints, the sleep schedule | — |
+| Day plan (from 1.5) | The plan by the times usual at the baby's age: the next sleep and the next feeding on Home, the plan screen, the plan hints of 1.5, the notices, the sleep schedule | From 1.6: the plan fitted to the baby's last 7 full days (the strip that counts the days, the mark, the "Fit to Your Baby" switch), "Tomorrow", and the hints that read the sleep history (one nap fewer, bedtime and wake time over 7 days, the bedtime advice) |
+| Rhythm (from 1.6) | Sleep by Day (the day-by-day list, within the free 15 days), Baby's Energy, fixed times in the sleep schedule | Sleep trends; Day Rhythm with its day review and its notes |
 | Reminders | All of them | — |
-| Widgets, Live Activity | All of them | — |
+| Widgets, Live Activity | All of them, the widget's sleep button included | — |
 
 ## Where the paywall opens
 
@@ -28,18 +29,27 @@ Settings → Premium (the only place for Restore), the history lock, a locked
 Growth card, the pediatrician report's Share, a locked weekly chart, and the
 offer card on Home. Onboarding and events no longer open it.
 
+From 1.6, also one locked card for each Premium part: on the plan screen
+(the fitted plan and "Tomorrow"), in Sleep Trends and in Day Rhythm. Home
+has none. The "Fit to Your Baby" switch is not shown to a free parent.
+
 ## How a string is checked
 
 - A free promise never says or implies unlimited, all or forever history:
   "Tracking is free" promises the act of recording, and the Premium side
   names "records older than 15 days".
 - A Premium line names a figure or a function from the Premium column: "gain
-  in grams", "the centile trend", "a PDF for your pediatrician". It never
-  names a free surface: the WHO curve, the percentile, the weekly summary on
-  Home, the report on screen.
+  in grams", "the centile trend", "a PDF for your pediatrician", "a day plan
+  fitted to your baby's logged days". It never names a free surface: the WHO
+  curve, the percentile, the weekly summary on Home, the report on screen,
+  the day plan by age, Sleep by Day, Baby's Energy.
+- A Premium line about the fitted plan promises no change on the day of
+  purchase: the plan fits the baby only after full days are logged.
 - No Premium line sells a warning or a safety fact: the low-gain
   notification, medications and reminders are never sold.
 - No string names a price, a saving or a trial length outside the paywall's
   own price lines.
+- When Premium ends, the plan goes back to the times usual at the age, and
+  one notice says so; no text says "expired", "ended" or "locked".
 - The rules for each surface: `voice.md` § Surface rules (Paywall list, The
-  Premium offer, Locked weekly chart).
+  Premium offer, Locked weekly chart, Locked Premium part, Lapse notice).

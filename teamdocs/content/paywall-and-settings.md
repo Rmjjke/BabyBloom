@@ -12,11 +12,18 @@ Voice and terms: `voice.md` in this folder.
   the parent something they already have.
   - Before writing or changing a row, check it against `free-premium.md`
     and the code's `isPremium` gates.
-  - The rows from 1.4.0, in this order: f1 history beyond the free 15-day
-    window, f5 the weekly charts of feeds, sleep and diapers, f6 the weekly
-    gain in grams and the centile trend, f3 the pediatrician report and
-    data export (PDF, CSV). The rules: `voice.md` § Surface rules, Paywall
-    list.
+  - The rows from 1.6, in this order: f7 the day plan fitted to the baby's
+    logged days and tomorrow's plan, f5 the weekly charts with sleep trends
+    and Day Rhythm, f6 the weekly gain in grams and the centile trend, f3
+    the pediatrician report and data export (PDF, CSV). The rules:
+    `voice.md` § Surface rules, Paywall list.
+  - f1 (history beyond the free 15-day window) leaves the list in 1.6: the
+    headline "Charts, reports and your whole history" still names it. Its
+    key stays until the list's order in the code no longer reads it.
+  - The list stays at four rows. The hints that read the sleep history are
+    part of the plan row (f7), not a row of their own.
+  - f7 promises nothing on the day of purchase: the plan fits the baby
+    only after days are logged.
   - Events (bath, walk, mood) are free from 1.4.0. The paywall's events row
     is gone, and its key with it.
   - Reminders are free and stay free: gating them would take a feature away
@@ -67,3 +74,6 @@ Each row that looks tappable does one thing.
   list reads it in 1.4.0.
 - 2026-12-01 — `settings.notifications_ios` (en, ru) names the Configure
   Reminders row when the day plan is on.
+- 2026-12-11 — 1.6 (en, ru): new row f7 for the fitted plan and tomorrow's
+  plan in place of f1; f5 names sleep trends and Day Rhythm; the headline
+  is kept. The other 13 languages follow.
