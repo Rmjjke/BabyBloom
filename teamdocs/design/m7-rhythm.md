@@ -1,6 +1,6 @@
 # 1.6 "Rhythm": the look
 
-This file holds the look of release 1.6. It has four parts: § 1 is the fitted plan, and § 2 is the Rhythm screen with its days and trends. Baby's energy with My schedule and the two settings, and Day rhythm, will follow as §§ 3–4.
+This file holds the look of release 1.6. It has four parts: § 1 is the fitted plan, and § 2 is the Rhythm screen with its days and trends. § 3 is Baby's energy, My schedule, the two settings and the widget's sleep button. Day rhythm will follow as § 4.
 
 The base is the day plan of 1.5 (`m6-day-plan.md`). Every rule there stays unless a section here changes it by name. Home's next-sleep card keeps its fourteen states and its layout. Every planned time keeps "≈" in both modes and at every step. A fact stays exact.
 
@@ -164,9 +164,9 @@ Four hints join the eight of 1.5, after them in the same one-at-a-time order. Th
 | # | hint | parts (working text) | action | "no" |
 |---|---|---|---|---|
 | 9 | fewer naps may suit | text: "On most of the last days, there were fewer naps than planned. 2 naps may suit now." | "Set 2 Naps" | "Keep 3 Naps" |
-| 10 | bedtime has shifted this week | text: "This week, bedtime has been later than in your schedule." · rows "This week" ≈ 8:40 PM, "In your schedule" 8:00 PM | "Move Bedtime to 8:40 PM" | "Keep 8:00 PM" |
-| 11a | wake time has shifted this week | text: "This week, the baby has woken earlier than in your schedule." · rows "Wake time" 6:30 AM, "Bedtime" 7:30 PM (the offered pair, with the day's length kept) | "Move Both Times" | "Keep My Times" |
-| 11b | wake time varies a lot | text only: "This week, wake times varied by more than an hour." | none | none |
+| 10 | bedtime has shifted over the last 7 days | text: "Over the last 7 days, bedtime has been later than in your schedule." · rows "Last 7 days" ≈ 8:40 PM, "In your schedule" 8:00 PM | "Move Bedtime to 8:40 PM" | "Keep 8:00 PM" |
+| 11a | wake time has shifted over the last 7 days | text: "Over the last 7 days, the baby has woken earlier than in your schedule." · rows "Wake time" 6:30 AM, "Bedtime" 7:30 PM (the offered pair, with the day's length kept) | "Move Both Times" | "Keep My Times" |
+| 11b | wake time varies a lot | text only: "Over the last 7 days, wake times varied by more than an hour." | none | none |
 | 12 | bedtime advice | text: "Night sleep has been shorter than usual at this age on the last nights. An earlier bedtime may help." · rows "Offered bedtime" 7:30 PM, "In your schedule" 8:00 PM | "Move Bedtime to 7:30 PM" | "Keep 8:00 PM" |
 
 - **Hint 10 has two directions** ("later" and "earlier"), each a whole text. The same goes for hint 11a and for hint 12, where the night can be longer or shorter. The copy joins no sentences.
@@ -326,6 +326,8 @@ Every figure on the screen counts the **sleep day**: a night belongs to the date
 | Days | up to 120 days | today and the 14 days before it (the free history window), then the locked history row |
 | Trends | the charts | one locked card |
 | Day rhythm | § 4 | one locked card (§ 4) |
+
+While Premium is not yet known (§ 1.1), Trends draws neither the locked card nor the charts, and Days shows the 15 days with neither the locked row nor older days.
 
 With the 1.6 flag off the row is not there, and the Sleep tab is the one 1.5.0 has.
 
@@ -571,3 +573,287 @@ Budgets use § 9 of the 1.5 note: room ÷ (k × size), with k 0.50 / 0.55 / 1.00
 | day-plan card on the Sleep tab | changed: a second row, "Rhythm" (§ 2.2) | the two-row card of § 1.7 |
 
 New glyph: `chevron.up.chevron.down`. New stroke: the band's edge, 1 pt dashed 4 on, 3 off. No new colour, type size, radius, spacing step, shadow or motion value.
+
+## 3. Baby's energy, My schedule, the two settings and the widget's sleep button
+
+All four parts are **free**. None has a lock, a locked card or a Premium variant, and each shows the same way while Premium is not yet known. With the 1.6 flag off none of them is there.
+
+### 3.1 Baby's energy on the plan screen
+
+The current time awake, shown as zones on a time bar with a moving "now". Only the zone edges are data, so there is no curve. The zones come from the plan in use: fitted, by the table, or from My schedule (§ 3.2).
+
+```
+ three zones                               two zones (a short time awake)
+┌────────────────────────────────┐  ┌────────────────────────────────┐
+│ Baby's Energy                  │  │ Baby's Energy                  │
+│ ┌────────────────────────────┐ │  │ ┌────────────────────────────┐ │
+│ │ Best time to play          │ │  │ │ Time to wind down          │ │
+│ │ Until ≈ 3:55 PM            │ │  │ │ Until ≈ 10:05 AM           │ │
+│ │ (the zone's line)        † │ │  │ │ (the zone's line)        † │ │
+│ │ ████ ███|░░░░░░░ ░░░░░░░░░ │ │  │ │ █████████ ███|░░░░░░░░░░░░ │ │
+│ │ calm   play       wind down│ │  │ │ calm        wind down      │ │
+│ └────────────────────────────┘ │  │ └────────────────────────────┘ │
+│ Now                            │  │ Now                            │
+│ ┌────────────────────────────┐ │  │  …                             │
+│ │ Woke up            2:40 PM │ │  └────────────────────────────────┘
+│ │ …                          │ │
+│ └────────────────────────────┘ │   during a sleep, and past the
+└────────────────────────────────┘   window's end: the same header and
+  (the zone words under the bar      card, one line of text, no bar
+   are not drawn; they are shown
+   here only to name the segments)
+```
+
+**Place.** A section of its own on the day-plan screen, after the group of the strip, or the mark and the screen notes (§ 1.2, item 1), and before the summary and Now. For a free parent, who has no strip or mark, it is the first part on the screen. Its header is a `BBSectionHeader` with the working name "Baby's Energy" †, and the card is a `bbCard()` (padding md 16, full width, radius md).
+
+**When it shows** (the card's states, § 12.3 of the 1.5 note):
+
+| card state | the energy card |
+|---|---|
+| 7, 8, 9 awake; 10 the first day | the bar, with the current zone |
+| 7, 8, 9 on an abandoned day (no "Planned time awake" row) | absent: the window has no planned end |
+| 1, 2 sleep running | the header and one line: "Shows again when the baby wakes." † |
+| 6 time to sleep (past the window's planned end) | the header and one line: "The planned time awake is over." † |
+| 3, 4, 5, 12, 13 something to settle; 11 empty; 14 night only | absent |
+
+**The card, top to bottom** (a leading `VStack`):
+
+| part | spec |
+|---|---|
+| zone name | title type (`BBSteppedText`, title3 ≈ 20 semibold rounded, line 23.5 at Large), BBTextPrimary, wraps. Working names: "Calm start", "Best time to play", "Time to wind down" |
+| until | xs 4 below: "Until ≈ 3:55 PM", the zone's planned end, text type (15 regular rounded relative to `.body`, line 17.7), BBTextSecondary. In the last zone this is the next sleep's planned time |
+| zone line | sm 8 below: one line of advice per zone †, text type, BBTextSecondary, wraps |
+| bar | sm 8 below: the bar row, 20 pt tall, full content width (256 on a 320 pt phone, 376 on 440) |
+
+Letter-spacing is the system's default for every text. In the sleep and past states the card holds only the one line, in text type and BBTextSecondary.
+
+**The bar** (one `Canvas`, fixed in every text size):
+
+- **Track:** one segment per zone, leading to trailing in time order. Each segment is a rounded rect 12 pt tall (radius 4), centred in the 20 pt row, xs 4 between segments. Widths are proportional to the zone's minutes over the content width less the gaps, with a 16 pt minimum.
+- **Unlived time:** a 1.5 pt BBPrimary stroke inside the segment, no fill (as the strip's uncounted segments).
+- **Lived time:** BBPrimary fill from the window's start up to now, across the zones already passed and into the current one.
+- **Now:** a tick 2 pt wide and 20 pt tall, radius 1, BBTextPrimary, centred on now's x, 4 pt above and below the track.
+- **Two zones** when the engine gives two (the middle is under 20 minutes): calm start and time to wind down, two segments. Nothing marks the missing zone.
+- **No labels on the bar.** The text above names the current zone. There are no times at the ends, because Now just under the card gives the wake time and Next gives the next sleep (one fact, once).
+
+**Height at Large, one line each:** the header 23.5, sm 8, then the card: 16 + 23.5 + 4 + 17.7 + 8 + 17.7 + 8 + 20 + 16 ≈ 131 (149 with a two-line zone line), so about 162–180 with the header. In the sleep and past states the card is about 50–68.
+
+**Motion and touch.** The bar redraws on the screen's minute tick with no animation: the tick moves about 2 pt a minute on a two-hour window at 320 pt. When the zone changes, the text crossfades in 0.25 s easeInOut (none under Reduce Motion). The bar takes no gesture: no tap, no drag, no scrubbing, no tooltip. The card is not a button.
+
+**iPad and landscape.** The card follows the plan screen's other cards (§ 12.1 of the 1.5 note). The bar stretches with the card; the segments keep their proportions and the 20 pt row.
+
+### 3.2 My schedule on the schedule screen
+
+The parent fixes the nap times they want, and the plan fills in the rest on a 5-minute grid, inside the usual ranges for the age and the app's limits for wake time, bedtime and the night. Wake time and bedtime are already the parent's (the times section at the top). Open to everyone.
+
+```
+┌────────────────────────────────────┐
+│ Naps                       (−) (+) │
+│ 2 · Set by you                     │
+│ ✦ Fit to Your Baby            (on) │  ← Premium only (§ 1.10)
+│ Paused while times are fixed …     │
+│ YOUR NAP TIMES                   † │
+│ ┌────────────────────────────────┐ │
+│ │ Nap 1 Starts   [9:30 AM] Clear │ │
+│ │ ────────────────────────────── │ │
+│ │ Nap 1 Ends    ≈ 10:45 AM   Set │ │
+│ │ ────────────────────────────── │ │
+│ │ Nap 2 Starts   ≈ 1:20 PM   Set │ │
+│ │ ────────────────────────────── │ │
+│ │ Nap 2 Ends     ≈ 2:50 PM   Set │ │
+│ │ ────────────────────────────── │ │
+│ │ Clear All Times                │ │
+│ └────────────────────────────────┘ │
+│ Set the times you want; the        │
+│ plan fills in the rest.          † │
+│ PREVIEW                            │
+```
+
+**Place.** A list section of its own on the schedule screen, after the Naps section and the fit switch (§ 1.10), before Preview. Its header is the working name "Your Nap Times" †; the final name is written in the app's voice. Without naps ("No naps" from 12 months, or a night-only age) the section is absent.
+
+**Rows.** One row per nap time for the current count, in time order: "Nap 1 Starts", "Nap 1 Ends", and so on †. Every row is at least 44 pt tall. On one line while the label and the controls fit (`ViewThatFits`), else the label on top and the controls under it, leading.
+
+| row | spec |
+|---|---|
+| free | the label (text type, BBTextPrimary) · the solver's value "≈ 9:35 AM" (text type, monospaced digits, BBTextSecondary) · the button "Set" (borderless, 15 semibold rounded relative to `.body`, BBPrimary, hit area at least 44 × 44). "Set" fixes the time at the value shown; the row becomes a fixed row and VoiceOver focus moves to its field |
+| fixed | the label · the time field (compact, 5-minute steps, as every hour-minute field in the app: it follows the time-entry setting, § 3.3) · the button "Clear" (as "Set"). "Clear" frees the time, and the solver's value takes its place |
+| Clear All Times | the last row, only while at least one time is fixed: a borderless button, 15 semibold rounded, BBPrimary, leading. Frees every time at once |
+
+- **Fixed and free differ by the "≈" and the control**, not by colour: a fixed time is the parent's and has no "≈"; a free one is the plan's and keeps it.
+- **Range of a field:** between the nearest fixed times before and after it in the list, or the wake time and bedtime where there are none. A start cannot pass its own end.
+- **Footer** (text type, BBTextSecondary): "Set the times you want; the plan fills in the rest." †
+- **Changes** go through the screen's `change {}`: the free values move with the 0.25 s easeInOut, none under Reduce Motion. VoiceOver announces the first value that moved.
+
+**The nap count.** Fixing the first time makes the count the parent's, as a tap on − or + does: the Naps row stops reading "Auto". Lowering the count frees the times of the naps it removes, and raising it adds free rows. (Why: under "Auto" the count can change by itself with age or the fit, and a fixed time would lose its nap without the parent seeing it.)
+
+**When no plan fits** (the "free this time" message). The parent's last change leaves no answer inside the usual ranges for the age:
+
+```
+│ │ Nap 2 Starts  [12:10 PM] Clear │ │
+│ │ ────────────────────────────── │ │
+│ │ Nap 2 Ends              —      │ │
+│ │ ────────────────────────────── │ │
+│ │ No plan fits these times at    │ │
+│ │ this age.                      │ │
+│ │ Clear Nap 1 Ends               │ │
+│ └────────────────────────────────┘ │
+│ Not saved until it fits.           │
+```
+
+- **The change is held, not saved**, as § 13.2 of the 1.5 note does for the times: the field keeps the held value, the plan, Home and the reminders keep the last saved times, and the footer reads "Not saved until it fits." (the existing words).
+- **Free values read "—"** and their "Set" buttons are gone while there is no answer.
+- **A row under the time rows:** "No plan fits these times at this age." † (text type, BBTextPrimary, wraps) and xs 4 under it one borderless button that names the one time to free, "Clear Nap 1 Ends" † (15 semibold rounded, BBPrimary). The solver picks that time. The button frees it, and the plan saves.
+- **Undoing the held change** (moving the field back, or "Clear" on it) also ends the message.
+
+**While the times do not fit the night** (the schedule's own check of 1.5, `BBScheduleFit`, is showing): every free value reads "—", there are no "Set" buttons, and the footer adds the line "These work once the times above fit." †. Fixed times keep their fields.
+
+**The fit while a time is fixed.** The plan is the solver's: the fit switch keeps its value and shows the paused line under it (§ 1.10), and the strip and the mark are not on the plan screen (§ 1.1). Tomorrow uses My schedule.
+
+### 3.3 The two settings
+
+Both are device settings. They are rows in the Appearance section of Settings, under the segmented control, because both change how the app shows something, not what is recorded.
+
+```
+│ APPEARANCE                     │
+│ ┌────────────────────────────┐ │
+│ │ [ Auto | Light | Dark ]    │ │
+│ │ ────────────────────────── │ │
+│ │ 🕘 Time Entry      Wheels › │ │
+│ │ ────────────────────────── │ │
+│ │ 📅 Age          Automatic › │ │
+│ └────────────────────────────┘ │
+```
+
+| row | spec |
+|---|---|
+| shape | as the Language row: a `Picker` in the `.navigationLink` style with a `Label` (a glyph and the title); the current choice in the system's value place; the choice list pushed, with a checkmark on the current one |
+| Time Entry | glyph `clock`. Choices: **"Wheels"** (the default; today's field, which opens wheels) and **"Keypad"** (the time is typed on the number pad) †. Each choice has a second line in BBTextSecondary that says what it does † |
+| Age | glyph `calendar`. Choices: **"Automatic"** (the default; days, then weeks, then months, as today), **"Months and Days"** ("3 months 12 days"; under a month, days only), and **"Months with a Decimal"** ("3.4 months"; under a month as Automatic) †. Each choice's second line is the current baby's age in that format, or a sample age before a baby exists. "Months with a Decimal" is listed only in a language whose plural rules have a form for a decimal |
+
+- **Time Entry applies to every hour-minute field** in the app: the sleep, feeding, dose, diaper, event and growth fields, the schedule's times, My schedule, the reminders. The date part of a date-and-time field does not change, and the birth date keeps its calendar.
+- **"Keypad"** is the system's typed time field (the inline hour-and-minute picker, which takes the number pad) if the system gives one on iOS 17 and on iOS 26. If it does not, the look of a typed field is a separate question, not part of this note.
+- **Age applies wherever the age is written as words**: Home's header, the baby row in Settings, the export and the doctor's PDF. The months in the age table's rows and the plan's notices keep their own words.
+- **An age with two numbers is two plural families** joined by a pattern per language ("3 months 12 days", «3 месяца 12 дней»), never a number glued to a word.
+
+### 3.4 The widget's sleep button
+
+The widget logs a sleep as the app does and never opens the app for it: a start or a stop saves at once; where the app would ask (day or night, the end of a sleep), the record is saved as the app saves it and the question waits for the next opening of the app. A Live Activity starts and ends as it does from the app, and the reminders follow.
+
+**Both families.** The small family gets a new kind, **"Sleep"**, beside the feeding widget, because one small widget holds one subject: two capsules in 116 pt would push out the feeding widget's countdown. The medium family gets the sleep button beside the feeding button.
+
+```
+ small "Sleep", awake          small "Sleep", asleep
+┌──────────────────┐          ┌──────────────────┐
+│ Awake for      † │          │ Sleeping         │
+│ 1 h 25 min       │          │ 45 min           │
+│                  │          │                  │
+│ (☾ Fell Asleep ) │          │ (☀ Woke Up     ) │
+└──────────────────┘          └──────────────────┘
+
+ medium
+┌────────────────────────────────────────────────┐
+│ Feeding in          ♥ Last feed     2 h 5 min  │
+│ 35 min              ☾ Sleep        1 h 10 min  │
+│ (▶ Start Feeding )  (☾ Fell Asleep          )  │
+└────────────────────────────────────────────────┘
+```
+
+**The sleep capsule** (`WidgetSleepControl`) is the feeding capsule's shape: visually 36 pt tall with a 44 pt hit area, horizontal padding 12, glyph and words 6 apart, semibold rounded, BBPrimary on a BBSurface capsule (5.62 / 6.16). Both states are actions, so both are drawn the same way:
+
+| state | glyph | words | what a tap does |
+|---|---|---|---|
+| awake | `moon.fill` | "Fell Asleep" (the app's words) | starts a sleep now |
+| asleep | `sun.max.fill` | "Woke Up" (the app's words) | stops the running sleep now |
+| before the baby exists | `moon.fill` | "Fell Asleep" | opens the app, as the feeding capsule does |
+
+- **The words' steps** (`ViewThatFits`): the glyph and the words at 14; the glyph and the words at 12; the words alone at 12, which may scale down to 0.75. A different, shorter word is never used, because the words carry the state. Measured with SF Pro Rounded semibold (macOS metrics) in the 15 languages: the room for the words beside the glyph is about 70 pt at 14 in the small capsule (116 wide) and about 92 pt in a medium half (138.5 wide). In the medium every language fits with the glyph except French "Endormissement", which takes the words alone. In the small, en, da, es, pt-PT and ru take the 12 step, and de, fr and uk the words alone.
+- **While the tap runs**, the hero and the capsule are marked `.invalidatableContent()` and the system dims them until the widget reloads.
+
+**The small "Sleep" widget** (148 pt on a 375 pt phone; content 116 × 116). A leading `VStack`, spacing 6:
+
+| state | top | then |
+|---|---|---|
+| awake, a sleep logged before | "Awake for" † (12 medium) · the time since the last sleep ended (30 bold, one line, may scale to 0.5) | Spacer, the capsule |
+| asleep | "Sleeping" (the widget's word, 12 medium) · the time since the sleep started (30 bold) | Spacer, the capsule |
+| no sleep logged yet | the baby's name (16 semibold) · "Log the first sleep" † (13 medium) | Spacer, the capsule |
+
+Everything is white on the brand gradient, as the feeding widget. A tap outside the capsule opens the Sleep tab. Gallery name "Sleep" † and a description †. Height: 14.1 + 6 + 35.3 + 44 = 99.4 of 116.
+
+**The medium widget** (321 × 148 on a 375 pt phone; content 285 × 112 inside the 2 pt padding):
+
+- **Top, two columns** (as today, 20 apart): the feeding column (headline 12 and hero 32, or "Time to feed" and the overdue line, or the running-feed state) and the right column (the last-feed row and the sleep row, 30–40 each). Each column is 56–68 pt tall.
+- **Bottom, one row of two capsules,** sm 8 apart, each half the width: the feeding capsule under the feeding column and the sleep capsule under the sleep column. The capsule row is 44 pt, so 112 = 68 + 44. The feeding capsule keeps its own steps (its words at 14, at 12, then the shorter "Feeding" at 14: it names an action with no state, so a shorter word is allowed there). In the half, about 92 pt for the words beside the glyph, French, Russian and Ukrainian take "Feeding" (measured: "Начать кормление" 113.3 at 12).
+- **The baby's name leaves the medium widget.** It was the feeding column's last line, and the capsule row takes that height. The gallery entry still names the widget.
+- **No feeding logged yet:** the name (20 semibold) and "Log the first feeding" (15 medium) as today, then the two capsules side by side at full width.
+- The capsules are outside the links. The links of the top areas stay as they are.
+
+**When a tap is refused.** The tap's result is written for the widget, and for about 2 minutes the widget shows one line in place of the headline (the small widget) or of the last-feed row (the medium widget). The line is 12 semibold white, at most two lines in about 110 pt, and may scale to 0.8. The capsule always shows the true state after the reload.
+
+| tap | why it is refused | the line † | the capsule after |
+|---|---|---|---|
+| Fell Asleep | a sleep is already running (started in the app or on the Lock Screen) | "A sleep is already going." | Woke Up |
+| Woke Up | the stop would overlap a finished sleep | "Not stopped: it overlaps another sleep. Fix it in the app." | Woke Up |
+| Woke Up | the sleep was already stopped elsewhere | "This sleep was already stopped." | Fell Asleep |
+
+**Contrast.** White on the gradient 4.67:1 or more. BBPrimary on BBSurface 5.62 light, 6.16 dark. Raw sizes 12–32, as the widget's other words.
+
+### 3.5 Light, dark and contrast
+
+| pair | light | dark |
+|---|---|---|
+| energy bar stroke and fill, BBPrimary on BBSurface | 5.62 | 6.16 |
+| now tick, BBTextPrimary on BBSurface | 14.28 | 14.07 |
+| zone name, BBTextPrimary on BBSurface | 14.28 | 14.07 |
+| "Until", the zone's line, BBTextSecondary on BBSurface | 5.62 | 6.12 |
+| My schedule: free value and footer, BBTextSecondary on the list's cell and background | 5.62 / 5.12 | 6.12 / 6.82 |
+| My schedule: "Set", "Clear", the free-this-time button, BBPrimary on the cell | 5.62 | 6.16 |
+| widget capsule, BBPrimary on BBSurface | 5.62 | 6.16 |
+| widget words, white on the gradient | 4.67 or more | 4.67 or more |
+
+The bar's track and the now tick both pass 3:1 as graphics. The bar uses no tracker colour: the sleep and feeding colours fail 3:1 on the surface in light.
+
+### 3.6 AX2 on a 320 pt phone
+
+Content width 256 inside the cards. The widget takes no Dynamic Type.
+
+| text | size at AX2 | room | Latin / Cyrillic / CJK per line |
+|---|---|---|---|
+| zone name (`BBSteppedText`) | stepped as built | 256 | wraps; never cut |
+| "Until ≈ 3:55 PM", the zone's line | 27 (line 31.8) | 256 | 19 / 17 / 9 |
+| My schedule label | 27 | 256 on its own line | 19 / 17 / 9 |
+| "Set", "Clear" | 27 | beside the value, else under the label | 4 / 4 / 2 words or characters wide each, about |
+| Time Entry, Age rows | system | as the Language row | wraps under the glyph |
+
+- **The bar keeps 20 pt and its tick** at every size; the card grows with the text above it.
+- **My schedule rows at AX2** are two lines each: the label, then the value or field and the button. Eight rows (four naps) make a long section; the screen scrolls.
+- **Nothing is cut or scaled down** in the app's parts.
+
+### 3.7 VoiceOver and identifiers
+
+- **Energy:** the header is a header. The zone name, "Until" and the zone's line are one element. The bar is one element: label "Energy zones" †, value the zones in order with their times and then "Now: best time to play" †. The sleep and past lines are one element each.
+- **My schedule:** each row is one element with the label, the value or "not set", and its button as an action ("Set", "Clear"); the field stays reachable by itself. The free-this-time row reads the sentence, then its button.
+- **Settings:** the rows read as the Language row: the title, the current choice, the push.
+- **Widget:** the capsule is a button with its words ("Fell asleep", "Woke up"); the refusal line is read before the rest.
+- **Identifiers:** `dayplan.energy`, `dayplan.energy.zone`, `dayplan.energy.bar`, `dayplan.energy.sleeping`, `dayplan.energy.past`; `schedule.mine`, `schedule.mine.<n>.start`, `schedule.mine.<n>.end` (each with `.set` and `.clear`), `schedule.mine.clear_all`, `schedule.mine.no_fit`, `schedule.mine.no_fit.action`; `settings.time_entry`, `settings.time_entry.wheels`, `settings.time_entry.keypad`, `settings.age_format`, `settings.age_format.auto`, `settings.age_format.months_days`, `settings.age_format.months_decimal`; `widget.sleep_control`, `widget.refusal`.
+
+### 3.8 Texts
+
+- **No working text yet (†):** each zone's line; the sleep and past lines; "Awake for"; "Log the first sleep"; the three refusal lines; the "Sleep" widget's gallery name and description; the second lines of the two settings' choices; My schedule's footer and its line under the fit check.
+- **Possible words, not final:** "Baby's Energy", the three zone names, "Until", "Your Nap Times", "Nap 1 Starts" / "Nap 1 Ends", "Set", "Clear", "Clear All Times", "No plan fits these times at this age.", "Clear Nap 1 Ends", "Time Entry", "Wheels", "Keypad", "Age", "Automatic", "Months and Days", "Months with a Decimal", "Energy zones".
+- **Reused as they are:** "Fell Asleep", "Woke Up", "Sleeping" (the widget's word), "Not saved until it fits.", "Paused while times are fixed in My schedule." (§ 1.10), "Log the first feeding", the medium widget's gallery description (to be reread: it names only the feeding button).
+- **A count is a plural family:** every duration, and each part of "3 months 12 days".
+- **Never** "feed", "score" or a bare "trend".
+
+### 3.9 Components
+
+| component | new or changed | built from |
+|---|---|---|
+| `BBEnergyBar` | new (§ 3.1) | one `Canvas`: the segments, the lived fill, the now tick |
+| energy card | new place: the day-plan screen (§ 3.1) | `BBSectionHeader`, `bbCard()`, `BBSteppedText` |
+| My schedule rows | new (§ 3.2) | list rows with `ViewThatFits`; the compact time field |
+| Time Entry and Age rows | new (§ 3.3) | the Language row's `Picker` |
+| `WidgetSleepControl` | new (§ 3.4) | the feeding capsule's shape |
+| small "Sleep" widget | new kind (§ 3.4) | the small feeding widget's layout |
+| medium widget | changed: a row of two capsules, no name (§ 3.4) | as built |
+
+New glyphs: `moon.fill` and `sun.max.fill` on the capsule (both already in the app), `clock`, `calendar`. No new colour, type size, radius, spacing step, shadow or motion value.
