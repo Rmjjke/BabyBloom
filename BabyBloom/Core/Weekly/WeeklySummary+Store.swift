@@ -5,8 +5,7 @@ import SwiftData
 /// Dashboard (its @Query arrays) and the notification (a fetch).
 extension WeeklySummary.Input {
     init(baby: Baby, feeds: [FeedingEntry], sleeps: [SleepEntry], diapers: [DiaperEntry],
-         growth: [GrowthEntry], events: [CustomEvent], now: Date = AppClock.now,
-         bySleepDay: Bool = DayPlanFlag.isOn) {
+         growth: [GrowthEntry], events: [CustomEvent], now: Date = AppClock.now) {
         // Last week and the one before, and the night the first one's Monday ends.
         let sleepsSince = WeeklySummary.week(containing: now).shifted(byWeeks: -2).start
             .addingTimeInterval(-SleepDays.lookBack)
@@ -19,8 +18,7 @@ extension WeeklySummary.Input {
             correctedBirthDate: baby.correctedBirthDate,
             birthWeightKg: baby.birthWeightKg,
             isMale: baby.gender == .male,
-            sleepDay: SleepDayReading.current(baby: baby, sleeps: sleeps, now: now, since: sleepsSince,
-                                              on: bySleepDay))
+            sleepDay: SleepDayReading.current(baby: baby, sleeps: sleeps, now: now, since: sleepsSince))
     }
 
     /// For the notification, which has no view and so no @Query. Entries from
@@ -29,8 +27,7 @@ extension WeeklySummary.Input {
     /// morning ends. Growth is read whole, since a weighing pair can reach
     /// further back.
     @MainActor
-    static func load(in context: ModelContext, now: Date,
-                     bySleepDay: Bool = DayPlanFlag.isOn) -> WeeklySummary.Input? {
+    static func load(in context: ModelContext, now: Date) -> WeeklySummary.Input? {
         var babyQuery = FetchDescriptor<Baby>(sortBy: [SortDescriptor(\.createdAt)])
         babyQuery.fetchLimit = 1
         guard let baby = (try? context.fetch(babyQuery))?.first else { return nil }
@@ -46,6 +43,6 @@ extension WeeklySummary.Input {
             predicate: #Predicate { $0.time >= since }))) ?? []
         let growth = (try? context.fetch(FetchDescriptor<GrowthEntry>())) ?? []
         return WeeklySummary.Input(baby: baby, feeds: feeds, sleeps: sleeps, diapers: diapers,
-                                   growth: growth, events: events, now: now, bySleepDay: bySleepDay)
+                                   growth: growth, events: events, now: now)
     }
 }

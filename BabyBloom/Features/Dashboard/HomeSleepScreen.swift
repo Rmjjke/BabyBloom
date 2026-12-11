@@ -95,15 +95,9 @@ extension View {
     }
 
     /// Reads the card again when something may have changed, and pushes the
-    /// schedule. Nothing with the day plan off: a reading writes to this
-    /// phone's settings.
-    @ViewBuilder
+    /// schedule.
     func homeSleepUpdates(_ screen: HomeSleepScreen, isInFront: Bool) -> some View {
-        if DayPlanFlag.isOn {
-            modifier(HomeSleepUpdates(screen: screen, isInFront: isInFront))
-        } else {
-            self
-        }
+        modifier(HomeSleepUpdates(screen: screen, isInFront: isInFront))
     }
 
     /// Reads the plan again on the card's minute tick and whenever something
@@ -214,7 +208,6 @@ private struct HomeSleepMotion: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        // nil for good with the day plan off.
         let reading = HomeSleepModel.shared.reading
         content.animation(reduceMotion ? nil : .easeInOut(duration: 0.25),
                           value: Shown(state: reading?.now.card.state, notice: reading?.now.notice?.id))

@@ -80,29 +80,6 @@ final class EndBeforeStartTests: XCTestCase {
         XCTAssertEqual(feed.durationFormatted, "", "a clamped feed measured nothing and prints no length")
     }
 
-    // MARK: The weekly card, from the store
-
-    /// By start date, as 1.4.0 files the week; the sleep day leaves a row
-    /// with no length out (SleepNoLengthTests).
-    func testTheWeeklyCardReadsTheRowAsZero() throws {
-        let (container, context) = try makeContext()
-        context.insert(Baby(name: "Mia", birthDate: date(6, 1, 12), gender: .female, feedingType: .breast))
-        context.insert(backwardsSleep())
-        context.insert(night())
-        try context.save()
-
-        let input = try XCTUnwrap(WeeklySummary.Input.load(in: context, now: now, bySleepDay: false))
-        let week = try XCTUnwrap(WeeklySummary.make(now: now, input: input)).current
-
-        XCTAssertEqual(week.sleepByDay[2], 0, "Wednesday: the row reads 0 min")
-        XCTAssertEqual(week.sleepByDay[3], 10 * 3600, "Thursday's night is not reduced by it")
-        XCTAssertEqual(week.longestSleep, 10 * 3600)
-        // Still an entry, as History lists it: 10 h over two days with entries.
-        XCTAssertTrue(week.dayHasEntries[2])
-        XCTAssertEqual(week.sleepPerDay, 5 * 3600)
-        withExtendedLifetime(container) {}
-    }
-
     // MARK: The report (screen and PDF), from the store
 
     func testTheReportReadsTheRowAsZero() throws {

@@ -19,18 +19,11 @@ enum TimerActions {
     /// so an in-memory store never reconciles real activities on the simulator.
     static var afterChange: @MainActor () -> Void = { LiveActivitySync.shared.reconcile() }
 
-    /// Whether the feeding reminder follows the day plan's forecast. A seam
-    /// for the unit tests, which run both sides of the flag through here.
-    static var dayPlanOn: @MainActor () -> Bool = { DayPlanFlag.isOn }
-
     // MARK: Start
 
     @discardableResult
     static func startBreastfeed(side: FeedingEntry.BreastSide = .left,
                                 in context: ModelContext) -> FeedingEntry {
-        // Fetched BEFORE the insert: the reminder's interval average is built
-        // from past feeds, as the screen's pre-insert query always passed it.
-        let recent = recentFeedingTimes(in: context)
         let baby = firstBaby(in: context)
         let entry = FeedingEntry(startTime: AppClock.now, type: .breast, side: side, volumeML: nil)
         entry.baby = baby
@@ -41,9 +34,7 @@ enum TimerActions {
             ageMonths: baby?.ageInMonths ?? 0,
             babyName: baby?.name ?? "baby.default_name".l,
             runningBreastfeedStart: runningBreastfeedStart(in: context),
-            recentFeedingTimes: recent,
-            feedingsNow: recentFeedingTimes(in: context),
-            dayPlanOn: dayPlanOn()
+            feedingsNow: recentFeedingTimes(in: context)
         )
         afterChange()
         return entry
@@ -76,8 +67,7 @@ enum TimerActions {
         WidgetRefresh.entriesChanged()
         NotificationManager.shared.onSleepStarted(
             ageMonths: baby?.ageInMonths ?? 0,
-            babyName: baby?.name ?? "baby.default_name".l,
-            isNight: type == .night
+            babyName: baby?.name ?? "baby.default_name".l
         )
         afterChange()
         return entry
@@ -91,7 +81,6 @@ enum TimerActions {
     @discardableResult
     static func stop(entryID: UUID, kind: TimerKind, at date: Date = AppClock.now,
                      in context: ModelContext) -> Bool {
-        let ageMonths = firstBaby(in: context)?.ageInMonths ?? 0
         switch kind {
         case .feeding:
             guard let entry = fetchOne(FeedingEntry.self, id: entryID, in: context),
@@ -100,10 +89,9 @@ enum TimerActions {
             try? context.save()
             WidgetRefresh.entriesChanged()
             NotificationManager.shared.onFeedingTimerStopped(
-                ageMonths: ageMonths,
+                ageMonths: firstBaby(in: context)?.ageInMonths ?? 0,
                 runningBreastfeedStart: runningBreastfeedStart(in: context),
-                feedingsNow: recentFeedingTimes(in: context),
-                dayPlanOn: dayPlanOn()
+                feedingsNow: recentFeedingTimes(in: context)
             )
         case .sleep:
             guard let entry = fetchOne(SleepEntry.self, id: entryID, in: context),
@@ -111,7 +99,7 @@ enum TimerActions {
             entry.endTime = date
             try? context.save()
             WidgetRefresh.entriesChanged()
-            NotificationManager.shared.onSleepEnded(ageMonths: ageMonths, endedAt: date)
+            // No hook: the sleep reminders are rebuilt on every save.
         }
         afterChange()
         return true
@@ -248,9 +236,8 @@ enum TimerActions {
     /// check is here rather than in the forms, so no form can save a sleep
     /// without it, and it reads the store: a screen's query can be behind a
     /// timer the Lock Screen has just stopped. Not checked: "Continue Timer"
-    /// (`continueSleep`), the Lock Screen's stop and, with the plan off, the
-    /// add form and both ends of a timer. Undo (`restore`) looks for an
-    /// overlap only.
+    /// (`continueSleep`) and the Lock Screen's stop. Undo (`restore`) looks
+    /// for an overlap only.
     ///
     /// A draft without an end is a running sleep, so its timer runs from the
     /// given start, and its Live Activity too where one so old is started. An
@@ -287,12 +274,10 @@ enum TimerActions {
         if times.end == nil {
             NotificationManager.shared.onSleepStarted(
                 ageMonths: baby?.ageInMonths ?? 0,
-                babyName: baby?.name ?? "baby.default_name".l,
-                isNight: draft.type == .night
+                babyName: baby?.name ?? "baby.default_name".l
             )
         }
-        // No hook for an end: only the day plan saves here, and its reminders
-        // are rebuilt on every save.
+        // No hook for an end: the sleep reminders are rebuilt on every save.
         afterChange()
         return nil
     }
@@ -366,8 +351,7 @@ enum TimerActions {
         NotificationManager.shared.onFeedingDeleted(
             ageMonths: firstBaby(in: context)?.ageInMonths ?? 0,
             runningBreastfeedStart: runningBreastfeedStart(in: context),
-            remainingFeedingTimes: Array(remaining.prefix(FeedingRhythm.rhythmWindow).map(\.startTime)),
-            dayPlanOn: dayPlanOn()
+            remainingFeedingTimes: Array(remaining.prefix(FeedingRhythm.rhythmWindow).map(\.startTime))
         )
         afterChange()
     }
@@ -376,13 +360,6 @@ enum TimerActions {
         sleeps.forEach { context.delete($0) }
         try? context.save()
         WidgetRefresh.entriesChanged()
-        let remaining = (try? context.fetch(
-            FetchDescriptor<SleepEntry>(sortBy: [SortDescriptor(\.startTime, order: .reverse)]))) ?? []
-        NotificationManager.shared.onSleepDeleted(
-            ageMonths: firstBaby(in: context)?.ageInMonths ?? 0,
-            remainingActive: remaining.contains { $0.isActive },
-            lastRemainingSleepEnd: remaining.compactMap(\.endTime).max()
-        )
         afterChange()
     }
 

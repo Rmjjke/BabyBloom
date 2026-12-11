@@ -19,8 +19,8 @@ struct WeeklySummary: Equatable, Sendable {
         var correctedBirthDate: Date
         var birthWeightKg: Double?
         var isMale: Bool
-        /// With the day plan on: sleep read by sleep day, a night on its
-        /// morning. nil keeps `sleeps` filed whole on their start day.
+        /// Sleep read by sleep day, a night on its morning. nil (no baby)
+        /// keeps `sleeps` filed whole on their start day.
         var sleepDay: SleepDayReading? = nil
     }
 

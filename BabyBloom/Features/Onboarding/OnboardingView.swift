@@ -30,15 +30,11 @@ struct OnboardingView: View {
     /// changes the birth date sees the check run again on the same times.
     @State private var schedule = SleepScheduleEdit.Saved()
     @State private var scheduleHeld: [SleepScheduleEdit.Time: Int] = [:]
-    /// Read once: the flow must not change shape halfway through.
-    private let dayPlanOn: Bool
 
     /// The app always starts at the welcome page; tests open the flow on any
     /// page to host every page through this same switch.
-    init(onComplete: @escaping () -> Void, startingAt first: OnboardingStep = .welcome,
-         dayPlanOn: Bool = DayPlanFlag.isOn) {
+    init(onComplete: @escaping () -> Void, startingAt first: OnboardingStep = .welcome) {
         self.onComplete = onComplete
-        self.dayPlanOn = dayPlanOn
         _step = State(initialValue: first)
     }
 
@@ -61,12 +57,12 @@ struct OnboardingView: View {
                 // Pages
                 Group {
                     switch step {
-                    case .welcome: WelcomePage(dayPlanOn: dayPlanOn, onStart: next)
+                    case .welcome: WelcomePage(onStart: next)
                     case .name: NamePage(name: $babyName, onBack: back)
                     case .birth: BirthPage(birthDate: $birthDate, gender: $gender,
                                            gestationalWeeks: $gestationalWeeks,
                                            wasBornEarly: $wasBornEarly,
-                                           onBack: back, dayPlanOn: dayPlanOn)
+                                           onBack: back)
                     case .schedule: SchedulePage(edit: scheduleEdit,
                                                  onSet: { time, minutes in changeSchedule { $0.set(time, to: minutes) } },
                                                  onFix: { bedtime in changeSchedule { $0.applyFix(bedtime: bedtime) } },
@@ -77,7 +73,7 @@ struct OnboardingView: View {
                                              knowsMeasurements: $knowsBirthMeasurements,
                                              onBack: back)
                     case .fact: FactPage(babyName: babyName, birthDate: birthDate,
-                                         feedingType: feedingType, dayPlanOn: dayPlanOn, onContinue: next)
+                                         feedingType: feedingType, onContinue: next)
                     case .growthShowcase:
                         // The measurements page's opt-out is what nil means
                         // here — see `OnboardingGrowthPreview`. Same expression
@@ -88,11 +84,11 @@ struct OnboardingView: View {
                                            birthWeightKg: knowsBirthMeasurements ? growthWeightKg : nil,
                                            gestationalWeeks: wasBornEarly ? Int(gestationalWeeks) : nil,
                                            onContinue: next)
-                    case .notifications: NotificationsPage(babyName: babyName, dayPlanOn: dayPlanOn, onContinue: next)
+                    case .notifications: NotificationsPage(babyName: babyName, onContinue: next)
                     // The last page: its button creates the profile, and the
                     // flag keeps it disabled from the first tap until Home shows.
                     case .widgets: WidgetShowcasePage(babyName: babyName, isFinishing: isCreating,
-                                                      dayPlanOn: dayPlanOn, onFinish: createAndFinish)
+                                                      onFinish: createAndFinish)
                     }
                 }
                 .onboardingPageIdentifier(pageIdentifier)
@@ -128,7 +124,7 @@ struct OnboardingView: View {
                 Capsule()
                     .fill(LinearGradient(colors: [BBTheme.Colors.primary, BBTheme.Colors.accent],
                                          startPoint: .leading, endPoint: .trailing))
-                    .frame(width: geo.size.width * step.quizProgress(dayPlanOn: dayPlanOn), height: 4)
+                    .frame(width: geo.size.width * step.quizProgress(), height: 4)
                     .animation(.spring(response: 0.5, dampingFraction: 0.8), value: step)
             }
         }
@@ -185,12 +181,12 @@ struct OnboardingView: View {
     }
 
     private func next() {
-        guard let nextStep = step.next(dayPlanOn: dayPlanOn) else { return }
+        guard let nextStep = step.next() else { return }
         withAnimation(.easeInOut(duration: 0.3)) { step = nextStep }
     }
 
     private func back() {
-        guard let previousStep = step.previous(dayPlanOn: dayPlanOn) else { return }
+        guard let previousStep = step.previous() else { return }
         withAnimation(.easeInOut(duration: 0.3)) { step = previousStep }
     }
 
@@ -228,14 +224,12 @@ struct OnboardingView: View {
                         headCircumferenceCm: growthIncludeHead ? growthHeadCm : nil)
                 : nil,
             gestationalWeeks: wasBornEarly ? Int(gestationalWeeks) : nil,
-            schedule: dayPlanOn ? schedule : nil
+            schedule: schedule
         )
         modelContext.insert(created.baby)
         // A time the parent set on the schedule page; a default kept is none.
-        if dayPlanOn {
-            for field in SleepScheduleStore.changedFields(schedule, from: .init()) {
-                DayPlanUsage.record(.scheduleChanged(field, .onboarding))
-            }
+        for field in SleepScheduleStore.changedFields(schedule, from: .init()) {
+            DayPlanUsage.record(.scheduleChanged(field, .onboarding))
         }
         // Absent when the parent answered "I don't remember" — the app then
         // starts with an empty history, which every growth surface already

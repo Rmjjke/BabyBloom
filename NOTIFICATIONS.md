@@ -15,14 +15,14 @@
 
 ## 1. Идентификаторы уведомлений
 
-Все ID заданы в `enum NID` внутри `NotificationManager`.
+ID `NotificationManager` заданы в его `enum NID`; ID сна (`bb.sleep.*`) ведёт
+`SleepReminderSync` (§ 8.2), ID лекарств — `MedicationReminderSync` (§ 8.1).
 
 | ID | Тип | Тип триггера | Time-sensitive |
 |---|---|---|---|
 | `bb.feeding.reminder` | Напоминание о кормлении | interval, one-shot | нет |
 | `bb.feeding.active.bf` | Долгая активная сессия ГВ | interval (40 мин), one-shot | **да** |
-| `bb.sleep.wake_window` | Конец «окна бодрствования» после сна (только при выключенном плане дня) | interval, one-shot | нет |
-| `bb.sleep.active` | Активный таймер сна ещё идёт; при включённом плане дня его ставит `SleepReminderSync` (§ 8.2) | interval, one-shot | **да** |
+| `bb.sleep.active` | Сон ещё идёт: «Малыш ещё спит?»; ставит `SleepReminderSync` (§ 8.2) | interval, one-shot | **да** |
 | `bb.diaper.reminder` | Напоминание о подгузнике | interval, one-shot | нет |
 | `bb.engage.measurements` | Разовый промпт «добавь измерения» | interval (3 дня), one-shot | нет |
 | `bb.engage.weekly_summary` | Итоги прошлой недели (понедельник 10:00) | calendar, one-shot, перепланируется (§8) | нет |
@@ -38,6 +38,10 @@
 `scheduleWeighInReminder` отменяет старый ID, чтобы он перестал приходить у тех, у кого
 он ещё стоит в очереди. ID остаётся в `enum NID` только ради этой отмены.
 
+`bb.sleep.wake_window` (окно бодрствования 1.4.0) больше не ставится: его заменили
+напоминания плана дня. Если он остался в очереди после обновления с 1.4.0, его удаляет
+первый же проход `SleepReminderSync` (`legacyIdentifiers`, § 8.2).
+
 Каждый ID планируется через `cancel(_:)` перед `post(...)` (или `add`), поэтому в очереди
 всегда не более одного экземпляра каждого ID — повторное планирование заменяет предыдущее.
 
@@ -51,7 +55,7 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 Возраст (`ageMonths`) передаётся вызывающей стороной. `nil` = уведомление для этой
 возрастной группы не планируется.
 
-### 2.1 Кормление — `feedingInterval(ageMonths:)`
+### 2.1 Кормление — `FeedingRhythm.interval(ageMonths:)`
 | Возраст (мес.) | Интервал |
 |---|---|
 | 0 | 2.5 ч |
@@ -61,20 +65,10 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 | 9–11 | 4.5 ч |
 | 12+ | — (не планируется, кормление ведёт родитель) |
 
-### 2.2 Окно бодрствования после сна — `wakeWindow(ageMonths:)`
-| Возраст (мес.) | Окно |
-|---|---|
-| 0 | 1.0 ч |
-| 1–2 | 1.5 ч |
-| 3–5 | 2.0 ч |
-| 6–7 | 2.5 ч |
-| 8–11 | 3.0 ч |
-| 12–17 | 4.0 ч |
-| 18+ | — |
+### 2.2 Окно бодрствования после сна
 
-Таблица работает только при выключенном плане дня (`DayPlanFlag`), как в 1.4.0. При
-включённом напоминания об окне бодрствования нет: его заменяют напоминания плана
-(§ 8.2), а каждый их проход удаляет стоящий `bb.sleep.wake_window`.
+Таблицы больше нет: напоминания об окне бодрствования заменили напоминания плана
+дня (§ 8.2).
 
 ### 2.3 Подгузник — `diaperInterval(ageMonths:)`
 | Возраст (мес.) | Интервал |
@@ -84,44 +78,26 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 | 6–11 | 8 ч |
 | 12+ | — |
 
-### 2.4 Активный таймер сна — `activeSleepInterval(isNight:ageMonths:)`
-| Условие | Интервал |
-|---|---|
-| Ночной сон (`isNight == true`) | 9 ч |
-| Дневной сон, возраст ≤ 2 мес. | 2.5 ч |
-| Дневной сон, возраст > 2 мес. | 2.0 ч |
+### 2.4 Сон ещё идёт
 
-Это значения при выключенном плане дня. При включённом `bb.sleep.active` ставит
-`SleepReminderSync` по таблице сна (§ 8.2).
+`bb.sleep.active` ставит `SleepReminderSync` по таблице сна (§ 8.2).
 
 ---
 
 ## 3. Умный интервал кормления
 
-`feedingReminderInterval(ageMonths:recentFeedingTimes:)` выбирает интервал для
-`bb.feeding.reminder`:
+`FeedingRhythm.interval(ageMonths:recentFeedings:)` выбирает интервал прогноза:
 
-- **≥ 3 недавних кормления** переданы → используется наблюдаемое среднее:
-  `calculateAverageIntervalMinutes(times:) * 60 + 10 мин` (буфер +10 минут).
-- **< 3** → откат на возрастную таблицу `feedingInterval(ageMonths:)`.
+- **≥ 3 недавних кормления** → наблюдаемое среднее `averageGapMinutes` + 10 мин;
+- **< 3** → возрастная таблица (§ 2.1).
 
-`calculateAverageIntervalMinutes(times:)`:
-- берёт последние 7 записей (`suffix(7)`);
-- игнорирует промежутки ≤ 0 и ≥ 480 мин (8 ч) как выбросы;
-- при < 2 записей или отсутствии пригодных промежутков возвращает 120 мин (2 ч) по умолчанию.
-
-`recentFeedingTimes` — параметр `onFeedingSaved(...)` со значением по умолчанию `[]`,
-поэтому без данных о недавних кормлениях поведение автоматически откатывается на таблицу.
+`FeedingRhythm.averageGapMinutes`: последние 7 начал (`rhythmWindow`); промежутки ≤ 0 и
+слишком длинные отбрасываются как выбросы; без пригодных промежутков — 120 мин.
 
 Текст напоминания **не** подстраивается под интервал — это фиксированные строки
 `notification.feeding_title` / `notification.feeding_body`; изменяется только момент срабатывания.
 
-> При выключенном плане дня `onFeedingTimerStopped` перепланирует `bb.feeding.reminder`
-> по «сырой» возрастной таблице `feedingInterval(...)`, а **не** по умному интервалу.
-
-**При включённом плане дня** (`dayPlanOn`, по умолчанию `DayPlanFlag.isOn`; `TimerActions`
-передаёт его через свой шов `TimerActions.dayPlanOn`) все три события — сохранение, остановка,
-удаление — ставят `bb.feeding.reminder` на время `FeedingRhythm.forecast(...).next`: тот же
+Все три события — сохранение, остановка, удаление — ставят `bb.feeding.reminder` на время `FeedingRhythm.forecast(...).next`: тот же
 прогноз, что показывают строка «следующее кормление» на главной и виджет. Вход — до 7 новейших
 начал кормлений **после** изменения (`TimerActions.recentFeedingTimes(in:)`, идущее кормление
 включено), возраст — по дате рождения. Задержка = прогноз − сейчас
@@ -133,31 +109,23 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 
 ## 4. События и планирование
 
-### Кормление — `onFeedingSaved(ageMonths:babyName:isActiveBF:recentFeedingTimes:feedingsNow:dayPlanOn:)`
+### Кормление — `onFeedingSaved(ageMonths:babyName:runningBreastfeedStart:feedingsNow:)`
 1. Сохраняет имя ребёнка (`bb.storedBabyName`).
 2. Если это **первое** кормление (флаг `hasLoggedFirstFeeding` ещё не стоял):
    ставит флаг, планирует `bb.engage.measurements`, активирует напоминания о подгузнике
    (см. §5, гейт первой активации).
-3. Перепланирует `bb.feeding.reminder` от «сейчас» через умный/возрастной интервал (§3);
-   при включённом плане дня — на время прогноза по `feedingsNow` (§3).
+3. Перепланирует `bb.feeding.reminder` на время прогноза по `feedingsNow` (§3).
 4. Если `isActiveBF == true` — планирует `bb.feeding.active.bf` через 40 мин (time-sensitive).
 
-### Остановка таймера ГВ — `onFeedingTimerStopped(ageMonths:feedingsNow:dayPlanOn:)`
+### Остановка таймера ГВ — `onFeedingTimerStopped(ageMonths:runningBreastfeedStart:feedingsNow:)`
 Отменяет `bb.feeding.active.bf` и `bb.feeding.reminder`, затем перепланирует
-`bb.feeding.reminder` по возрастной таблице; при включённом плане дня — на время прогноза,
-которое считается от начала кормления и остановкой не сдвигается (§3).
+`bb.feeding.reminder` на время прогноза, которое считается от начала кормления и
+остановкой не сдвигается (§3).
 
-### Начало сна — `onSleepStarted(ageMonths:babyName:isNight:dayPlanOn:)`
+### Начало сна — `onSleepStarted(ageMonths:babyName:)`
 1. Сохраняет имя. 2. Первый сон → ставит `hasLoggedFirstSleep`, активирует напоминания о подгузнике.
-3. При выключенном плане дня: отменяет `bb.sleep.wake_window` и `bb.sleep.active`, планирует
-   `bb.sleep.active` через `activeSleepInterval` (§2.4, time-sensitive). При включённом шаг 3
-   пропускается: сохранение, начавшее сон, запускает проход `SleepReminderSync` (§ 8.2).
-
-### Конец сна — `onSleepEnded(ageMonths:endedAt:dayPlanOn:)`
-При включённом плане дня — ничего (§ 8.2). При выключенном отменяет `bb.sleep.active` и `bb.sleep.wake_window`. Планирует `bb.sleep.wake_window`
-относительно **`endedAt`**, а не «сейчас»:
-`remaining = wakeWindow(ageMonths) − now.timeIntervalSince(endedAt)`.
-Если `remaining ≤ 0` (сон внесён задним числом, окно уже прошло) — ничего не планируется.
+Запросов сна не ставит: сохранение, начавшее сон, запускает проход `SleepReminderSync` (§ 8.2).
+Конец сна и удаление сна тоже идут через этот проход; своих вызовов у них нет.
 
 ### Подгузник — `onDiaperSaved(ageMonths:babyName:)`
 Сохраняет имя и перепланирует `bb.diaper.reminder` через `diaperInterval` (§2.3).
@@ -195,8 +163,8 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 
 | Метод | Поведение |
 |---|---|
-| `onFeedingDeleted(ageMonths:remainingActive:remainingFeedingTimes:dayPlanOn:)` | Всегда отменяет `bb.feeding.reminder`; `bb.feeding.active.bf` — только если активной сессии ГВ не осталось. Затем перепривязывает `bb.feeding.reminder` к последнему оставшемуся кормлению; при включённом плане дня — ставит его на время прогноза по оставшимся кормлениям (§3). |
-| `onSleepDeleted(ageMonths:remainingActive:lastRemainingSleepEnd:dayPlanOn:)` | При включённом плане дня — ничего: сохранение удаления запускает проход `SleepReminderSync` (§ 8.2). Пока идёт активный сон — ничего. Иначе отменяет `bb.sleep.active` и `bb.sleep.wake_window` и перепривязывает окно бодрствования к концу последнего оставшегося сна. |
+| `onFeedingDeleted(ageMonths:runningBreastfeedStart:remainingFeedingTimes:)` | Всегда отменяет `bb.feeding.reminder`; `bb.feeding.active.bf` — только если активной сессии ГВ не осталось. Затем ставит `bb.feeding.reminder` на время прогноза по оставшимся кормлениям (§3). |
+| удаление сна | Своего вызова нет: сохранение удаления запускает проход `SleepReminderSync` (§ 8.2). |
 | `onDiaperDeleted(ageMonths:babyName:lastRemainingDiaperTime:)` | Отменяет `bb.diaper.reminder` и перепривязывает его к последнему оставшемуся подгузнику. |
 
 ---
@@ -289,7 +257,7 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 
 ### 8.2 Напоминания о сне из плана дня — `SleepReminderSync`
 
-Только при включённом плане дня (`DayPlanFlag`). Что должно стоять в очереди, решает чистая
+Что должно стоять в очереди, решает чистая
 функция `SleepReminderPlan.make` — по плану на сегодня (`SleepDayPlan`), базовому плану на
 завтра (`SleepBasePlan`, одно расписание без записей), таблице сна (`SleepUsualTable`) и
 настройкам этого устройства (`SleepPlanDeviceSettings`, App Group). `SleepReminderSync` читает
@@ -328,8 +296,8 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
   принял бы его за утро, поэтому сегодняшние напоминания идут по расписанию, как завтрашние
   (`notification.plan_base_body`), пока ночь не закончится.
 - Time-sensitive из них только `bb.sleep.active`.
-- Лимит iOS — 64 ожидающих запроса. Место для сна = 64 − ID `NotificationManager`, кроме
-  `wake_window` и `active` (`reservedIdentifiers`, 10) − напоминания о лекарствах (большее
+- Лимит iOS — 64 ожидающих запроса. Место для сна = 64 − ID `NotificationManager`
+  (`reservedIdentifiers`, 10, ни одного ID сна) − напоминания о лекарствах (большее
   из стоящих и нужных их плану: проход лекарств мог ещё не дойти). Если список не влезает,
   `SleepReminderPlan.fit` убирает сначала завтрашние (с самого дальнего), затем `wake`, затем
   сегодняшние сны с самого дальнего. Сегодняшнее укладывание, свои и `bb.sleep.active` не
@@ -337,7 +305,9 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
   не вытесняет никогда.
 
 Проход (`rebuild(now:)`) удаляет все стоящие ID этого плана (`bb.sleep.plan.*`,
-`bb.sleep.own.*`, `bb.sleep.active`), которых список не хочет, и `bb.sleep.wake_window`, затем
+`bb.sleep.own.*`, `bb.sleep.active`), которых список не хочет, и `legacyIdentifiers`
+(`bb.sleep.wake_window` 1.4.0, который мог остаться после обновления; «Малыш ещё спит?» 1.4.0
+стоял под тем же `bb.sleep.active` и уходит вместе с ним), затем
 заново добавляет весь список: тот же ID заменяет прежний, так переезжает время и меняется
 язык. Проходы идут по очереди — каждый ждёт предыдущий, последний читает самое свежее
 хранилище. Проход запускают:
@@ -353,9 +323,6 @@ Time-sensitive уведомления (`bb.feeding.active.bf`, `bb.sleep.active`
 
 Плановое время ставится `UNCalendarNotificationTrigger` с датой и временем: смена пояса или
 переход на летнее время не сдвигает названное в заголовке время.
-
-С выключенным планом проход только удаляет свои ID, кроме `bb.sleep.active`, который тогда
-ведёт `NotificationManager`; `bb.sleep.wake_window` и `bb.sleep.active` — как в 1.4.0 (§ 4).
 
 Рычаг (только симулятор): `-BBSleepReminderFireIn <сек>` — каждый запрос сна приходит
 через N секунд, один раз, с текстом своего планового времени.

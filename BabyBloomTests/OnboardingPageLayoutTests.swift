@@ -41,9 +41,7 @@ final class OnboardingPageLayoutTests: XCTestCase {
         let pages: [(button: String, page: AnyView)] = [
             ("button.next".l, AnyView(FactPage(babyName: "Mia", birthDate: birth, feedingType: .breast, onContinue: {}))),
             ("onboarding.plan.widget_cta".l, AnyView(WidgetShowcasePage(babyName: "Mia", isFinishing: false,
-                                                                         dayPlanOn: true, onFinish: {}))),
-            ("onboarding.widget.cta".l, AnyView(WidgetShowcasePage(babyName: "Mia", isFinishing: false,
-                                                                    dayPlanOn: false, onFinish: {}))),
+                                                                         onFinish: {}))),
         ]
         for (button, page) in pages {
             // The page on the flow's ground, as OnboardingView stacks them.

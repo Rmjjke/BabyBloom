@@ -22,7 +22,7 @@ struct SleepRecordEdit: Identifiable, Equatable {
 }
 
 extension View {
-    /// A sleep's row in a list, with the day plan on: one VoiceOver element
+    /// A sleep's row in a list: one VoiceOver element
     /// that opens a finished record for an edit, and takes the focus when
     /// Undo has just brought it back.
     func sleepRecordRow(_ entry: SleepEntry, deleter: SleepRecordDeleter,

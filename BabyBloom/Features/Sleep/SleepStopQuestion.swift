@@ -3,15 +3,9 @@ import SwiftUI
 
 extension View {
     /// Asks about a sleep stopped from its Live Activity, over any tab, once
-    /// the app is open and nothing else is up. Nothing with the day plan off:
-    /// no stop is kept then.
-    @ViewBuilder
+    /// the app is open and nothing else is up.
     func sleepStopQuestion() -> some View {
-        if DayPlanFlag.isOn {
-            modifier(SleepStopQuestion())
-        } else {
-            self
-        }
+        modifier(SleepStopQuestion())
     }
 }
 

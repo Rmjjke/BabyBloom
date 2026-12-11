@@ -55,7 +55,6 @@ final class SleepReminderSyncTests: XCTestCase {
     private var suite: UserDefaults!
     private var suiteName = ""
     private var settings: SleepPlanDeviceSettings!
-    private var dayPlanOn = true
 
     override func setUp() async throws {
         try await super.setUp()
@@ -68,7 +67,6 @@ final class SleepReminderSyncTests: XCTestCase {
         suiteName = "SleepReminderSyncTests.\(UUID().uuidString)"
         suite = UserDefaults(suiteName: suiteName)
         settings = SleepPlanDeviceSettings(defaults: suite)
-        dayPlanOn = true
 
         // About six and a half months old, on a 07:00 to 20:15 schedule.
         baby = Baby(name: "Mia", birthDate: moment(-200, 0), gender: .female, feedingType: .breast)
@@ -108,7 +106,7 @@ final class SleepReminderSyncTests: XCTestCase {
     private func makeSync() -> SleepReminderSync {
         let context = self.context!
         return SleepReminderSync(center: center, context: { context }, settings: settings,
-                                 medicationDefaults: suite, dayPlanOn: { [unowned self] in dayPlanOn },
+                                 medicationDefaults: suite,
                                  calendar: { Self.calendar })
     }
 
@@ -440,25 +438,19 @@ final class SleepReminderSyncTests: XCTestCase {
         XCTAssertFalse(sleepIDs().contains { $0.hasPrefix("bb.sleep.plan.tomorrow.") })
     }
 
-    func testThePassReplacesTheOldWakeWindowAndLeavesOtherKindsAlone() async {
-        center.seed(["bb.sleep.wake_window", "bb.feeding.reminder", "bb.med.x", "bb.sleep.plan.today.nap.7"])
+    /// An update straight from 1.4.0 can leave both of its sleep requests
+    /// pending: the wake window, and "Still sleeping?" on 1.4.0's timing. The
+    /// first pass leaves neither; no sleep is running, so the plan wants no
+    /// "Still sleeping?" either.
+    func testAnUpdateFrom140KeepsNoneOfItsSleepRequestsAndLeavesOtherKindsAlone() async {
+        center.seed(["bb.sleep.wake_window", "bb.sleep.active", "bb.feeding.reminder", "bb.med.x",
+                     "bb.sleep.plan.today.nap.7"])
         let sync = makeSync()
         await assertPendingIsThePlan(sync, at: 480)
         XCTAssertFalse(center.ids.contains("bb.sleep.wake_window"))
+        XCTAssertFalse(center.ids.contains("bb.sleep.active"))
         XCTAssertFalse(center.ids.contains("bb.sleep.plan.today.nap.7"), "a stale plan id goes")
         XCTAssertTrue(center.ids.isSuperset(of: ["bb.feeding.reminder", "bb.med.x"]))
-    }
-
-    func testWithThePlanOffItsRequestsGoAndStillSleepingStaysTheManagers() async {
-        let sync = makeSync()
-        await assertPendingIsThePlan(sync, at: 480)
-        center.seed(["bb.sleep.active", "bb.sleep.wake_window"])
-
-        dayPlanOn = false
-        await sync.rebuild(now: moment(0, 480)).value
-
-        XCTAssertEqual(sleepIDs(), ["bb.sleep.active"])
-        XCTAssertTrue(center.ids.contains("bb.sleep.wake_window"), "1.4.0's own reminder is not the plan's")
     }
 
     // MARK: Requests

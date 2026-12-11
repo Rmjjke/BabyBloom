@@ -147,7 +147,7 @@ struct BabyProfileEditSheet: View {
                     formSection {
                         BBOptionalMeasureToggle(
                             title: "form.preterm".l,
-                            hint: BirthPage.pretermHintKey().l,
+                            hint: BirthPage.pretermHintKey.l,
                             isOn: $wasBornEarly,
                             value: $gestationalWeeks,
                             range: 22...36, step: 1,

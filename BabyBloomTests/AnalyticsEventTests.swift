@@ -19,8 +19,7 @@ final class AnalyticsEventTests: XCTestCase {
         case token(Set<String>)
     }
 
-    /// The pages the current flow walks, in no particular order; `schedule`
-    /// with the day plan only.
+    /// The pages the current flow walks, in no particular order.
     private static let stepPages: Set<String> = [
         "welcome", "name", "birth", "schedule", "feeding", "growth", "fact",
         "growth_showcase", "notifications", "widgets",
@@ -241,8 +240,7 @@ final class AnalyticsEventTests: XCTestCase {
     }
 
     /// Both onboarding events carry the flow version, so the funnel of this
-    /// flow is never mixed with the one before it, which sent no version. The
-    /// build ships the day plan, so it is the ten pages' 3.
+    /// flow is never mixed with the ones before it: the ten pages send 3.
     func testOnboardingEventsCarryTheFlowVersion() {
         let events: [AnalyticsEvent] = [
             .onboardingPageViewed(.welcome), .onboardingPageViewed(.widgets),
@@ -253,15 +251,17 @@ final class AnalyticsEventTests: XCTestCase {
         }
     }
 
-    /// The day plan's flow has one more page, so it is a flow of its own; the
-    /// pages it shares keep their ids, as the ids are not positions.
-    func testTheDayPlansFlowIsVersionThreeAndShiftsNoPage() {
-        XCTAssertEqual(AnalyticsEvent.OnboardingPage.flowVersion(dayPlanOn: true), 3)
-        XCTAssertEqual(AnalyticsEvent.OnboardingPage.flowVersion(dayPlanOn: false), 2)
+    /// The schedule page made the flow one page longer, so it is a flow of
+    /// its own; the pages it shares with version 2 keep their ids, as the
+    /// ids are not positions.
+    func testTheFlowIsVersionThreeAndShiftsNoPage() {
+        XCTAssertEqual(AnalyticsEvent.OnboardingPage.flowVersion, 3)
         XCTAssertEqual(AnalyticsEvent.OnboardingPage(.schedule).rawValue, "schedule")
-        let without = OnboardingStep.flow(dayPlanOn: false).map { AnalyticsEvent.OnboardingPage($0).rawValue }
-        let with = OnboardingStep.flow(dayPlanOn: true).map { AnalyticsEvent.OnboardingPage($0).rawValue }
-        XCTAssertEqual(with.filter { $0 != "schedule" }, without)
+        let ids = OnboardingStep.flow().map { AnalyticsEvent.OnboardingPage($0).rawValue }
+        XCTAssertEqual(ids.filter { $0 != "schedule" }, [
+            "welcome", "name", "birth", "feeding", "growth",
+            "fact", "growth_showcase", "notifications", "widgets",
+        ])
     }
 
     /// The day plan's uses travel like `daily_activity`: at noon of the day

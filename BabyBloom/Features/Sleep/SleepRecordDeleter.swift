@@ -5,7 +5,6 @@ import SwiftUI
 /// Undo line after, and Undo itself. The Sleep screen (and Home's sheet around
 /// it) and Recent activity delete from their lists with it, and the logging
 /// block cancels the running sleep with it on Home and on the Sleep screen.
-/// With the day plan off a delete is 1.4.0's: at once, with nothing after it.
 @MainActor
 @Observable
 final class SleepRecordDeleter {
@@ -24,17 +23,7 @@ final class SleepRecordDeleter {
     /// The record Undo has just brought back, for VoiceOver's focus.
     private(set) var restoredID: UUID?
 
-    private let dayPlanOn: Bool
-
-    init(dayPlanOn: Bool = DayPlanFlag.isOn) {
-        self.dayPlanOn = dayPlanOn
-    }
-
     func request(_ entry: SleepEntry, now: Date = AppClock.now, in context: ModelContext) {
-        guard dayPlanOn else {
-            TimerActions.delete(sleeps: [entry], in: context)
-            return
-        }
         let piece = SleepPiece(entry)
         switch SleepRecordDeletion.step(end: entry.endTime, now: now) {
         case .cancelsTimer: ask(.cancelTimer(piece))

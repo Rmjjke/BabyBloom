@@ -9,28 +9,11 @@ final class NotificationManagerTests: XCTestCase {
 
     func testFeedingIntervalNilAt12Months() {
         // 12+ months is parent-managed: no scheduled feeding reminder.
-        XCTAssertNil(manager.feedingInterval(ageMonths: 12))
-        XCTAssertNil(manager.feedingInterval(ageMonths: 18))
+        XCTAssertNil(FeedingRhythm.interval(ageMonths: 12))
+        XCTAssertNil(FeedingRhythm.interval(ageMonths: 18))
         // Sanity: younger ages still return a value.
-        XCTAssertNotNil(manager.feedingInterval(ageMonths: 0))
-        XCTAssertNotNil(manager.feedingInterval(ageMonths: 11))
-    }
-
-    // MARK: - Wake-window table
-
-    func testWakeWindowTable() {
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 0),  1.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 1),  1.5 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 2),  1.5 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 3),  2.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 5),  2.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 6),  2.5 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 7),  2.5 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 8),  3.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 11), 3.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 12), 4.0 * 3600)
-        XCTAssertEqual(manager.wakeWindow(ageMonths: 17), 4.0 * 3600)
-        XCTAssertNil(manager.wakeWindow(ageMonths: 18))
+        XCTAssertNotNil(FeedingRhythm.interval(ageMonths: 0))
+        XCTAssertNotNil(FeedingRhythm.interval(ageMonths: 11))
     }
 
     // MARK: - Diaper interval table
@@ -56,21 +39,21 @@ final class NotificationManagerTests: XCTestCase {
         ]
         // Smart interval = 120 min * 60 + 10 min buffer = 7800 s.
         let expectedSmart: TimeInterval = 120 * 60 + 10 * 60
-        let result = try XCTUnwrap(manager.feedingReminderInterval(ageMonths: 3, recentFeedingTimes: times))
+        let result = try XCTUnwrap(FeedingRhythm.interval(ageMonths: 3, recentFeedings: times))
         XCTAssertEqual(result, expectedSmart, accuracy: 1)
         // And it must differ from the age-3 table value (3.5 h).
-        XCTAssertNotEqual(result, manager.feedingInterval(ageMonths: 3))
+        XCTAssertNotEqual(result, FeedingRhythm.interval(ageMonths: 3))
     }
 
     func testSmartIntervalFallbackUnder3Feedings() {
         // Fewer than 3 recent feedings => fall back to the age-based table.
         let now = Date()
         let times = [now.addingTimeInterval(-3600 * 2), now]
-        let result = manager.feedingReminderInterval(ageMonths: 3, recentFeedingTimes: times)
-        XCTAssertEqual(result, manager.feedingInterval(ageMonths: 3))
+        let result = FeedingRhythm.interval(ageMonths: 3, recentFeedings: times)
+        XCTAssertEqual(result, FeedingRhythm.interval(ageMonths: 3))
         // Zero recent feedings also falls back.
-        let none = manager.feedingReminderInterval(ageMonths: 3, recentFeedingTimes: [])
-        XCTAssertEqual(none, manager.feedingInterval(ageMonths: 3))
+        let none = FeedingRhythm.interval(ageMonths: 3, recentFeedings: [])
+        XCTAssertEqual(none, FeedingRhythm.interval(ageMonths: 3))
     }
 
     // MARK: - Weigh-in cadence
@@ -115,9 +98,9 @@ final class NotificationManagerTests: XCTestCase {
     }
 
     func testReanchoredDelayNilWhenRemindersDisabledForAge() {
-        // 12+ months is parent-managed, so feedingInterval returns nil.
+        // 12+ months is parent-managed, so the feeding interval is nil.
         let anchor = Date().addingTimeInterval(-600)
-        XCTAssertNil(manager.reanchoredDelay(interval: manager.feedingInterval(ageMonths: 12),
+        XCTAssertNil(manager.reanchoredDelay(interval: FeedingRhythm.interval(ageMonths: 12),
                                              anchor: anchor))
     }
 

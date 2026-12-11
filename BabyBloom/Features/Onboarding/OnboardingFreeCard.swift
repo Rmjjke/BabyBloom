@@ -1,27 +1,17 @@
 import SwiftUI
 
-/// What is free and what Premium adds, said once on onboarding's last page.
+/// What is free, said once on onboarding's last page; its list names the day
+/// plan. Nothing in onboarding mentions Premium.
 ///
 /// Fixed strings on purpose: the card reads none of the quiz answers, so every
 /// branch through the quiz (weight unknown, notifications declined, formula)
 /// ends on the same card. No icons, checks, lock or price: it informs, it does
-/// not sell, and the paid half is set quieter than the free half.
-///
-/// With the day plan the card has the free half only, its list naming the
-/// plan: nothing in onboarding mentions Premium then.
+/// not sell.
 struct OnboardingFreeCard: View {
-    var dayPlanOn = DayPlanFlag.isOn
-
     var body: some View {
+        // The stack keeps the block an element of its own inside the card.
         VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
-            block(label: "onboarding.widget.free_label".l,
-                  list: (dayPlanOn ? "onboarding.plan.free_list" : "onboarding.widget.free_list").l,
-                  listColor: BBTheme.Colors.textPrimary)
-            if !dayPlanOn {
-                block(label: "onboarding.widget.premium_label".l,
-                      list: "onboarding.widget.premium_list".l,
-                      listColor: BBTheme.Colors.textSecondary)
-            }
+            block(label: "onboarding.widget.free_label".l, list: "onboarding.plan.free_list".l)
         }
         .multilineTextAlignment(.leading)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -31,16 +21,16 @@ struct OnboardingFreeCard: View {
         .bbShadow(BBTheme.Shadow.card)
     }
 
-    /// One VoiceOver element per block, read as "Free. Feeds, sleep…"; the card
-    /// itself is not an element.
-    private func block(label: String, list: String, listColor: Color) -> some View {
+    /// One VoiceOver element, read as "Free. Feeds, sleep…"; the card itself
+    /// is not an element.
+    private func block(label: String, list: String) -> some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
             Text(label)
                 .font(BBTheme.Typography.scaled(13, relativeTo: .footnote, weight: .semibold, design: .rounded))
                 .foregroundStyle(BBTheme.Colors.textSecondary)
             Text(list)
                 .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded))
-                .foregroundStyle(listColor)
+                .foregroundStyle(BBTheme.Colors.textPrimary)
         }
         .fixedSize(horizontal: false, vertical: true)
         .frame(maxWidth: .infinity, alignment: .leading)

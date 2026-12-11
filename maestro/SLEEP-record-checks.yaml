@@ -7,8 +7,8 @@
 # The seed `overlap` stores two naps that already overlap (09:30–10:45 and
 # 10:30–11:40, as an older version could store them), so opening the later
 # one and saving it unchanged runs the check with no picker turned.
-# Run with the day plan on (ru texts glue short words with a no-break space,
-# so a space there is a regex dot). Every text comes from -e (Maestro 2.x lets a
+# The ru texts glue short words with a no-break space,
+# so a space there is a regex dot. Every text comes from -e (Maestro 2.x lets a
 # header `env:` override -e, so the flow keeps none):
 #   en: maestro test -e APP_LANG=en -e OVERLAP="Change the time to save" \
 #     -e CHANGE="Change the Time" -e CANCEL="Cancel" -e RECENT="Recent activity" \
@@ -31,7 +31,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "overlap"
       "-BBNow": "2026-11-30T12:00:00"
 - extendedWaitUntil:
