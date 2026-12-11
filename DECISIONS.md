@@ -14,6 +14,30 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — The week's shifts are offers inside the schedule's limits, read from each event on its own
+
+The bedtime shift, the wake shift or spread and the bedtime advice
+(`SleepWeekShift`) each offer one time and change nothing until the parent
+taps it. Each bedtime and wake of the last 7 dates counts on its own, full day
+or not; every offered time is clamped to the one set of schedule limits; a
+bedtime offer never makes a fitting day misfit; the advice's trial moves the
+night only to the nearest edge of the age's range.
+
+**Why.** The bedtime is never learned from history by itself: a drifting
+evening is the parent's to accept. A missed nap log should not hide a bedtime
+that was logged, so the shifts do not wait for full days; only the advice,
+which compares whole days, needs them. One set of limits keeps the schedule
+screen, its fix and these offers from contradicting each other (an older
+design capped the advice at 23:00 against 23:30 elsewhere). An offer that
+brought the "doesn't fit" notice after the tap would trade one hint for
+another. The nearest edge is the smallest move that ends the mismatch, the
+same rule as the schedule's own fix. The parent's "no" is kept with the gap it
+answered, so the hint returns only when the drift has grown, not every week,
+and a new bedtime makes it void because the gap was measured against the old
+one. The advice's 7-day rest is its own rule, apart from the dismissals: it
+keeps the advice from returning every day, while "don't show such" stays a
+choice the parent makes and can undo, not a long timer.
+
 ## 2026-12-11 — "Tomorrow" is tomorrow's reminder plan, with nothing of today carried over
 
 The plan screen's "Tomorrow" and tomorrow's reminders read one value,

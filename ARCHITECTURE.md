@@ -3195,6 +3195,35 @@ schedule's fit and new-age checks, the schedule editor's preview and
 Dashboard's sleep target. A cold read logs its figures (full days, pieces,
 milliseconds; category `SleepPlan`), nothing that names the baby.
 
+**The week's shifts** (`Core/SleepPlan/SleepWeek.swift`, `SleepWeekShift.swift`).
+`SleepWeek.read` takes the 7 dates before today and reads each date's bedtime
+(the earliest night filed on the next date) and wake (the latest finished
+night filed on it) on their own, in clock minutes from the date's midnight
+(past 1440 after midnight), so a date that is not full still gives the event
+it has; with them, the time asleep of the nights filed on each full date.
+`SleepWeekShift` reads three offers from it, each a time the parent may take
+with a tap and never applied by itself: the bedtime shift (the median of 3
+bedtimes or more, 20 min or more from the schedule's, offered on the 5-minute
+grid), the wake reading (a shift of 45 min or more moves wake and bedtime by
+the same minutes; otherwise latest less earliest over 60 min is a note with no
+action; 3 wakes or more), and the bedtime advice (the schedule's night more than
+20 min outside the age's range, 3 full days whose median night is past the same
+edge, and a trial `SleepBasePlan` in the mode in use with the night on that
+edge, 20 min or more nearer, fitting the nap count in use and with every window
+inside the age's limits). Both bedtime offers read the day as the schedule will
+after the tap: a wake left to the age's default moves with the new bedtime
+(`SleepWeekShift.wake(after:)`, as `SleepSchedule.resolve` reads it). Every
+offered time is clamped to `SleepScheduleLimits`, and no bedtime offer makes a
+day that fits misfit, by the age or by the parent's own nap count. The phone
+keeps per baby, beside the dismissals (`SleepPlanDeviceSettings+Week.swift`),
+the parent's "no" to a bedtime shift (the schedule's bedtime and the gap then:
+it returns only 10 min further the same way; read against another bedtime it is
+removed, so going back to the old bedtime does not revive it) and the date the
+advice was first shown, kept as a calendar date so a trip across time zones
+does not move it (it rests until the 7th calendar date after). The schedule is not
+versioned, so after the parent edits it the week still holds the days before
+the edit.
+
 **`AppClock` is the sleep path's clock.** It moved to `Core/Runtime/`, which
 the widget compiles with `Core/SleepSchedule/`, `Core/SleepDay/` and `Core/SleepPlan/`. Timers (`TimerActions`), the
 Sleep tab, `SleepEntry.duration`, the elapsed timer and the history window
