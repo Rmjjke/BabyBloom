@@ -144,6 +144,7 @@
 		3D576494896C8DCF89E129E3 /* NutritionSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02E985CD184447B03AA6F246 /* NutritionSection.swift */; };
 		3DC2ADB15FA06C724B8252EB /* Units.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8CE9332DF3CE233BDF3E974 /* Units.swift */; };
 		3DE89E27B2D408B1A1316EF7 /* PluralRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = 50BDFBB351F1E94297122F3B /* PluralRules.swift */; };
+		3F68EEB753CE461E2CC058E6 /* SeedRhythmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7E934132955EA416B20DC49 /* SeedRhythmTests.swift */; };
 		3F81A0BEE3B99BF83FBBB32D /* BBNapCountRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 090CE52A2A3280E5F7320EC7 /* BBNapCountRow.swift */; };
 		3FB3D4C0BB21FD55086F7211 /* SleepReminderSyncTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 00FBA6202F0EEEFDCF4C54E6 /* SleepReminderSyncTests.swift */; };
 		3FE874AF7EB96FB4DB3B9E5F /* FactPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAD2BF1765038B638504BD85 /* FactPage.swift */; };
@@ -542,6 +543,7 @@
 		F4C59DD1C4B7FCE900DAC7DF /* OfferLedgerStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27E683E889E55D89BFBB6C00 /* OfferLedgerStore.swift */; };
 		F4E144E71AF99979859A9D33 /* es.json in Resources */ = {isa = PBXBuildFile; fileRef = D8768F1C61CA49F9DE3FFC1F /* es.json */; };
 		F4F7D3FAD1F7C597E82BF0CF /* ModelSaves.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F8DDDC9CE8F2969E33E620E /* ModelSaves.swift */; };
+		F53BD8C2F2DB12DEE5A2E692 /* SeedScenario+Rhythm.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBD68C43A9A17178DF2CC201 /* SeedScenario+Rhythm.swift */; };
 		F59CA54698CBFD6B085649DA /* WidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BB92DC704136729F7426DA9 /* WidgetViews.swift */; };
 		F5C0D41C4C4071E24773021D /* HistoryWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F831A6B6B142A468D5E4902 /* HistoryWindow.swift */; };
 		F73F1E6B92594256E417941F /* MedicationConfirmationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63BCFB16F40BF516F2C8D002 /* MedicationConfirmationTests.swift */; };
@@ -950,6 +952,7 @@
 		A692D649B380A3DDE7CB5D21 /* PlanPickerSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlanPickerSection.swift; sourceTree = "<group>"; };
 		A724B0B50BFEBCF6FC8E2CA1 /* de.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = de.json; sourceTree = "<group>"; };
 		A75E740BB08B02576D700D8C /* SleepLogModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepLogModel.swift; sourceTree = "<group>"; };
+		A7E934132955EA416B20DC49 /* SeedRhythmTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedRhythmTests.swift; sourceTree = "<group>"; };
 		A9D7CBB786BB36751F59299E /* PercentileCardRenderDump.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PercentileCardRenderDump.swift; sourceTree = "<group>"; };
 		AA362BB0FEA78C907061DD71 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		AA5C5C9C8DACDBEAA886D35A /* PDFPagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PDFPagesTests.swift; sourceTree = "<group>"; };
@@ -1051,6 +1054,7 @@
 		DB3444E6FEB52FD73D93E544 /* BBHistorySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BBHistorySection.swift; sourceTree = "<group>"; };
 		DBAD656B5B3DA52CD41F1F67 /* BabyBloomTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = BabyBloomTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		DBD24480758A7EC0FFCBD06A /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		DBD68C43A9A17178DF2CC201 /* SeedScenario+Rhythm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SeedScenario+Rhythm.swift"; sourceTree = "<group>"; };
 		DC376D294E70BBF95129D8A1 /* NoticeTitleFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeTitleFitTests.swift; sourceTree = "<group>"; };
 		DCD4BA37056F98A21BACCC4E /* StatusWord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusWord.swift; sourceTree = "<group>"; };
 		DD04C96ADD5E96B506F2E05C /* SubscriptionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionManager.swift; sourceTree = "<group>"; };
@@ -1315,6 +1319,7 @@
 				7F97DF502FBCF71FF60C1CAA /* SeedScenario+Medicine.swift */,
 				C0894D19171ED9FFFD3789F4 /* SeedScenario+Offer.swift */,
 				E8BB61A81ECDC3B2A88E075A /* SeedScenario+PluralSweep.swift */,
+				DBD68C43A9A17178DF2CC201 /* SeedScenario+Rhythm.swift */,
 				4A12F9DE413A81B2C7F0C6E6 /* SeedScenario+Weekly.swift */,
 				3C0EFD2047D20E87AB0DBB6A /* SleepEntry.swift */,
 			);
@@ -1490,6 +1495,7 @@
 				C420362165FF7D4EDBECE42E /* ReviewPromptTriggerTests.swift */,
 				134946BF78F875A67F0826E1 /* RowAndHeadingWordFitTests.swift */,
 				6D2E76E63D439B7A8093892E /* SavedRowCueTargetTests.swift */,
+				A7E934132955EA416B20DC49 /* SeedRhythmTests.swift */,
 				03CC50309AE3C19E308076EC /* SeedScenarioDoctorTests.swift */,
 				7CA0BA5B37E367A7D470031A /* SeedScenarioMedicineTests.swift */,
 				7080DD60DEAFF032161C5829 /* SeedScenarioOfferTests.swift */,
@@ -2587,6 +2593,7 @@
 				0A737776543F7AC57D2D89BD /* SeedScenario+Medicine.swift in Sources */,
 				6702882BAF84185B7790124A /* SeedScenario+Offer.swift in Sources */,
 				EFD4F190E4209DC5B4DC698B /* SeedScenario+PluralSweep.swift in Sources */,
+				F53BD8C2F2DB12DEE5A2E692 /* SeedScenario+Rhythm.swift in Sources */,
 				A5DBC483D11DD0BF4ACB66B7 /* SeedScenario+Weekly.swift in Sources */,
 				6534152394FA5BD34196DAF4 /* SeedScenario.swift in Sources */,
 				794493D6F77D4D54108D4060 /* SettingsRows.swift in Sources */,
@@ -2809,6 +2816,7 @@
 				66D97C834AA47AF8DE9ED98F /* ReviewPromptTriggerTests.swift in Sources */,
 				735E572A237B67BDF4F65439 /* RowAndHeadingWordFitTests.swift in Sources */,
 				275FB84AB94B1982344D78D1 /* SavedRowCueTargetTests.swift in Sources */,
+				3F68EEB753CE461E2CC058E6 /* SeedRhythmTests.swift in Sources */,
 				21ED729A8EAD4A9D0FDEC26A /* SeedScenarioDoctorTests.swift in Sources */,
 				CCF17AD21819833CF8971CB0 /* SeedScenarioMedicineTests.swift in Sources */,
 				0C4718A3938B4F570C1461DD /* SeedScenarioOfferTests.swift in Sources */,
