@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Birth + gender (page 3 of 9)
+// MARK: - Birth + gender (page 3 of 10)
 
 struct BirthPage: View {
     @Binding var birthDate: Date
@@ -12,14 +12,11 @@ struct BirthPage: View {
     @Binding var gestationalWeeks: Double
     @Binding var wasBornEarly: Bool
     let onBack: () -> Void
-    var dayPlanOn: Bool = DayPlanFlag.isOn
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    /// With the day plan the corrected age also drives the sleep plan, so the
-    /// hint says so; the profile sheet shows the same switch and reads it here.
-    static func pretermHintKey(dayPlanOn: Bool = DayPlanFlag.isOn) -> String {
-        dayPlanOn ? "form.preterm_plan_hint" : "form.preterm_hint"
-    }
+    /// The corrected age also drives the sleep plan, so the hint says so; the
+    /// profile sheet shows the same switch and reads it here.
+    static let pretermHintKey = "form.preterm_plan_hint"
 
     var body: some View {
         VStack(spacing: 0) {
@@ -71,7 +68,7 @@ struct BirthPage: View {
                     // real baby against fiction.
                     BBOptionalMeasureToggle(
                         title: "form.preterm".l,
-                        hint: Self.pretermHintKey(dayPlanOn: dayPlanOn).l,
+                        hint: Self.pretermHintKey.l,
                         isOn: $wasBornEarly,
                         value: $gestationalWeeks,
                         range: 22...36, step: 1,

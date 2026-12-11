@@ -109,6 +109,43 @@ final class LanguageResolutionTests: XCTestCase {
         XCTAssertEqual(LocalizationManager.lookup("c", in: ["a": "А"], english: english), "c")
     }
 
+    // MARK: A girl's form
+
+    private let englishWithForms = ["slept": "Fell asleep", "slept_fem": "She fell asleep", "woke": "Woke up",
+                                    "woke_fem": "She woke up"]
+    private let russianWithForms = ["slept": "Уснул", "slept_fem": "Уснула"]
+
+    func testAGirlReadsHerFormFromTheLanguagesOwnFile() {
+        XCTAssertEqual(LocalizationManager.gendered("slept", girl: true, in: russianWithForms, english: englishWithForms),
+                       "Уснула")
+        // English is a language too: its own file's form is its own.
+        XCTAssertEqual(LocalizationManager.gendered("slept", girl: true, in: englishWithForms, english: englishWithForms),
+                       "She fell asleep")
+    }
+
+    func testAGirlWithoutHerFormInTheLanguageReadsTheKeyTheUsualWay() {
+        let russian = ["slept": "Уснул"]
+        XCTAssertEqual(LocalizationManager.gendered("slept", girl: true, in: russian, english: englishWithForms), "Уснул")
+        // ru lacks `woke`: English's `woke`, never English's `woke_fem`.
+        XCTAssertEqual(LocalizationManager.gendered("woke", girl: true, in: russian, english: englishWithForms), "Woke up")
+        XCTAssertEqual(LocalizationManager.gendered("gone", girl: true, in: russian, english: englishWithForms), "gone")
+    }
+
+    func testABoyOrABabyWithNoGenderReadsTheKey() {
+        for girl in [false, nil] as [Bool?] {
+            XCTAssertEqual(LocalizationManager.gendered("slept", girl: girl, in: russianWithForms, english: englishWithForms),
+                           "Уснул", "\(String(describing: girl))")
+        }
+    }
+
+    /// The shipped files hold no girl's form for this key: the shared
+    /// manager's path reads it as `.l` does.
+    func testTheSharedManagerReadsTheKeyWhenNoFormShips() {
+        for girl in [true, false, nil] as [Bool?] {
+            XCTAssertEqual(L.gendered("brand.name", girl: girl), "brand.name".l)
+        }
+    }
+
     /// A language with no file at all reads English, not raw keys.
     func testALanguageWithoutAFileReadsEnglish() throws {
         let original = LocalizationManager.shared.language

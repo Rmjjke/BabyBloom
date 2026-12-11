@@ -1,9 +1,8 @@
-# The day plan screen, with the day plan on: pushed from Home's next-sleep card,
+# The day plan screen, pushed from Home's next-sleep card,
 # from the Sleep tab, and inside the Sleep sheet that Home's quick action opens.
 #   - an awake stretch lists Now, Next (the first row a planned nap) and Done;
 #   - a day with missing sleeps leads with the reason line;
-#   - during the night the summary of the day that ended comes first;
-#   - with the day plan off neither Home nor the Sleep tab has the row.
+#   - during the night the summary of the day that ended comes first.
 # Ids only; the language comes from -e:
 #   maestro test -e APP_LANG=en DAYPLAN-plan-screen.yaml
 #   maestro test -e APP_LANG=ru DAYPLAN-plan-screen.yaml
@@ -19,7 +18,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "dayOnPlan"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -75,7 +73,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "dayOnPlan"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -112,7 +109,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "dayAbandoned"
       "-BBNow": "2026-11-30T15:30:00"
 - extendedWaitUntil:
@@ -139,7 +135,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "nightWaking0300"
       "-BBNow": "2026-11-30T03:00:00"
 - extendedWaitUntil:
@@ -159,30 +154,3 @@ tags: [regression, day-plan]
 - assertNotVisible:
     id: "dayplan.next"
 - takeScreenshot: plan-screen-5-night-${APP_LANG}
-
-# 5. The day plan off: no row on Home or on the Sleep tab.
-- launchApp:
-    clearState: true
-    stopApp: true
-    arguments:
-      "-BBSkipSplash": "true"
-      "-hasCompletedOnboarding": "true"
-      "-appLanguage": "${APP_LANG}"
-      "-appAppearance": "light"
-      "-BBDayPlan": "off"
-      "-BBSeedScenario": "dayOnPlan"
-      "-BBNow": "2026-11-30T11:30:00"
-- extendedWaitUntil:
-    visible:
-      id: "home.quick.sleep"
-    timeout: 15000
-- assertNotVisible:
-    id: "home.next_sleep"
-- assertNotVisible:
-    id: "home.day_plan"
-- tapOn:
-    point: "50%,93%"
-- waitForAnimationToEnd
-- assertNotVisible:
-    id: "sleep.day_plan"
-- takeScreenshot: plan-screen-6-off-${APP_LANG}

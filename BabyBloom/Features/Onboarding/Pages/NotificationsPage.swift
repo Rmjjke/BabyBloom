@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Notifications (page 8 of 9, 9 of 10 with the day plan)
+// MARK: - Notifications (page 9 of 10)
 
 /// The permission ask, placed inside onboarding rather than on its way out: the
 /// pitch beside it is what motivates the answer, and the dialog never lands on
@@ -10,7 +10,6 @@ import SwiftUI
 /// and the bullets are the only pitch they get — there is no second ask.
 struct NotificationsPage: View {
     let babyName: String
-    var dayPlanOn = DayPlanFlag.isOn
     let onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -19,26 +18,17 @@ struct NotificationsPage: View {
     /// second request whose callback advances the flow twice.
     @State private var asking = false
 
-    /// Every line is a real rule from NOTIFICATIONS.md: the smart feeding
-    /// interval (§3), the age-based wake window (§2.2), and cancel-before-post
-    /// per ID plus time-sensitive only for the two long-session alerts (§1).
+    /// The points say what the day plan's reminders do. The feeding point
+    /// takes the welcome page's heart: beside a text that does not claim to
+    /// learn a rhythm, a heart trace would read as a medical one.
     private let bullets: [(icon: String, key: String)] = [
-        ("waveform.path.ecg", "onboarding.notify.b1"),
-        ("moon.zzz.fill", "onboarding.notify.b2"),
-        ("bell.slash.fill", "onboarding.notify.b3"),
-    ]
-
-    /// With the day plan the points say what its reminders do. The feeding
-    /// point takes the welcome page's heart: beside a text that no longer
-    /// claims to learn a rhythm, a heart trace would read as a medical one.
-    private let dayPlanBullets: [(icon: String, key: String)] = [
         ("heart.fill", "onboarding.plan.notify_b1"),
         ("moon.zzz.fill", "onboarding.plan.notify_b2"),
         ("bell.slash.fill", "onboarding.plan.notify_b3"),
     ]
 
     private var title: String {
-        String(format: (dayPlanOn ? "onboarding.plan.notify_title_fmt" : "onboarding.notify.title").l, name)
+        String(format: "onboarding.plan.notify_title_fmt".l, name)
     }
 
     private var name: String {
@@ -66,7 +56,7 @@ struct NotificationsPage: View {
                         .padding(.horizontal, BBTheme.Spacing.lg)
                         .opacity(appear ? 1 : 0)
 
-                    OnboardingBulletList(bullets: (dayPlanOn ? dayPlanBullets : bullets).map { ($0.icon, $0.key.l) },
+                    OnboardingBulletList(bullets: bullets.map { ($0.icon, $0.key.l) },
                                          tint: BBTheme.Colors.primary, badgeOpacity: 0.1)
                         .offset(y: appear ? 0 : 30)
                         .opacity(appear ? 1 : 0)

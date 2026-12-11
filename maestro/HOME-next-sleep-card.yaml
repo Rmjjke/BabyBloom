@@ -1,4 +1,4 @@
-# Home's next-sleep card with the day plan on.
+# Home's next-sleep card.
 # 1. A missed nap: "Time to sleep" with the line past the plan and "Put Down Now";
 #    a tap makes this minute the nap's planned start, so the line and the
 #    button go and the card shows the tapped time.
@@ -20,7 +20,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "napMissed"
       "-BBNow": "2026-11-30T10:00:00"
 - extendedWaitUntil:
@@ -59,7 +58,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "updatedFromPrevious"
       "-BBNow": "2026-11-30T11:00:00"
 - extendedWaitUntil:
@@ -80,7 +78,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "updatedFromPrevious"
       "-BBKeepSeed": "true"
       "-BBNow": "2026-11-30T11:05:00"

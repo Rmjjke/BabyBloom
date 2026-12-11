@@ -241,8 +241,8 @@ struct ExportGenerator {
                              sleepDay: sleepDay).html
     }
 
-    /// The Summary card's two sleep tiles. With no reading, as 1.4.0 printed
-    /// them: every record, and the finished ones' length. With one, by sleep
+    /// The Summary card's two sleep tiles. With no reading (no baby): every
+    /// record, and the finished ones' length. With one, by sleep
     /// day over the range up to now: a night of several pieces is one sleep
     /// and is counted whole on its morning.
     static func sleepSummary(sleeps: [SleepEntry], range: ExportDateRange, reading: SleepDayReading?,

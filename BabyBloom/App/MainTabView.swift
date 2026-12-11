@@ -231,13 +231,11 @@ struct ProfileView: View {
                         SettingsBabyRowLabel(baby: baby)
                             .padding(.vertical, 6)
                     }
-                    if DayPlanFlag.isOn {
-                        NavigationLink(destination: SleepScheduleView()) {
-                            Label("schedule.title".l, systemImage: "bed.double.fill")
-                                .foregroundStyle(BBTheme.Colors.textPrimary)
-                        }
-                        .accessibilityIdentifier("settings.sleep_schedule")
+                    NavigationLink(destination: SleepScheduleView()) {
+                        Label("schedule.title".l, systemImage: "bed.double.fill")
+                            .foregroundStyle(BBTheme.Colors.textPrimary)
                     }
+                    .accessibilityIdentifier("settings.sleep_schedule")
                 }
             }
             // ── Language ──────────────────────────────────────────────
@@ -285,7 +283,7 @@ struct ProfileView: View {
             }
 
             Section("settings.notifications".l) {
-                if baby != nil, DayPlanFlag.isOn {
+                if baby != nil {
                     NavigationLink(destination: SleepRemindersView()) {
                         Label("sleepreminders.title".l, systemImage: "moon.zzz.fill")
                             .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -298,8 +296,7 @@ struct ProfileView: View {
                         UIApplication.shared.open(url)
                     }
                 } label: {
-                    Label(DayPlanFlag.isOn ? "settings.notifications_ios".l : "settings.reminders".l,
-                          systemImage: "bell.fill")
+                    Label("settings.notifications_ios".l, systemImage: "bell.fill")
                         .foregroundStyle(BBTheme.Colors.textPrimary)
                 }
                 .accessibilityIdentifier("settings.reminders")

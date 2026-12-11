@@ -261,10 +261,6 @@ final class SleepPlanTests: XCTestCase {
         XCTAssertEqual(defaults.schedule(correctedAgeMonths: 36), SleepScheduleDefault(wakeMinutes: 435, bedtimeMinutes: 1200))
         XCTAssertEqual(defaults.schedule(correctedAgeMonths: 40), defaults.schedule(correctedAgeMonths: 36))
         XCTAssertEqual(TableSleepWakeWindows().shortestWakeWindow(correctedAgeMonths: 40), 285 * 60)
-
-        // The wake-window notification keeps 1.4.0's bands: with the plan on,
-        // the plan's reminders replace it instead of the table's window.
-        XCTAssertEqual(NotificationManager.shared.wakeWindow(ageMonths: 6), 2.5 * 3600, "1.4.0's band")
     }
 
     func testTheRowFollowsTheCorrectedAge() throws {

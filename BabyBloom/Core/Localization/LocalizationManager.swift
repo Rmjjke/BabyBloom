@@ -399,6 +399,30 @@ final class LocalizationManager: @unchecked Sendable {
         table[key] ?? english[key] ?? key
     }
 
+    // MARK: Gendered keys
+
+    /// A language whose words agree with the baby's gender (ru «уснула»)
+    /// writes the girl's form as `<key>_fem` beside `<key>`.
+    static let feminineSuffix = "_fem"
+
+    /// `key` for a baby; `girl` is nil when no baby or gender is known.
+    func string(for key: String, girl: Bool?) -> String {
+        Self.feminine(key, girl: girl, in: tables.strings) ?? string(for: key)
+    }
+
+    /// The girl's form from the language's own table, else `key` as usual.
+    static func gendered(_ key: String, girl: Bool?, in table: [String: String],
+                         english: [String: String]) -> String {
+        feminine(key, girl: girl, in: table) ?? lookup(key, in: table, english: english)
+    }
+
+    /// Only the language's own `_fem`: a form belongs to the language that
+    /// wrote it, so a key the language lacks reads English's plain `<key>`,
+    /// the text every baby gets there.
+    private static func feminine(_ key: String, girl: Bool?, in table: [String: String]) -> String? {
+        girl == true ? table[key + feminineSuffix] : nil
+    }
+
     // MARK: Private
 
     private func load(_ language: SupportedLanguage) {
@@ -465,4 +489,14 @@ extension String {
     /// Returns the localized value for this key from the active JSON file,
     /// else English, else the key itself.
     var l: String { LocalizationManager.shared.string(for: self) }
+}
+
+/// The call sites' form for a key that has a girl's variant.
+enum L {
+    /// `<key>_fem` from the current language's file for a girl when it has
+    /// one, else `<key>` (the language, then English). Pass nil when no baby
+    /// is known.
+    static func gendered(_ key: String, girl: Bool?) -> String {
+        LocalizationManager.shared.string(for: key, girl: girl)
+    }
 }

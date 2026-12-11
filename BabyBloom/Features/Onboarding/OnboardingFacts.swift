@@ -1,9 +1,9 @@
 import Foundation
 
-/// The "did you know" pool for onboarding page 6.
+/// The "did you know" pool for onboarding page 7.
 ///
 /// Selection is pure and seeded so it is testable and so repeat onboardings
-/// vary; the FACT is chosen from what we already know by page 6 — the baby's
+/// vary; the FACT is chosen from what we already know by page 7 — the baby's
 /// age and feeding type — which is what makes the screen read as written for
 /// this child rather than for everyone.
 enum OnboardingFacts {
@@ -30,14 +30,16 @@ enum OnboardingFacts {
 
     /// Order is stable on purpose: the seed indexes into the eligible subset,
     /// so a new fact appended at the end never reshuffles existing picks.
+    /// The `onboarding.plan.` keys came with the day plan: their second
+    /// sentence says what the log keeps; the first and its number stayed.
     static let pool: [Fact] = [
         Fact(key: "onboarding.fact.newborn1", number: 12, ageRange: 0..<2,   feeding: nil,
              sourceKey: "source.aap_feeding_amount", source: aapFeedingAmounts),
-        Fact(key: "onboarding.fact.newborn2", number: 18, ageRange: 0..<2,   feeding: nil,
+        Fact(key: "onboarding.plan.fact_newborn2", number: 18, ageRange: 0..<2,   feeding: nil,
              sourceKey: "source.nhs_sleep", source: nhsSleep),
         Fact(key: "onboarding.fact.infant1",  number: 6,  ageRange: 2..<5,   feeding: nil,
              sourceKey: "source.nhs_sleep", source: nhsSleep),
-        Fact(key: "onboarding.fact.infant2",  number: 8,  ageRange: 2..<5,   feeding: nil,
+        Fact(key: "onboarding.plan.fact_infant2", number: 8,  ageRange: 2..<5,   feeding: nil,
              sourceKey: "source.aap_feeding_amount", source: aapFeedingAmounts),
         Fact(key: "onboarding.fact.older1",   number: 6,  ageRange: 5..<36,  feeding: nil,
              sourceKey: "source.who_complementary",
@@ -55,7 +57,7 @@ enum OnboardingFacts {
         Fact(key: "onboarding.fact.breast1",  number: 3,  ageRange: 0..<12,  feeding: .breast,
              sourceKey: "source.aap_breastfeeding",
              source: URL(string: "https://www.healthychildren.org/English/ages-stages/baby/breastfeeding/Pages/How-Often-to-Breastfeed.aspx")!),
-        Fact(key: "onboarding.fact.formula1", number: 4,  ageRange: 0..<12,  feeding: .formula,
+        Fact(key: "onboarding.plan.fact_formula1", number: 4,  ageRange: 0..<12,  feeding: .formula,
              sourceKey: "source.aap_formula",
              source: URL(string: "https://www.healthychildren.org/English/ages-stages/baby/formula-feeding/Pages/amount-and-schedule-of-formula-feedings.aspx")!),
     ]
@@ -80,23 +82,10 @@ enum OnboardingFacts {
         return candidates[abs(seed) % candidates.count]
     }
 
-    /// With the day plan, the facts whose second sentence spoke of the old
-    /// tracking say what the log keeps instead; the first sentence and its
-    /// number stay.
-    static let dayPlanKeys: [String: String] = [
-        "onboarding.fact.newborn2": "onboarding.plan.fact_newborn2",
-        "onboarding.fact.infant2": "onboarding.plan.fact_infant2",
-        "onboarding.fact.formula1": "onboarding.plan.fact_formula1",
-    ]
-
-    static func key(for fact: Fact, dayPlanOn: Bool = DayPlanFlag.isOn) -> String {
-        dayPlanOn ? dayPlanKeys[fact.key] ?? fact.key : fact.key
-    }
-
     /// Body text with the name substituted.
-    static func body(for fact: Fact, name: String, dayPlanOn: Bool = DayPlanFlag.isOn) -> String {
+    static func body(for fact: Fact, name: String) -> String {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        return fill(key(for: fact, dayPlanOn: dayPlanOn).l, name: trimmed.isEmpty ? "baby.default_name".l : trimmed)
+        return fill(fact.key.l, name: trimmed.isEmpty ? "baby.default_name".l : trimmed)
     }
 
     /// Only a text that takes a string argument (`%@`, `%1$@`) goes through

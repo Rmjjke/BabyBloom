@@ -25,7 +25,7 @@ struct BBHistorySection<Entry: PersistentModel & Identifiable, Row: View>: View 
     let onDeleteAll: ([Entry]) -> Void
     let lockSurface: AnalyticsEvent.HistorySurface
     let onUnlock: () -> Void
-    /// Sleep alone has these two, with the day plan on: see
+    /// Sleep alone has these two: see
     /// `SwipeToDeleteRow.mayKeepRow`, and the line its deleted row leaves.
     var deleteMayKeepRow = false
     var undo: BBHistoryUndo? = nil

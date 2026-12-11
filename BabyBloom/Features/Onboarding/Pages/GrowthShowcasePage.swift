@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Growth showcase (page 7 of 9)
+// MARK: - Growth showcase (page 8 of 10)
 
 /// The app's strongest card, shown rather than described.
 ///

@@ -132,21 +132,15 @@ final class OnboardingScheduleTests: XCTestCase {
 
     // MARK: Facts
 
-    /// The second sentences that spoke of the old tracking change with the
-    /// day plan; the facts and their numbers do not.
-    func testTheFactsSecondSentencesFollowTheFlag() {
+    /// The three facts whose second sentence speaks of the plan read their
+    /// plan wording, and keep the number they are about.
+    func testThePlanFactsKeepTheirNumbers() {
         LocalizationManager.shared.setLanguage(.en)
-        for fact in OnboardingFacts.pool {
-            XCTAssertEqual(OnboardingFacts.key(for: fact, dayPlanOn: false), fact.key)
-            let planKey = OnboardingFacts.key(for: fact, dayPlanOn: true)
-            if let mapped = OnboardingFacts.dayPlanKeys[fact.key] {
-                XCTAssertEqual(planKey, mapped)
-                XCTAssertNotEqual(mapped.l, mapped, "\(mapped) has no text")
-                XCTAssertTrue(mapped.l.contains("\(fact.number)"), "\(mapped) lost its number")
-            } else {
-                XCTAssertEqual(planKey, fact.key)
-            }
+        let planFacts = OnboardingFacts.pool.filter { $0.key.hasPrefix("onboarding.plan.") }
+        XCTAssertEqual(planFacts.count, 3)
+        for fact in planFacts {
+            XCTAssertNotEqual(fact.key.l, fact.key, "\(fact.key) has no text")
+            XCTAssertTrue(fact.key.l.contains("\(fact.number)"), "\(fact.key) lost its number")
         }
-        XCTAssertEqual(OnboardingFacts.dayPlanKeys.count, 3)
     }
 }

@@ -23,7 +23,6 @@ tags: [analytics, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "healthy"
       "-BBAnalyticsSpy": "true"
 - extendedWaitUntil:
@@ -103,7 +102,6 @@ tags: [analytics, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBAnalyticsSpy": "true"
       "-BBAnalyticsDayOffset": "1"
 - extendedWaitUntil:

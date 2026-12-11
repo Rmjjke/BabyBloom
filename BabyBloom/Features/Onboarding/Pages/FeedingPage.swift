@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Feeding type (page 4 of 9)
+// MARK: - Feeding type (page 5 of 10)
 
 struct FeedingPage: View {
     @Binding var feedingType: Baby.FeedingType

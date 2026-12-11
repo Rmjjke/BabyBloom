@@ -44,7 +44,7 @@ struct StopTimerIntent: LiveActivityIntent {
                 if timerKind == .feeding || settings.countsStop(of: id) {
                     Analytics.shared.noteEntrySaved(timerKind == .feeding ? .feeding : .sleep)
                 }
-                if timerKind == .sleep, DayPlanFlag.isOn {
+                if timerKind == .sleep {
                     // Asked about when the app is next opened.
                     let saved = TimerActions.sleep(id: id, in: context).map { SleepPiece($0) }
                     settings.setStopToCheck(saved.flatMap(SleepStopToCheck.init))

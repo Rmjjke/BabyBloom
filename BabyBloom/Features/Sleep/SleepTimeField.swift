@@ -7,7 +7,7 @@ struct SleepTimeFocus: Hashable {
     let hasClock: Bool
 }
 
-/// A sleep's start or end in a form with the day plan on: a wall-clock value,
+/// A sleep's start or end in a form: a wall-clock value,
 /// which Save resolves and checks, and nothing later than now.
 struct SleepTimeField: View {
     let field: SleepRecordField

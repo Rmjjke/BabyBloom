@@ -1,9 +1,8 @@
-# Home's next-feeding line, with the day plan on:
+# Home's next-feeding line:
 #   - no line before a feeding is logged;
 #   - a bottle logged at 11:30 → "Next feeding ≈ <time>" under the sleep card;
 #   - after that time the line shows the last feeding's exact start, 11:30;
 #   - 12 hours after that start the line is gone;
-#   - with the day plan off there is no line;
 #   - past 12 months there is no line, a feeding logged or not (the age seeds
 #     sit on the day before a month birthday: age18m is 17 months old).
 # The day is pinned (-BBNow), and the add sheet stamps a feeding with that clock.
@@ -21,7 +20,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "dayOnPlan"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -58,7 +56,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBNow": "2026-11-30T23:30:00"
 - extendedWaitUntil:
     visible:
@@ -81,7 +78,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBNow": "2026-11-30T23:31:00"
 - extendedWaitUntil:
     visible:
@@ -90,24 +86,7 @@ tags: [regression, day-plan]
 - assertNotVisible:
     id: "home.next_feeding"
 
-# 4. The day plan off: no line.
-- launchApp:
-    stopApp: true
-    arguments:
-      "-BBSkipSplash": "true"
-      "-hasCompletedOnboarding": "true"
-      "-appLanguage": "${APP_LANG}"
-      "-appAppearance": "light"
-      "-BBDayPlan": "off"
-      "-BBNow": "2026-11-30T12:00:00"
-- extendedWaitUntil:
-    visible:
-      id: "tabbar.feeding"
-    timeout: 15000
-- assertNotVisible:
-    id: "home.next_feeding"
-
-# 5. Past twelve months: no line after a feeding.
+# 4. Past twelve months: no line after a feeding.
 - launchApp:
     clearState: true
     stopApp: true
@@ -116,7 +95,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "age18m"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:

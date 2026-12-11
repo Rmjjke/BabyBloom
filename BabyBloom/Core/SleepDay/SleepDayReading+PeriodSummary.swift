@@ -13,7 +13,8 @@ import Foundation
 /// - a period that starts mid-day leaves out the sleep before its start.
 ///
 /// The app target only, like the adapter it feeds (the widget has
-/// `SleepDays.lastSleep`). A reader given no reading counts as 1.4.0 did.
+/// `SleepDays.lastSleep`). A reader given no reading (no baby) counts each
+/// record on the day it starts.
 struct SleepDayReading: Sendable {
     /// Every piece the period may need: from `SleepDays.lookBack` before its
     /// first midnight on.
@@ -79,13 +80,13 @@ struct SleepDayReading: Sendable {
 }
 
 extension SleepDayReading {
-    /// The reading the store bridges pass on: nil with the day plan off, so
-    /// every reader keeps its 1.4.0 count. `since` keeps a view's whole
-    /// history out of the split it runs on every redraw; it should reach
-    /// `SleepDays.lookBack` before the first day the reader shows.
-    static func current(baby: Baby?, sleeps: [SleepEntry], now: Date = AppClock.now, since: Date? = nil,
-                        on: Bool = DayPlanFlag.isOn) -> SleepDayReading? {
-        guard on, let baby else { return nil }
+    /// The reading the store bridges pass on: nil without a baby, whose join
+    /// rule it needs. `since` keeps a view's whole history out of the split
+    /// it runs on every redraw; it should reach `SleepDays.lookBack` before
+    /// the first day the reader shows.
+    static func current(baby: Baby?, sleeps: [SleepEntry], now: Date = AppClock.now,
+                        since: Date? = nil) -> SleepDayReading? {
+        guard let baby else { return nil }
         let kept = since.map { since in sleeps.filter { $0.startTime >= since } } ?? sleeps
         return SleepDayReading(pieces: kept.map(SleepPiece.init), rule: baby.sleepJoinRule, now: now)
     }

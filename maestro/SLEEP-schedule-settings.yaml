@@ -18,7 +18,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "scheduleUnfittable"
       "-BBNow": "2026-11-30T12:00:00"
 - extendedWaitUntil:

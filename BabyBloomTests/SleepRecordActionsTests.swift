@@ -165,7 +165,7 @@ final class SleepRecordActionsTests: XCTestCase {
         save(draft(120, 60), location: .arms, in: context)
         let entry = try XCTUnwrap(sleeps(context).first)
         let id = entry.id
-        let deleter = SleepRecordDeleter(dayPlanOn: true)
+        let deleter = SleepRecordDeleter()
         deleter.request(entry, now: now, in: context)
         XCTAssertFalse(deleter.isAsking)
         XCTAssertEqual(try sleeps(context).count, 0)
@@ -193,7 +193,7 @@ final class SleepRecordActionsTests: XCTestCase {
         save(draft(400, 301), confirmed: true, in: context)
         let entry = try XCTUnwrap(sleeps(context).first)
         let question = SleepRecordDeleter.Question.delete(SleepPiece(entry))
-        let deleter = SleepRecordDeleter(dayPlanOn: true)
+        let deleter = SleepRecordDeleter()
         deleter.request(entry, now: now, in: context)
         XCTAssertTrue(deleter.isAsking)
         XCTAssertEqual(deleter.question, question)
@@ -212,7 +212,7 @@ final class SleepRecordActionsTests: XCTestCase {
         save(draft(40, nil), in: context)
         let entry = try XCTUnwrap(sleeps(context).first)
         let question = SleepRecordDeleter.Question.cancelTimer(SleepPiece(entry))
-        let deleter = SleepRecordDeleter(dayPlanOn: true)
+        let deleter = SleepRecordDeleter()
         deleter.request(entry, now: now, in: context)
         XCTAssertEqual(deleter.question, question)
         XCTAssertEqual(try sleeps(context).count, 1)
@@ -232,7 +232,7 @@ final class SleepRecordActionsTests: XCTestCase {
     func testARefusedUndoKeepsTheRecordDeletedAndTheLineThere() throws {
         let context = try makeContext()
         save(draft(120, 60), in: context)
-        let deleter = SleepRecordDeleter(dayPlanOn: true)
+        let deleter = SleepRecordDeleter()
         deleter.request(try XCTUnwrap(sleeps(context).first), now: now, in: context)
         save(draft(90, nil), in: context)
         let running = try XCTUnwrap(TimerActions.sleepPieces(in: context).first)
@@ -248,7 +248,7 @@ final class SleepRecordActionsTests: XCTestCase {
         for leaves in [true, false] {
             let context = try makeContext()
             save(draft(120, 60), in: context)
-            let deleter = SleepRecordDeleter(dayPlanOn: true)
+            let deleter = SleepRecordDeleter()
             deleter.request(try XCTUnwrap(sleeps(context).first), now: now, in: context)
             deleter.undo(in: context)
             XCTAssertNotNil(deleter.restoredID)
@@ -267,13 +267,13 @@ final class SleepRecordActionsTests: XCTestCase {
         save(draft(40, nil), in: context)
         let entry = try XCTUnwrap(sleeps(context).first)
         let id = entry.id
-        let asked = SleepRecordDeleter(dayPlanOn: true)
+        let asked = SleepRecordDeleter()
         asked.requestCancel(id, in: context)
         XCTAssertEqual(asked.question, .cancelTimer(SleepPiece(entry)))
         XCTAssertTrue(asked.isAsking)
         XCTAssertEqual(try sleeps(context).count, 1)
 
-        let late = SleepRecordDeleter(dayPlanOn: true)
+        let late = SleepRecordDeleter()
         TimerActions.stop(entryID: id, kind: .sleep, at: ago(5), in: context)
         late.requestCancel(id, in: context)
         XCTAssertEqual(try sleeps(context).count, 1, "a finished record is not deleted from the menu")
@@ -287,7 +287,7 @@ final class SleepRecordActionsTests: XCTestCase {
     func testCancellingTheTimerTakesAnOlderLineAway() throws {
         let context = try makeContext()
         save(draft(120, 60), in: context)
-        let deleter = SleepRecordDeleter(dayPlanOn: true)
+        let deleter = SleepRecordDeleter()
         deleter.request(try XCTUnwrap(sleeps(context).first), now: now, in: context)
         save(draft(40, nil), in: context)
         let timer = try XCTUnwrap(sleeps(context).first)
@@ -307,23 +307,13 @@ final class SleepRecordActionsTests: XCTestCase {
             context.insert(first)
             context.insert(second)
             try context.save()
-            let deleter = SleepRecordDeleter(dayPlanOn: true)
+            let deleter = SleepRecordDeleter()
             deleter.request(first, now: now, in: context)
             XCTAssertNil(save(draft(from, to, id: second.id), in: context))
             deleter.undo(in: context)
             XCTAssertEqual(try sleeps(context).count, isRefused ? 1 : 2, "\(from)–\(to)")
             XCTAssertEqual(deleter.isAsking, isRefused, "\(from)–\(to)")
         }
-    }
-
-    func testWithTheDayPlanOffADeleteIsAtOnceWithNothingAfterIt() throws {
-        let context = try makeContext()
-        save(draft(400, 301), confirmed: true, in: context)
-        let deleter = SleepRecordDeleter(dayPlanOn: false)
-        deleter.request(try XCTUnwrap(sleeps(context).first), now: now, in: context)
-        XCTAssertEqual(try sleeps(context).count, 0)
-        XCTAssertFalse(deleter.isAsking)
-        XCTAssertNil(deleter.undoSlot(in: context))
     }
 
     // MARK: The line's place

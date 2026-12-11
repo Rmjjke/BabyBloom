@@ -16,9 +16,6 @@ import UserNotifications
 /// the time zone jumps (midnight included); and, from `NotificationManager`,
 /// on a language change, when notifications are allowed and on every
 /// foregrounding and backgrounding.
-///
-/// With the day plan off it only removes its own requests: the 1.4.0 sleep
-/// notifications stay `NotificationManager`'s.
 @MainActor
 final class SleepReminderSync {
     static let shared = SleepReminderSync()
@@ -26,12 +23,17 @@ final class SleepReminderSync {
     /// iOS keeps at most this many pending requests per app.
     nonisolated static let pendingLimit = 64
 
+    /// Sleep requests the app no longer makes, removed on every pass: a
+    /// parent updating straight from 1.4.0 may still have its wake-window
+    /// reminder pending, which the plan's reminders replace. Its "Still
+    /// sleeping?" shared the plan's id and goes with the plan's own.
+    nonisolated static let legacyIdentifiers = ["bb.sleep.wake_window"]
+
     private let center: NotificationCenterSeam
     private let context: @MainActor () -> ModelContext
     private let settings: SleepPlanDeviceSettings
     /// Where the medication switches live, for the budget.
     private let medicationDefaults: UserDefaults
-    private let dayPlanOn: () -> Bool
     private let calendar: () -> Calendar
 
     private var isStarted = false
@@ -50,13 +52,11 @@ final class SleepReminderSync {
          context: @escaping @MainActor () -> ModelContext = { SharedStore.container.mainContext },
          settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
          medicationDefaults: UserDefaults = .standard,
-         dayPlanOn: @escaping () -> Bool = { DayPlanFlag.isOn },
          calendar: @escaping () -> Calendar = { .current }) {
         self.center = center
         self.context = context
         self.settings = settings
         self.medicationDefaults = medicationDefaults
-        self.dayPlanOn = dayPlanOn
         self.calendar = calendar
     }
 
@@ -112,12 +112,8 @@ final class SleepReminderSync {
             await previous?.value
             guard let self else { return }
             let moment = now ?? AppClock.now
-            if dayPlanOn() {
-                let fitted = SleepReminderPlan.fit(self.wanted(now: moment), room: await self.room(now: moment))
-                await apply(fitted, now: moment)
-            } else {
-                await removeOwn()
-            }
+            let fitted = SleepReminderPlan.fit(self.wanted(now: moment), room: await self.room(now: moment))
+            await apply(fitted, now: moment)
             passes += 1
             NotificationManager.shared.logPendingIfAsked()
         }
@@ -202,14 +198,14 @@ final class SleepReminderSync {
     // MARK: Applying
 
     /// Makes the centre hold exactly `wanted` among the sleep plan's ids and
-    /// drops the 1.4.0 wake-window request the plan replaces. Every wanted
-    /// request is added again: the same id replaces the old one, so a moved
-    /// time or a new language takes effect.
+    /// drops the `legacyIdentifiers`. Every wanted request is added again:
+    /// the same id replaces the old one, so a moved time or a new language
+    /// takes effect.
     func apply(_ wanted: [SleepReminderPlan.Reminder], now: Date) async {
         let keep = Set(wanted.map(\.id))
         let pending = await center.pending().map(\.identifier)
         let stale = pending.filter { SleepReminderPlan.owns($0) && !keep.contains($0) }
-            + pending.filter { $0 == NotificationManager.wakeWindowIdentifier }
+            + pending.filter { Self.legacyIdentifiers.contains($0) }
         if !stale.isEmpty { center.remove(stale) }
 
         // `-BBSleepReminderFireIn s` fires every sleep request s seconds from
@@ -225,14 +221,6 @@ final class SleepReminderSync {
                                              trigger: fire))
         }
         Self.log.info("sleep reminders: \(wanted.count, privacy: .public) pending, \(stale.count, privacy: .public) removed")
-    }
-
-    /// With the plan off: its requests go, the 1.4.0 ones stay. "Still
-    /// sleeping?" keeps its id across both, so it is left to the manager.
-    private func removeOwn() async {
-        let stale = await center.pending().map(\.identifier)
-            .filter { SleepReminderPlan.owns($0) && $0 != SleepReminderPlan.stillSleepingID }
-        if !stale.isEmpty { center.remove(stale) }
     }
 
     /// The words are resolved now; a language change runs a new pass, which

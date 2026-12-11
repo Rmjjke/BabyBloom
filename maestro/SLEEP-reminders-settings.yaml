@@ -1,12 +1,11 @@
-# Sleep reminders under Profile → Notifications, with the day plan on:
+# Sleep reminders under Profile → Notifications:
 #   - before notifications are asked: the "not allowed yet" notice with Allow;
 #     before a nap and before bedtime on at 20 min, before a nap's planned end off;
 #   - an own reminder needs a text that is more than spaces, and a deleted one goes;
 #   - five own reminders: no Add;
 #   - refused by iOS: the "off" notice with one button to Settings, the switches
 #     shown off without their lead times, and Home's next-sleep card unchanged;
-#   - allowed: no notice, the lead times shown;
-#   - with the day plan off the row is not there.
+#   - allowed: no notice, the lead times shown.
 # A launch with clearState returns the notification answer to "not asked"; the
 # last part reads that back. Each launch leaves the notification permission
 # unset: by default the driver answers the iOS alert with Allow by itself before
@@ -31,7 +30,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "dayOnPlan"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -121,7 +119,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "remindersFull"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -173,7 +170,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "remindersFull"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -193,7 +189,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "remindersFull"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -224,7 +219,7 @@ tags: [regression, day-plan]
     id: "sleepreminders.before_nap.lead"
 - takeScreenshot: reminders-4-allowed-${APP_LANG}
 
-# 4. The day plan off: no row.
+# 4. Back to "not asked" after a clearState launch.
 - launchApp:
     permissions:
       notifications: unset
@@ -235,37 +230,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "off"
-      "-BBSeedScenario": "dayOnPlan"
-      "-BBNow": "2026-11-30T11:30:00"
-- extendedWaitUntil:
-    visible:
-      id: "home.quick.sleep"
-    timeout: 15000
-- tapOn:
-    point: "90%,93%"
-- tapOn:
-    id: "more.profile"
-- scrollUntilVisible:
-    element:
-      id: "settings.reminders"
-    direction: DOWN
-- assertNotVisible:
-    id: "settings.sleep_reminders"
-- takeScreenshot: reminders-5-off-${APP_LANG}
-
-# 5. Back to "not asked" after a clearState launch.
-- launchApp:
-    permissions:
-      notifications: unset
-    clearState: true
-    stopApp: true
-    arguments:
-      "-BBSkipSplash": "true"
-      "-hasCompletedOnboarding": "true"
-      "-appLanguage": "${APP_LANG}"
-      "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "dayOnPlan"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:

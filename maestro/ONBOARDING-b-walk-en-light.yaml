@@ -1,10 +1,10 @@
-# Stream B walk (en, light): the nine-page onboarding, the permission dialog
+# Stream B walk (en, light): the ten-page onboarding, the permission dialog
 # raised ON the notifications page, and the Dashboard reached with the greeting
 # readable.
 #
-# Page order: Welcome → Name → Birth → Feeding → Growth → Fact → Growth
-# showcase → Notifications → Widgets. The widgets page is the last one: it says
-# tracking is free, and its "Build My Tracker" creates the profile and opens
+# Page order: Welcome → Name → Birth → Schedule → Feeding → Growth → Fact →
+# Growth showcase → Notifications → Widgets. The widgets page is the last one:
+# it says the day plan is free, and its "Build My Day Plan" creates the profile and opens
 # Home with no loader and no paywall in between. The Fact page and the showcase
 # page both end with a plain "Next".
 #
@@ -36,8 +36,6 @@ appId: com.nenita.app
     stopApp: true
     arguments:
       "-BBSkipSplash": "true"
-      # The nine pages of the day plan off; ONBOARDING-day-plan walks the ten.
-      "-BBDayPlan": "off"
       "-appLanguage": "en"
       "-appAppearance": "light"
 
@@ -49,6 +47,8 @@ appId: com.nenita.app
 - tapOn: "Baby's name"
 - inputText: "Mia"
 - pressKey: Enter
+# Name → Birth → Schedule (its default times fit the plan) → Feeding → Growth → Fact.
+- tapOn: "Next"
 - tapOn: "Next"
 - tapOn: "Next"
 - tapOn: "Next"
@@ -73,10 +73,10 @@ appId: com.nenita.app
 - tapOn: "Next"
 
 - extendedWaitUntil: { visible: "Turn on notifications", timeout: 30000 }
-- assertVisible: ".*Mia eats and sleeps.*"
-- assertVisible: ".*learns your rhythm.*"
-- assertVisible: ".*wake window.*"
-- assertVisible: ".*No spam.*"
+- assertVisible: "Mia: sleep and feeding reminders"
+- assertVisible: ".*average gap between recent feedings.*"
+- assertVisible: ".*before a nap and before bedtime.*"
+- assertVisible: ".*Do Not Disturb.*"
 - assertVisible: "Not now"
 - takeScreenshot: 01-notify-en-light
 
@@ -84,17 +84,18 @@ appId: com.nenita.app
 - takeScreenshot: 02-after-cta-auto-advanced-en-light
 
 # The alert is answered by the driver; the page advances on the callback.
-- extendedWaitUntil: { visible: "All set. Tracking is free", timeout: 25000 }
+- extendedWaitUntil: { visible: "All set. The day plan is free", timeout: 25000 }
 - assertVisible: "Mia"
 - assertVisible: "Feeding in"
 - assertVisible: ".*40.min.*"
 - assertVisible: ".*Touch and hold the Home Screen.*Bitty.*"
-# Each half of the card is one VoiceOver element: its label, then its list.
-- assertVisible: "Free.*Feeds, sleep, diapers.*"
-- assertVisible: "Premium, if you want it.*Weekly charts.*"
-- assertVisible: "Build My Tracker"
+# The card is one VoiceOver element, its label then its list; nothing in the
+# onboarding names Premium.
+- assertVisible: "Free.*Day plan, sleep reminders.*"
+- assertNotVisible: "Premium, if you want it.*"
+- assertVisible: "Build My Day Plan"
 - takeScreenshot: 03-widget-en-light
-- tapOn: "Build My Tracker"
+- tapOn: "Build My Day Plan"
 
 # Straight to Home: no setup loader and no paywall after the last page.
 # The regression guard: the greeting is readable the instant the Dashboard

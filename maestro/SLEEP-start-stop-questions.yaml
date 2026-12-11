@@ -1,4 +1,4 @@
-# The questions a sleep's start and stop raise on Home, with the day plan on.
+# The questions a sleep's start and stop raise on Home.
 # Each is asked after the record is saved and only in its case:
 #   - a start before the planned end of the last nap slot is a nap, asked nothing;
 #   - a start after it (and before the hour ahead of bedtime) asks nap or night;
@@ -25,7 +25,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "napOrNightAsk"
       "-BBNow": "2026-11-30T16:30:00"
 - extendedWaitUntil:
@@ -52,7 +51,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "napOrNightAsk"
       "-BBNow": "2026-11-30T18:00:00"
 - extendedWaitUntil:
@@ -82,7 +80,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "napLateStart"
       "-BBNow": "2026-11-30T10:30:00"
 - extendedWaitUntil:
@@ -106,7 +103,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "napWokeEarly"
       "-BBNow": "2026-11-30T09:45:00"
 - extendedWaitUntil:
@@ -138,7 +134,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "napOverlong"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -162,7 +157,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "napCrossedMidnight"
       "-BBNow": "2026-11-30T00:05:00"
 - extendedWaitUntil:
