@@ -3,7 +3,15 @@ import XCTest
 
 final class WeightVelocityTests: XCTestCase {
 
-    private let birth = Calendar.current.date(byAdding: .day, value: -120, to: Date())!
+    /// Set in `setUp`, not at the declaration: XCTest builds every case's
+    /// instance when the suite starts, and a long run that crosses midnight
+    /// would then read `Baby.correctedAgeDays` one day older than this fixture.
+    private var birth: Date!
+
+    override func setUp() {
+        super.setUp()
+        birth = Calendar.current.date(byAdding: .day, value: -120, to: Date())!
+    }
 
     private func at(_ day: Int, _ kg: Double) -> WeightMeasurement {
         WeightMeasurement(date: Calendar.current.date(byAdding: .day, value: day, to: birth)!, weightKg: kg)
