@@ -27,6 +27,16 @@ struct SleepPlanReading {
     let fit: SleepFit?
     /// What the parent is told about the fit; nil in the table's mode.
     let fitStatus: SleepFitStatus?
+    /// Tomorrow's plan, one value for the plan screen's "Tomorrow" and for
+    /// tomorrow's reminders: the base plan at tomorrow's age, laid with the
+    /// fit as it stands now. Nothing logged today carries over, so the next
+    /// morning's plan may differ from it.
+    let tomorrow: SleepBasePlan
+
+    /// The plan screen shows tomorrow's plan from noon by the clock.
+    static let tomorrowShownFromMinutes = 12 * 60
+
+    var showsTomorrow: Bool { today.nowMinutes >= Self.tomorrowShownFromMinutes }
 
     /// nil before there is a baby.
     /// - Parameter ignored: a sleep read as if it were not logged.
@@ -65,6 +75,7 @@ struct SleepPlanReading {
         schedule = baby.sleepSchedule(correctedAgeMonths: month)
         fit = SleepFitSource.fit(mode: mode, in: context, baby: baby, recent: (entries, since), ignoring: ignored,
                                  now: now, calendar: calendar)
+        tomorrow = Self.tomorrow(after: calendar.startOfDay(for: now), baby: baby, fit: fit, calendar: calendar)
         let base = SleepBasePlan.make(row: row, schedule: schedule, fit: fit)
         fitStatus = mode == .fitted
             ? SleepFitStatus(fullDays: fit?.fullDays ?? 0,
@@ -78,6 +89,16 @@ struct SleepPlanReading {
         plan = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: today.facts, now: today.nowMinutes)
         summary = SleepDaySummary.read(pieces: pieces, earliest: earliest, row: row, schedule: schedule, fit: fit,
                                        rule: rule, expectedNaps: base.napCount, now: now, calendar: calendar)
+    }
+
+    /// The age is read at tomorrow's noon: a month's birthday tomorrow takes
+    /// both the new row and the schedule's defaults at the new age.
+    static func tomorrow(after day: Date, baby: Baby, fit: SleepFit?, calendar: Calendar) -> SleepBasePlan {
+        let noon = calendar.date(byAdding: .hour, value: 36, to: calendar.startOfDay(for: day)) ?? day
+        let month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
+                                                       gestationalWeeks: baby.gestationalWeeks, now: noon)
+        return SleepBasePlan.make(row: SleepUsualTable.row(month: month),
+                                  schedule: baby.sleepSchedule(correctedAgeMonths: month), fit: fit)
     }
 
     /// What a sleep that begins at `start` is logged as. The plan is read as

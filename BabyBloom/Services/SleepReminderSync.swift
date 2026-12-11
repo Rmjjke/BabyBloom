@@ -217,19 +217,12 @@ final class SleepReminderSync {
                       calendar: Calendar) -> SleepReminderPlan.Input? {
         guard let reading = SleepPlanReading(in: context, settings: settings, mode: mode, now: now,
                                              calendar: calendar) else { return nil }
-        let baby = reading.baby
-        // Tomorrow may be a month birthday: its chain takes both its row and
-        // its schedule at tomorrow's age. Tomorrow takes the fit as it stands
-        // now; today joins it once tonight's night starts, and the chain
-        // follows at the first rebuild after midnight.
-        let tomorrowNoon = calendar.date(byAdding: .hour, value: 36, to: calendar.startOfDay(for: now)) ?? now
-        let month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
-                                                       gestationalWeeks: baby.gestationalWeeks, now: tomorrowNoon)
-        let tomorrow = SleepBasePlan.make(row: SleepUsualTable.row(month: month),
-                                          schedule: baby.sleepSchedule(correctedAgeMonths: month), fit: reading.fit)
+        // Tomorrow's chain lays the plan screen's "Tomorrow", one value. Today
+        // joins the fit once tonight's night starts, and the chain follows at
+        // the first rebuild after midnight.
         var kinds: [SleepPlanDeviceSettings.ReminderKind: SleepPlanDeviceSettings.Reminder] = [:]
         for kind in SleepPlanDeviceSettings.ReminderKind.allCases { kinds[kind] = settings.reminder(kind) }
-        return SleepReminderPlan.Input(today: reading.today, plan: reading.plan, tomorrow: tomorrow,
+        return SleepReminderPlan.Input(today: reading.today, plan: reading.plan, tomorrow: reading.tomorrow,
                                        row: reading.row, schedule: reading.schedule, fit: reading.fit,
                                        settings: kinds, own: settings.ownReminders, now: now, calendar: calendar)
     }
