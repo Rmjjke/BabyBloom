@@ -126,7 +126,7 @@ struct SleepToday: Equatable, Sendable {
 
         let facts = SleepDayFacts(
             wakeMinutes: wake, naps: naps, putDownMinutes: tap.map(minutes),
-            yesterday: .init(daySleepMinutes: Int(before.napAsleep(now: now) / 60), isFull: before.isFull),
+            yesterday: .init(daySleepMinutes: Int(before.napAsleep(now: now) / 60), isFull: before.carryOverReads),
             nightMinutes: current.night.flatMap { $0.isRunning ? nil : Int($0.asleep / 60) },
             history: history)
 

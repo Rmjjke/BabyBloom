@@ -29,8 +29,17 @@ extension SleepJoinRule {
 }
 
 extension Baby {
-    /// The night join for this baby today: its age's window, its wake time.
+    /// The night join for this baby: today's age's window and wake time, and
+    /// for every other date the rule of that date's corrected age.
     var sleepJoinRule: SleepJoinRule {
-        SleepJoinRule(schedule: sleepSchedule, correctedAgeMonths: correctedAgeMonths)
+        var rule = SleepJoinRule(schedule: sleepSchedule, correctedAgeMonths: correctedAgeMonths)
+        rule.byDate = sleepTerms
+        return rule
+    }
+
+    /// The fields the sleep terms of any date come from.
+    var sleepTerms: SleepBabyTerms {
+        SleepBabyTerms(birthDate: birthDate, gestationalWeeks: gestationalWeeks, wakeMinutes: sleepWakeMinutes,
+                       bedtimeMinutes: sleepBedtimeMinutes, napCountManual: sleepNapCountManual)
     }
 }

@@ -98,13 +98,31 @@ most sleep. A night-typed piece at or after the edge that joins nothing,
 before noon, reads as a nap. Time asleep is the union of the pieces; wakings
 are the gaps between them, and a record with no length counts for neither.
 `SleepDays.make` gives one `SleepDay` per date: its nights, its naps (filed
-on their start's date) and `isFull` (a finished night filed on the date, a
-night filed on the next date, at least half the expected naps logged).
-The records stay as logged; nothing is written or migrated. The age's
+on their start's date) and `carryOverReads` (a finished night filed on the
+date, a night filed on the next date, at least half the expected naps
+logged), the test the plan's carry-over reads yesterday by; it is not the
+full day below. The records stay as logged; nothing is written or migrated. The age's
 shortest window comes from `SleepWakeWindowsSource.current` (the usual-sleep
 table's shortest window for the month, the 36-month row held past it) and the wake time from `Baby.sleepSchedule`, together as
-`Baby.sleepJoinRule`. A reader by sleep day fetches from `SleepDays.lookBack`
+`Baby.sleepJoinRule`. That rule carries `byDate` (`Baby.sleepTerms`): each
+night is joined by the rule of its own date's corrected age, so a past night
+reads as it did on its day and not by today's age; a rule built by hand (and
+the day plan's own) has none and joins every night alike. A reader by sleep day fetches from `SleepDays.lookBack`
 (36 h) before its first midnight, so the first day has its night.
+
+The full day (`SleepFullDay`, `SleepFullDay.swift`) is the one definition
+the history readers count. Day D is full when it has D's morning wake and
+D's evening night start (a night filed on D + 1), no stretch awake between
+them, the first and the last included, is longer than the age's window cap
+plus 90 minutes, and it has at least the plan's naps minus one (naps that
+touch or overlap count as one). Today is never full, at any hour. Each
+date is read by `SleepBabyTerms.terms(on:)`: the corrected age at the date's
+midnight gives its join rule, its plan's naps (the parent's count when set,
+else the table's, through `SleepBasePlan`) and its cap (the 36-month row past
+the table). `SleepHistory.window` gives the full days among the seven dates
+before today, oldest first, reading `AppClock.now` unless a caller passes
+its own clock; `SleepHistory.fetchStart` is where its fetch begins. Nothing
+derived is stored.
 `SleepDay+PeriodSummary.swift` (app only) fills
 `PeriodSummary.Input.sleepsOnDays`: each piece whole, filed on its sleep
 day's date, so totals stay time asleep and the longest sleep stays the
