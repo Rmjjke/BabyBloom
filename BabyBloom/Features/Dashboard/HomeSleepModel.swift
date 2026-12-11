@@ -28,6 +28,8 @@ final class HomeSleepModel {
         /// The start of the day it was read on: a reading left from the last
         /// session is not today's.
         let day: Date
+        /// The plan screen's "Tomorrow", from noon; nil before.
+        let tomorrow: SleepBasePlan?
 
         var card: SleepCardContent { SleepCardContent(now, schedule: schedule) }
         /// The day-plan screen's list, from the same moment as the card.
@@ -68,17 +70,20 @@ final class HomeSleepModel {
     private let settings: SleepPlanDeviceSettings
     private let context: @MainActor () -> ModelContext
     private let storePutDown: @MainActor (SleepPutDown) -> Void
+    private let mode: () -> SleepPlanMode
 
     init(settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
          context: @escaping @MainActor () -> ModelContext = { SharedStore.container.mainContext },
-         storePutDown: @escaping @MainActor (SleepPutDown) -> Void = { SleepReminderSync.shared.putDownNow($0) }) {
+         storePutDown: @escaping @MainActor (SleepPutDown) -> Void = { SleepReminderSync.shared.putDownNow($0) },
+         mode: @escaping () -> SleepPlanMode = { SleepPlanModeSource.shared.mode }) {
         self.settings = settings
         self.context = context
         self.storePutDown = storePutDown
+        self.mode = mode
     }
 
     func refresh(now: Date = AppClock.now) {
-        guard let plan = SleepPlanReading(in: context(), settings: settings, now: now) else {
+        guard let plan = SleepPlanReading(in: context(), settings: settings, mode: mode(), now: now) else {
             reading = nil
             return
         }
@@ -93,7 +98,8 @@ final class HomeSleepModel {
         let new = Reading(babyID: baby.id, now: read, schedule: plan.schedule,
                           age: SleepNoticeContent.Age(month: plan.month, isCorrected: corrected != baby.birthDate),
                           running: plan.running, continuable: plan.continuable, summary: plan.summary,
-                          feeding: feedingLine(baby, now: now), day: Calendar.current.startOfDay(for: now))
+                          feeding: feedingLine(baby, now: now), day: Calendar.current.startOfDay(for: now),
+                          tomorrow: plan.showsTomorrow ? plan.tomorrow : nil)
         if new != reading { reading = new }
     }
 

@@ -557,9 +557,11 @@ stood at the start, and saves a nap where the plan cannot tell. The type of a
 running sleep changes on its card and in the nap-or-night question
 (`setType(_:ofRunning:)`). `SleepPlanReading` is the one
 read of the plan from the store, shared with `SleepReminderSync`; its row,
-schedule and night join are all of the age at the moment it reads. The
-reminders' plan for tomorrow takes its row and its schedule at the age at
-noon tomorrow. The "N min ago" rows come from
+schedule and night join are all of the age at the moment it reads. Tomorrow's
+plan (`SleepPlanReading.tomorrow`) is one value for the plan screen's
+"Tomorrow", shown from noon, and for tomorrow's reminders: the base plan at
+the age at noon tomorrow, in the reading's mode, laid with the fit as it
+stands now, with nothing logged today carried over. The "N min ago" rows come from
 `SleepPlanDeviceSettings.earlierMinutes` (5 and 10 until set; an empty set
 leaves only the picker). `SleepEarlier.rows` drops those at or before a
 running sleep's start.

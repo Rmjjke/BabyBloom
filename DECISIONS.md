@@ -14,6 +14,19 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — "Tomorrow" is tomorrow's reminder plan, with nothing of today carried over
+
+The plan screen's "Tomorrow" and tomorrow's reminders read one value,
+`SleepPlanReading.tomorrow`: the base plan at tomorrow's age, in the mode in
+use, laid with the fit as it stands now. It shows from noon.
+
+**Why.** The reminders for tomorrow are scheduled tonight, before tomorrow's
+wake, its carry-over from today or any of its records exist, so they can only
+wait for the base plan. A "Tomorrow" that guessed a carry-over would name times
+no reminder keeps; one value keeps the screen and the chain equal at any
+moment. The next morning's real plan may still differ from it: the real wake,
+the carry-over and later records lay it again.
+
 ## 2026-12-11 — Day rhythm compares a day with the baby's own days, read strictly
 
 **What.** The rhythm figure's corridor is the median ± 1.5 × the median
