@@ -20,10 +20,14 @@ struct SleepPlanReading {
     let continuable: SleepPiece?
     /// The day that ended, while its night lasts.
     let summary: SleepDaySummary?
+    /// Which plan the day follows. The fitted plan is not built yet: both
+    /// modes give the table's.
+    let mode: SleepPlanMode
 
     /// nil before there is a baby.
     /// - Parameter ignored: a sleep read as if it were not logged.
-    init?(in context: ModelContext, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(), now: Date,
+    init?(in context: ModelContext, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
+          mode: SleepPlanMode = SleepPlanModeSource.shared.mode, now: Date,
           ignoring ignored: UUID? = nil, calendar: Calendar = .current) {
         var first = FetchDescriptor<Baby>(sortBy: [SortDescriptor(\.createdAt)])
         first.fetchLimit = 1
@@ -46,6 +50,7 @@ struct SleepPlanReading {
         }
 
         self.baby = baby
+        self.mode = mode
         running = entries.filter(\.isActive).max { $0.startTime < $1.startTime }.map(SleepPiece.init)
         continuable = SleepContinue.candidate(among: entries.map(SleepPiece.init), now: now)
         // One age for all three, `now`'s: today's would mix two ages when

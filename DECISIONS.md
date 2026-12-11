@@ -14,6 +14,23 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — Before the store answers, the plan keeps the mode last resolved
+
+**What.** Whether the plan is fitted to the baby depends on a subscription,
+and StoreKit answers that asynchronously, after launch. Until it answers,
+the app, a launch in the background and the widget take the mode the app
+last resolved from an answer, mirrored in the App Group; only a first launch,
+with no answer ever, takes the table's plan.
+
+**Why.** Reading "not answered yet" as "not subscribed" would flip a
+subscriber's plan to the table's and back at every launch: the Lock Screen
+and the widget would show the table's times for a moment, and a launch in the
+background (a reminder's action, a Live Activity button) would plan the
+reminder chain by the table and leave it so until the next foreground pass.
+Keeping the last mode can be wrong only after a lapse, and only until the
+first answer, which reports the lapse and plans the chain again. The widget
+reads the same mirror because it cannot ask the store at all.
+
 ## 2026-12-11 — The day plan's switch is retired; a release flag is a generic type with a key per release
 
 **The 1.4.0 paths went with the switch.** 1.5.0 shipped with the day plan on

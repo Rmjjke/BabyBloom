@@ -100,6 +100,17 @@ struct SleepPlanDeviceSettings {
         defaults.set(isOn, forKey: Self.balanceKey)
     }
 
+    // MARK: The fitted plan
+
+    /// The "fit" switch: a Premium parent's plan is fitted to the baby while
+    /// it is on, the table's while off. On until the parent turns it off; a
+    /// free parent never sees it, and the mode reads it only when entitled.
+    var fitsPlan: Bool { defaults.object(forKey: Self.fitsPlanKey) as? Bool ?? true }
+
+    func setFitsPlan(_ isOn: Bool) {
+        defaults.set(isOn, forKey: Self.fitsPlanKey)
+    }
+
     // MARK: Hint dismissals
 
     /// "Until tomorrow": the hint stays away for the rest of `day` (the sleep
@@ -166,6 +177,7 @@ struct SleepPlanDeviceSettings {
     private static let ownRemindersKey = keyPrefix + "ownReminders"
     private static let earlierKey = keyPrefix + "earlier.minutes"
     private static let balanceKey = keyPrefix + "balance.on"
+    private static let fitsPlanKey = keyPrefix + "fitsPlan"
     private static let dismissedUntilKey = keyPrefix + "hints.dismissedUntil"
     private static let hiddenKey = keyPrefix + "hints.hidden"
 
