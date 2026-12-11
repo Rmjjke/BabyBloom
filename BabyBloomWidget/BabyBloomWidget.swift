@@ -161,7 +161,8 @@ struct BabyBloomProvider: TimelineProvider {
             nextFeedingTime: nextFeed,
             runningFeedStart: runningFeed?.startTime,
             runningFeedTitle: runningFeed.map(TimerTitle.of),
-            pinnedNow: AppClock.isPinned ? now : nil
+            pinnedNow: AppClock.isPinned ? now : nil,
+            pinTicks: AppClock.pinTicks
         )
     }
 }

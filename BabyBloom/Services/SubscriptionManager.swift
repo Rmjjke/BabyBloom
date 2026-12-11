@@ -107,7 +107,7 @@ final class SubscriptionManager {
 
     /// What the UI gates on. In every shipped build this is exactly
     /// `isEntitled`; on the simulator it also honours the `-BBForcePremium`
-    /// launch argument (see `forcePremiumOverride`).
+    /// and `-BBEntitlementLapseAfter` launch arguments (see `premium(entitled:force:lapsed:)`).
     ///
     /// Computed rather than stored, and that is the whole point: an override
     /// applied once at init would be silently clobbered, because
@@ -115,7 +115,8 @@ final class SubscriptionManager {
     /// root's `.task` at every launch — long before Growth is reached.
     var isPremium: Bool {
         #if targetEnvironment(simulator)
-        return isEntitled || Self.forcePremiumOverride
+        return Self.premium(entitled: isEntitled, force: Self.forcePremiumOverride,
+                            lapsed: Self.lapseAfter == nil ? nil : hasLapsed)
         #else
         return isEntitled
         #endif
@@ -168,7 +169,53 @@ final class SubscriptionManager {
     /// seeded run with this argument schedules notifications a free run would
     /// not. All simulator-only and intended, but do not be surprised by a
     /// notification arriving mid-flow.
-    private static let forcePremiumOverride = UserDefaults.standard.bool(forKey: "BBForcePremium")
+    ///
+    /// `-BBForcePremium false` is the free state: StoreKit's answer is not
+    /// read, so a test entitlement on the simulator stays shut out.
+    private static let forcePremiumOverride: Bool? = {
+        let raw = UserDefaults.standard.string(forKey: "BBForcePremium")
+        guard let raw else { return nil }
+        guard let value = ReleaseFlag.resolve(argument: raw, default: false) else {
+            fatalError("-BBForcePremium \(raw) is not true or false")
+        }
+        return value
+    }()
+
+    /// `-BBEntitlementLapseAfter <s>`: Premium from launch, free `s` seconds
+    /// later, announced through `refreshEntitlements()` as a transaction
+    /// update would be, so the plan's mode, its mirror, the reminders and the
+    /// widget follow as for a real lapse. Not with `-BBForcePremium`.
+    private static let lapseAfter: TimeInterval? = {
+        guard let raw = UserDefaults.standard.string(forKey: "BBEntitlementLapseAfter") else { return nil }
+        // At least a second, so the launch's own entitled answer comes first.
+        guard let seconds = TimeInterval(raw), seconds.isFinite, seconds >= 1 else {
+            fatalError("-BBEntitlementLapseAfter \(raw) is not a number of seconds, 1 or more")
+        }
+        guard forcePremiumOverride == nil else {
+            fatalError("-BBEntitlementLapseAfter and -BBForcePremium cannot be used together")
+        }
+        return seconds
+    }()
+
+    /// The lapse lever's moment has passed.
+    private var hasLapsed = false
+
+    /// What `isPremium` answers on the simulator: the lapse lever while it is
+    /// set (`lapsed` nil without it), else the forced state, else StoreKit's.
+    static func premium(entitled: Bool, force: Bool?, lapsed: Bool?) -> Bool {
+        if let lapsed { return !lapsed }
+        return force ?? entitled
+    }
+
+    private func startLapseLever() {
+        guard let seconds = Self.lapseAfter else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard let self, !Task.isCancelled else { return }
+            hasLapsed = true
+            await refreshEntitlements()
+        }
+    }
 
     /// Simulator-only test lever (`-BBFailProductsOnce true`): the FIRST
     /// `loadProducts` of the process fails like a real load failure, the retry
@@ -217,6 +264,9 @@ final class SubscriptionManager {
     /// `shared` — the app injects exactly one instance into the environment.
     init() {
         transactionListener = listenForTransactions()
+        #if targetEnvironment(simulator)
+        startLapseLever()
+        #endif
     }
 
     /// Every manager owns a `Transaction.updates` loop, and the tests build one

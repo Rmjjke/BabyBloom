@@ -33,6 +33,9 @@ struct BabyBloomEntry: TimelineEntry {
     /// real (an entry dated in the past or future is never shown); the views
     /// read `now`, which stands on the pin like the app does.
     var pinnedNow: Date? = nil
+    /// The pin runs in real time (`-BBNowTick`): each later entry stands on
+    /// the pin moved on by its own distance from the first.
+    var pinTicks = false
 
     /// The moment every duration and "today" is counted from.
     var now: Date { pinnedNow ?? date }
@@ -55,7 +58,8 @@ struct BabyBloomEntry: TimelineEntry {
                        runningFeedStart: runningFeedStart,
                        runningFeedTitle: runningFeedTitle,
                        hasBaby: hasBaby,
-                       pinnedNow: pinnedNow)
+                       pinnedNow: pinTicks ? pinnedNow?.addingTimeInterval(date.timeIntervalSince(self.date)) : pinnedNow,
+                       pinTicks: pinTicks)
     }
 }
 
