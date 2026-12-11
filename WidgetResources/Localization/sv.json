@@ -581,6 +581,7 @@
   "onboarding.showcase.bullet2": "Viktökning mot riktvärdet, med lugna ord",
   "onboarding.showcase.bullet3": "De första veckorna under uppsikt — nedgången och återgången till födelsevikten",
   "common.source": "Källa",
+  "common.source_fmt": "Källa: %@",
   "common.sources": "Källor",
   "source.who_standards": "WHO:s tillväxtstandard",
   "source.who_velocity": "WHO:s standard för viktökning",

@@ -598,6 +598,7 @@
   "onboarding.showcase.bullet2": "Прибавка веса против ориентира, спокойными словами",
   "onboarding.showcase.bullet3": "Первые недели под присмотром — потеря и возврат к весу рождения",
   "common.source": "Источник",
+  "common.source_fmt": "Источник: %@",
   "common.sources": "Источники",
   "source.who_standards": "ВОЗ — стандарты роста детей",
   "source.who_velocity": "ВОЗ — стандарты прибавки веса",

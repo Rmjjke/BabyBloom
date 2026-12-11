@@ -571,6 +571,7 @@
   "onboarding.showcase.bullet2": "体重増加を目安と比べて、穏やかな言葉で",
   "onboarding.showcase.bullet3": "最初の数週間を見守る：体重の減少と、出生時体重への回復",
   "common.source": "出典",
+  "common.source_fmt": "出典：%@",
   "common.sources": "出典",
   "source.who_standards": "WHOの子どもの成長基準",
   "source.who_velocity": "WHOの成長速度基準",

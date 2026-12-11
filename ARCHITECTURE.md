@@ -908,8 +908,10 @@ so a translation can reorder them. A sentence is one template with its
 arguments, never fragments glued in code: the medication status lines
 (`medication.passed_primary_fmt`, `waiting_secondary_*_fmt`, `meta_fmt`), the
 price per period (`premium.price_per_*_fmt`), a type with its count
-(`report.type_count_fmt`) and a number with its unit
-(`unit.weeks_short_fmt`) each carry their own separators and no-break spaces.
+(`report.type_count_fmt`), a number with its unit
+(`unit.weeks_short_fmt`) and a citation line (`common.source_fmt` through
+`SourceLine.text`: «出典：…», «Source : …») each carry their own separators
+and no-break spaces.
 A weight, mass, length or volume goes through `Units`
 (`Core/Localization/Units.swift`) and its template (`unit.kg_fmt`,
 `unit.g_fmt`, `unit.cm_fmt`, `unit.ml_fmt`), so a language places the unit
@@ -1091,7 +1093,10 @@ card is a span of time, so both sides go through the writer: «2 ч 55 мин и
 total the Sleep tile shows. A sleep total goes through `DurationText.elapsed`,
 which floors after rounding to the millisecond (a total carried in hours is a
 hair off whole seconds): Home's tile and progress card, the Sleep tab's tile,
-its chart's VoiceOver value, a history row and the widget read the same minute. A duration tile keeps its unit words inside the
+its chart's VoiceOver value, a history row and the widget read the same minute.
+The Feeding tab's day total and Home's «… ago» floor the same way; under 48
+hours «… ago» writes the span with its minutes («2 ч 55 мин назад»), from 48
+hours whole days. A duration tile keeps its unit words inside the
 value, drawn smaller than the figures.
 
 **Pseudo-languages.** Two made-up languages built from `en.json` meet the

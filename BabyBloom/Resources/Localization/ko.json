@@ -571,6 +571,7 @@
   "onboarding.showcase.bullet2": "참고 범위와 비교한 체중 증가 — 차분한 설명으로",
   "onboarding.showcase.bullet3": "첫 몇 주 살펴보기 — 줄었다가 출생 체중으로 돌아오는 과정",
   "common.source": "출처",
+  "common.source_fmt": "출처: %@",
   "common.sources": "출처",
   "source.who_standards": "WHO 아동 성장 기준",
   "source.who_velocity": "WHO 성장 속도 기준",
