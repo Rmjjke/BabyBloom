@@ -214,7 +214,10 @@ extension SeedScenario {
         pieces.filter { !($0.day == day && $0.type == .nap) } + naps
     }
 
-    func seedDayPlan(into context: ModelContext, now: Date = AppClock.now) {
+    /// - Parameter leavesRunning: writes the open pieces of a finished-only
+    ///   seed too, as 1.5.0's seeds did: the free plan's guard compares the
+    ///   plan on 1.5.0's records.
+    func seedDayPlan(into context: ModelContext, now: Date = AppClock.now, leavesRunning: Bool = false) {
         let cal = Calendar.current
         let today = cal.startOfDay(for: now)
         let fixture = Self.rhythmScenarios.contains(self) ? rhythmFixture(today: today, calendar: cal) : dayFixture
@@ -243,7 +246,7 @@ extension SeedScenario {
             let start = moment(piece.day, piece.start)
             guard start <= now else { continue }
             let end = piece.end.map { moment(piece.day, $0) }.flatMap { $0 <= now ? $0 : nil }
-            if fixture.finishedOnly && end == nil { continue }
+            if fixture.finishedOnly && !leavesRunning && end == nil { continue }
             let entry = SleepEntry(startTime: start, type: piece.type)
             entry.endTime = end
             if entry.endTime == nil { running.append(entry) }

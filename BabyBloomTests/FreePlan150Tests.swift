@@ -71,7 +71,8 @@ enum FreePlanSnapshot {
             configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true,
                                                 cloudKitDatabase: .none)])
         let context = container.mainContext
-        scenario.seedDayPlan(into: context, now: now)
+        // The age seeds keep finished pieces only since 1.6; 1.5.0 left a sleep running.
+        scenario.seedDayPlan(into: context, now: now, leavesRunning: true)
         // Every plan reminder on, in a suite of its own: the chain at its fullest.
         let suiteName = "FreePlanSnapshot.\(UUID().uuidString)"
         let suite = try XCTUnwrap(UserDefaults(suiteName: suiteName))
