@@ -125,6 +125,21 @@ final class SleepRecordCheckTests: XCTestCase {
         XCTAssertEqual(problem(draft(500, 5)), .length(minutes: 495, .end))
     }
 
+    /// The minutes a form shows: an end in the start's minute is no length,
+    /// an end a minute on is one.
+    func testAFinishedSleepEndingInItsStartsMinuteHasNoLength() {
+        XCTAssertEqual(problem(draft(0, 0)), .noLength)
+        XCTAssertEqual(problem(draft(45, 45)), .noLength)
+        XCTAssertEqual(problem(SleepRecordDraft(id: nil, start: ago(45), end: .at(ago(45, seconds: 50)), type: .nap)),
+                       .noLength)
+        XCTAssertEqual(problem(draft(45, 50)), .noLength, "an end before the start is saved as the start")
+        XCTAssertNil(problem(draft(1, 0)))
+        XCTAssertNil(problem(SleepRecordDraft(id: nil, start: ago(1), end: .open, type: .nap)))
+        XCTAssertNil(SleepRecordCheck.problem(with: draft(0, 0), among: [], saneMinutes: 240,
+                                              refusesNoLength: false, now: now))
+        XCTAssertEqual(SleepRecordProblem.noLength.field, .end)
+    }
+
     func testTheLengthIsAskedAboutOnlyAboveTheSaneOne() {
         XCTAssertNil(problem(draft(240, 0)))
         XCTAssertEqual(problem(draft(241, 0)), .length(minutes: 241, .end))

@@ -375,9 +375,8 @@ struct BBProgressCard: View {
         case .count:
             return String(format: "progress.of_fmt".l, Int(current), Int(target))
         case .hours:
-            // Seconds rounded first, then floored to the minute, as the Sleep
-            // tile does, so 2.9999… h reads «3 h» on both.
-            let done = DurationText.minutes(Int((current * 3600).rounded()) / 60)
+            // As the Sleep tile writes it, so 2.9999… h reads «3 h» on both.
+            let done = DurationText.elapsed(current * 3600)
             return String(format: "progress.of_duration_fmt".l, done, DurationText.minutes(Int(target) * 60))
         }
     }

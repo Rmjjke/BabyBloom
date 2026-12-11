@@ -25,12 +25,16 @@ enum SleepRecordProblem: Equatable, Sendable {
     case futureTime(SleepRecordField)
     case overlap(SleepPiece, SleepRecordField)
     case length(minutes: Int, SleepRecordField)
+    /// A finished sleep that ends in the minute it began: a form opens with
+    /// both times at now, so one tap on Save would store "0 min".
+    case noLength
 
     /// The time to go back to.
     var field: SleepRecordField {
         switch self {
         case .skippedTime(let field), .futureTime(let field),
              .overlap(_, let field), .length(_, let field): field
+        case .noLength: .end
         }
     }
 }
@@ -39,11 +43,14 @@ enum SleepRecordProblem: Equatable, Sendable {
 /// its draft and the records, and shows the problem that comes back.
 enum SleepRecordCheck {
     /// The first problem, in the order: skipped time, future time, overlap,
-    /// length. nil when the draft can be saved as it is.
-    /// - Parameter saneMinutes: the longest length saved without asking; nil
-    ///   when the age is unknown, and then no length is asked about.
+    /// no length, length. nil when the draft can be saved as it is.
+    /// - Parameters:
+    ///   - saneMinutes: the longest length saved without asking; nil when the
+    ///     age is unknown, and then no length is asked about.
+    ///   - refusesNoLength: a form's save; a timer stopped in its first
+    ///     minute is still a sleep that happened.
     static func problem(with draft: SleepRecordDraft, among records: [SleepPiece],
-                        saneMinutes: Int?, now: Date) -> SleepRecordProblem? {
+                        saneMinutes: Int?, refusesNoLength: Bool = true, now: Date) -> SleepRecordProblem? {
         guard let start = draft.start else { return .skippedTime(.start) }
         var end: Date?
         if case .at(let time) = draft.end {
@@ -61,6 +68,8 @@ enum SleepRecordCheck {
             let startIsInside = minute(start) >= minute(other.start)
             return .overlap(other, end == nil || startIsInside ? .start : .end)
         }
+
+        if refusesNoLength, let end, minute(end) <= minute(start) { return .noLength }
 
         let length = Int((end ?? now).timeIntervalSince(start)) / 60
         if let saneMinutes, length > saneMinutes {

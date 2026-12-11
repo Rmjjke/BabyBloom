@@ -94,6 +94,40 @@ final class SleepRecordActionsTests: XCTestCase {
         XCTAssertEqual(afterChangeCalls, 0)
     }
 
+    /// Add Sleep opens with Start = End = now: one tap on Save stored
+    /// "Nap, 0 min". A stop in the timer's first minute and a type change of
+    /// a record that already has no length are not typed times.
+    func testASleepOfNoLengthIsRefusedFromAFormOnly() throws {
+        let context = try makeContext()
+        XCTAssertEqual(save(draft(0, 0), in: context), .noLength)
+        XCTAssertEqual(save(draft(0, 0), confirmed: true, in: context), .noLength, "there is no length to confirm")
+        XCTAssertEqual(try sleeps(context).count, 0)
+        XCTAssertEqual(SleepRecordMessage(.noLength, now: now),
+                       SleepRecordMessage(.length(minutes: 0, .end), now: now))
+
+        XCTAssertNil(save(draft(30, 10), in: context))
+        let stored = try XCTUnwrap(try sleeps(context).first)
+        XCTAssertEqual(save(draft(30, 30, id: stored.id), in: context), .noLength, "an edit types its times")
+
+        let running = TimerActions.startSleep(.nap, in: context)
+        running.startTime = now.addingTimeInterval(-20)
+        XCTAssertEqual(TimerActions.stopSleep(id: running.id, at: now, now: now, in: context), .saved)
+        XCTAssertNil(TimerActions.setType(.night, ofStopped: running.id, now: now, in: context))
+        XCTAssertEqual(try sleeps(context).first { $0.id == running.id }?.type, .night)
+
+        // A wake time the parent picks, in the time sheet or in the question
+        // after a stop, is typed: in the minute the sleep began it is refused.
+        let other = try makeContext()
+        let picked = TimerActions.startSleep(.nap, in: other)
+        picked.startTime = now.addingTimeInterval(-40 * 60)
+        let begun = picked.startTime
+        XCTAssertEqual(TimerActions.stopSleep(id: picked.id, at: begun, picked: true, now: now, in: other),
+                       .refused(.noLength))
+        XCTAssertEqual(TimerActions.stopSleep(id: picked.id, at: now, now: now, in: other), .saved)
+        let answer = SleepRecordDraft(id: picked.id, start: begun, end: .at(begun), type: .nap)
+        XCTAssertEqual(TimerActions.save(answer, location: nil, answersStop: true, now: now, in: other), .noLength)
+    }
+
     func testALongSleepIsSavedOnlyOnceConfirmed() throws {
         let context = try makeContext()
         XCTAssertEqual(save(draft(23 * 60, 0), in: context), .length(minutes: 23 * 60, .end))

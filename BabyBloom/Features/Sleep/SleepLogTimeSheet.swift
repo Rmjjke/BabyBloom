@@ -117,7 +117,7 @@ struct SleepLogTimeSheet: View {
 
     private func agoRow(_ minutes: Int, time: Date) -> some View {
         Button {
-            save(SleepLogAttempt(action: sheet.action, time: SleepEarlier.time(minutes, before: AppClock.now)))
+            save(SleepLogAttempt(action: sheet.action, time: SleepEarlier.time(minutes, before: AppClock.now), picked: true))
         } label: {
             BBValueRow(shape: .byFit) {
                 Text(PluralFamily.sleepLogAgo.text(minutes).gluingNumbersToUnits)
@@ -224,7 +224,7 @@ struct SleepLogTimeSheet: View {
 
     private func savePicked() {
         guard let times else { return }
-        save(SleepLogAttempt(action: sheet.action, time: times.picked(field, now: AppClock.now)))
+        save(SleepLogAttempt(action: sheet.action, time: times.picked(field, now: AppClock.now), picked: true))
     }
 
     private func save(_ attempt: SleepLogAttempt, lengthConfirmed: Bool = false) {
