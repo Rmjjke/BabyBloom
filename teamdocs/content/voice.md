@@ -299,6 +299,19 @@ and the Live Activity read the byte-identical copies in
   card's arrows: `weekly.legend` "Arrows show the change from the week
   before.", spoken on each row as `weekly.a11y_delta_up_fmt` /
   `_down_fmt` "… more / less than the week before".
+- **The app's own option names in quotation marks.** A word that names one
+  of the app's options or buttons ("Auto", "Woke Up") is quoted wherever a
+  sentence or a button refers to it, in every language, each with its own
+  marks: Back to “Auto”, Zurück zu „Auto“, Revenir à « Auto » (no-break
+  spaces inside), «Авто», Tillbaka till ”Auto”, Tilbake til «Auto»,
+  「自動」に戻す, ‘자동’으로 돌아가기. Unquoted, «Back to Auto» reads as a
+  plain phrase and the parent does not find the option it points to. A
+  control that is itself the option (the segment «Auto») takes no marks.
+  Names of iOS features (Do Not Disturb) stay as each language writes them
+  today: quoted in de, ru, uk and zh-Hant, plain in the others.
+- **Ellipsis.** A line that trails off or a running state ("Sleeping now…",
+  "Loading…") ends with the one character … (U+2026), never three full
+  stops, in every language, as iOS writes it in its own interface.
 - **Line breaks around numbers.** A number never wraps away from its unit,
   and a short word that belongs to the number stays on its line.
   - Number + unit, in every language, in the value itself: "119 g/week",
@@ -427,7 +440,10 @@ and the Live Activity read the byte-identical copies in
     run becomes one unit, and the title broke inside the word
     («”Aiemm» / «in…»). The zero-width space gives back the break before the
     quotation. Both characters are invisible and VoiceOver skips them. Other
-    languages' opening marks (“ „ «) already stay with their word.
+    languages' opening marks (“ „ «) already stay with their word. Every fi
+    and sv value carries the pair, except a mark that opens the value or
+    follows «(» (no break before it to give back) and
+    `dayplan.how.a11y_rounding_body`, which only VoiceOver reads.
   - In the JSON the no-break space and the word joiner are the raw
     characters U+00A0 and U+2060, not escapes. An editor and a diff show
     them as a plain space or as nothing, so a value is checked with a script
@@ -836,3 +852,21 @@ renamed when it took a new argument by its new name.
   row in the sleep log sheet and in the earlier-times list, starts with a
   capital in es, de, da, nb, fr and pt-BR, as it does in pt-PT: «Hace»,
   «Vor», «For», «Il y a», «Há». fr and pt-BR capitalise `.many` too.
+- 2026-12-11 — The copy notes of checks 19–22, in every language:
+  - `offer.stat.sleep_fmt` says total sleep ("Total sleep: %@",
+    «Всего сна: %@»): the offer card shows the sum over its window, and
+    "Sleep: %@" did not say so.
+  - The ellipsis is the one character … in `status.feeding_active`,
+    `status.sleeping_now`, `premium.loading`, `export.generating` and es
+    `onboarding.fact.title`.
+  - "Auto" is quoted in `planhint.nap_count_body` and
+    `schedule.naps_back_to_auto` in every language; en
+    `notification.sleep_active_body` takes curly marks around “Woke Up”.
+  - ru: «пока малышу нет 12 месяцев» in place of «до 12 месяцев» in
+    `onboarding.plan.promise_note`, `onboarding.plan.notify_b1` and
+    `dayplan.how.feeding_body`, so the limit reads as the baby's age.
+  - ko `settings.reminders` «알림 설정»; ja `onboarding.growth_hint` ends
+    with 。; pt-BR `onboarding.notify.later` «Agora não».
+  - fi/sv: the older texts with an opening ” after a space take the
+    U+200B / U+2060 pair.
+  - `newage.same_title` removed: the app never shows it.
