@@ -35,8 +35,12 @@ struct ReleaseFlag: Sendable {
         #endif
     }
 
+    /// 1.6 "Rhythm": compiled off until its checks pass; off, the app is 1.5.0.
+    static let rhythm = ReleaseFlag(argument: "BBRhythm", mirrorKey: "bb.rhythm.enabled",
+                                    compiledDefault: false)
+
     /// Every flag in force, mirrored at each launch.
-    static let all: [ReleaseFlag] = []
+    static let all: [ReleaseFlag] = [rhythm]
 
     /// The App Group keys of retired flags, removed at launch so a stale
     /// copy can never be read back by a later flag of the same name.
