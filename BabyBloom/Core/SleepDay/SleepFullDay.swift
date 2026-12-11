@@ -35,7 +35,8 @@ struct SleepBabyTerms: Hashable, Sendable {
             month: month,
             rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
             planNaps: SleepBasePlan.make(row: SleepUsualTable.row(month: month), schedule: schedule).napCount,
-            windowCap: capRow.windowCap)
+            windowCap: capRow.windowCap,
+            bedtimeMinutes: schedule.bedtimeMinutes)
     }
 
     private func schedule(_ month: Int) -> SleepSchedule {
@@ -53,6 +54,8 @@ struct SleepDateTerms: Equatable, Sendable {
     var planNaps: Int
     /// The age's wake-window cap, in minutes.
     var windowCap: Int
+    /// The schedule's bedtime at the date's age, minutes from midnight.
+    var bedtimeMinutes: Int
 }
 
 /// A date of the history with its full-day verdict and the terms it was read by.
@@ -62,6 +65,9 @@ struct SleepHistoryDay: Equatable, Sendable {
     var isFull: Bool
     /// The day's windows and naps; nil without a morning wake or a night start.
     var shape: SleepDayShape? = nil
+    /// The evening's night start (the earliest night filed on the next date);
+    /// nil with the shape.
+    var nightStart: Date? = nil
 }
 
 /// A day as it went, in whole minutes: the windows from the morning wake to
@@ -178,7 +184,8 @@ enum SleepFullDay {
             let naps = joinedNaps(day, wake: wake, nightStart: nightStart, now: now)
             return SleepHistoryDay(day: day, terms: dateTerms,
                                    isFull: isFull(wake: wake, nightStart: nightStart, naps: naps, terms: dateTerms),
-                                   shape: shape(wake: wake, nightStart: nightStart, naps: naps))
+                                   shape: shape(wake: wake, nightStart: nightStart, naps: naps),
+                                   nightStart: nightStart)
         }
     }
 }

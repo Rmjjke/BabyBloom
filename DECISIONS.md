@@ -14,6 +14,28 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — Day rhythm compares a day with the baby's own days, read strictly
+
+**What.** The rhythm figure's corridor is the median ± 1.5 × the median
+absolute deviation, unscaled, the half-width held to 20–75 min. The
+chronic note needs the 3 dates ending yesterday, all full. Pattern cards
+need 7 full days among the 14 dates before today. The nap-count card needs
+the mean half a nap past the age's band. The bedtime card reads the median
+of each date's night start less that date's schedule bedtime.
+
+**Why.**
+- The product logic names the MAD. A scaled one (× 1.4826) would widen
+  every corridor by half, and the clamps would hide most of that.
+- A note about "the last three days" that outlived a day the parent did
+  not log would describe days nobody saw.
+- The cards' copy says "over the last 7 full days", so fewer would make it
+  false.
+- With a strict comparison, one odd day in seven (six days of 3 naps and
+  one of 4, against a band up to 3) raised "More naps".
+- A median of differences, each against its own date's schedule, keeps an
+  after-midnight bedtime on its own evening (24:30, not 00:30). It also
+  means an earlier bedtime can never read as later.
+
 ## 2026-12-11 — The fitted plan is laid over the table's, and every reader states its fit
 
 **What.** The plan fitted to the baby is the table's plan at the chosen
