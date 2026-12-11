@@ -69,7 +69,7 @@ extension SleepPlanReading {
         let questions = SleepQuestions.atStop(
             minutes: SleepQuestions.minutes(of: piece),
             crossedMidnight: !calendar.isDate(end, inSameDayAs: piece.start),
-            plannedMinutes: planned, row: reading?.row)
+            plannedMinutes: planned, row: reading?.row, nightOnly: reading?.plan.base.isNightOnly ?? false)
         // Its other answer is "Continue Timer": without that there is
         // nothing to ask.
         guard questions.contains(.wokeEarly), !canContinue(piece.id, in: context, now: now) else { return questions }

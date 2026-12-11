@@ -205,7 +205,12 @@ final class NotificationPermission {
         isRead = true
     }
 
-    static func state(of status: UNAuthorizationStatus) -> State {
+    /// iOS's answer now, without touching the shared state.
+    nonisolated static func current() async -> State {
+        state(of: await status())
+    }
+
+    nonisolated static func state(of status: UNAuthorizationStatus) -> State {
         switch status {
         case .notDetermined: .notAsked
         case .denied: .denied

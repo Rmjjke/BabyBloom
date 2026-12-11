@@ -164,6 +164,7 @@ final class SleepQuestionSession: Identifiable {
                     refuse(found, .type(type))
                     return nil
                 }
+                if type == .nap { settings.keepAsNap(sleep.id, day: now, calendar: calendar) }
                 return (.midnight, .type(type))
             }
         }

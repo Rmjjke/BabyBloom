@@ -31,6 +31,14 @@ extension SleepPlanDeviceSettings {
         defaults.set(data, forKey: Self.cardMemoryKey)
     }
 
+    /// "Keep as Nap" for a sleep past midnight, kept for the day of the
+    /// answer: the card reads it so then.
+    func keepAsNap(_ id: UUID, day: Date, calendar: Calendar = .current) {
+        var memory = cardMemory(on: day, calendar: calendar)
+        memory.keptAsNap = id
+        setCardMemory(memory, day: day, calendar: calendar)
+    }
+
     /// The close on "Add the sleeps you missed": until the next morning.
     func closeAccuracyNotice(day: Date, calendar: Calendar = .current) {
         var memory = cardMemory(on: day, calendar: calendar)

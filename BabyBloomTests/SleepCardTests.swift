@@ -268,6 +268,19 @@ final class SleepCardTests: XCTestCase {
         XCTAssertEqual(read(day(pieces), at: 480).card.state, .dayNotStarted)
     }
 
+    /// The same sleep, kept as a nap at the midnight question: the parent has
+    /// said what it was, so the card follows the day instead of asking again.
+    func testANightKeptAsANapIsNotReadAsADayNotStarted() {
+        var pieces = usualDays()
+        let kept = nap(-1, 1170, 1860)
+        pieces[pieces.count - 1] = kept
+        let shown = read(day(pieces), at: 480, memory: SleepCardMemory(keptAsNap: kept.id))
+        XCTAssertNotEqual(shown.card.state, .dayNotStarted)
+        XCTAssertEqual(shown.memory.keptAsNap, kept.id)
+        let other = read(day(pieces), at: 480, memory: SleepCardMemory(keptAsNap: UUID()))
+        XCTAssertEqual(other.card.state, .dayNotStarted, "another sleep kept as a nap says nothing of this one")
+    }
+
     func testAnOverdueNapReadsTimeToSleepWithTheMinutesPast() {
         let missed = day(usualDays() + [nap(0, 570, 645)])
         XCTAssertEqual(read(missed, at: 760).card.state, .soon)
@@ -690,6 +703,9 @@ final class SleepCardTests: XCTestCase {
         XCTAssertEqual(SleepQuestions.atStop(minutes: 200, crossedMidnight: true, plannedMinutes: nil, row: nil),
                        [.logAsNight], "past the table only midnight is asked about")
         XCTAssertEqual(SleepQuestions.atStop(minutes: 300, crossedMidnight: false, plannedMinutes: nil, row: nil), [])
+        XCTAssertEqual(SleepQuestions.atStop(minutes: 200, crossedMidnight: true, plannedMinutes: nil, row: row,
+                                             nightOnly: true),
+                       [.confirmWake(.overLongestNightOnly), .logAsNight], "a day with no nap in its plan")
     }
 
     func testNapOrNightIsAskedOnlyInTheEveningGap() {

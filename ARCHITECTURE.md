@@ -275,11 +275,13 @@ applied, unless that leaves a window over the cap the plan before it did
 not have: then that plan stands and the early bedtime is only offered. An
 overdue last nap is kept while a short nap and the shortest window still
 fit before the latest bedtime, the early bedtime only offered, and then
-dropped for it. `earlyBedtime` is set only when it changes the plan. A first
+dropped for it; with no rule holding (often so before 4 months) the day then
+ends at its planned bedtime, so no nap that can no longer come stays overdue. `earlyBedtime` is set only when it changes the plan. A first
 day takes the usual window from the last sleep; no record, and an
 abandoned day (a logged wake, fewer than half the naps logged, more than
 the cap plus 60 minutes since the last sleep), show the plain plan from
-the schedule. `nextSleep` is the first nap left or the night, nil while a
+the schedule; the abandoned day's ends at the latest bedtime yesterday's
+carry-over leaves. `nextSleep` is the first nap left or the night, nil while a
 nap runs. `SleepPlanRounding` rounds what a screen shows of the plan (5
 minutes, "soon" under 5); a logged time never goes through it.
 `SleepNewAge.step` compares the base plan at the month of the last
@@ -2353,7 +2355,7 @@ daylight change keeps the clock time the title names; "still sleeping?" is
 a time interval. `SleepReminderSync` (`Services`) works like the medication
 sync: a pass after every local store save, every remote change (debounced
 0.5 s), a significant time change (midnight turns tomorrow's chain into
-today's), a language change, a permission grant, every foregrounding and
+today's), a language change, a permission answer, every foregrounding and
 backgrounding (the last and a save made in the background, such as a stop
 from the Live Activity, hold a background task; `StopTimerIntent` also
 starts a pass itself and awaits it, since a background launch may not
@@ -2361,7 +2363,16 @@ deliver the save to the observer), and every "Put down now" (`putDownNow`
 stores the tap and then runs the pass, since nothing is saved to the
 store); passes are serialized. A pass reads the same stored tap as the
 card, so the pending reminders match the card's day. Time passing alone
-starts no pass. During a night
+starts a pass only while the app runs: each pass also asks
+`SleepReminderPlan.nextChange` for the first minute at which the plan, read
+with nothing new logged, moves a nap still planned or the bedtime (an
+overdue last nap dropped, a day read as abandoned, an earlier bedtime), and
+waits for it in a task; the scan is the pure plan read minute by minute up
+to the schedule's bedtime, run off the main actor. During a night waking the
+moment is the night's own morning edge (tomorrow's for a night begun this
+evening). No background task does it: the next opening
+plans again. With notifications refused a pass wants no sleep request, so
+none stays pending, and waits for nothing. During a night
 waking, before the morning edge, today's chain follows the schedule like
 tomorrow's: the day plan would read the waking as the morning.
 A pass removes every pending sleep-plan id it no longer wants and the

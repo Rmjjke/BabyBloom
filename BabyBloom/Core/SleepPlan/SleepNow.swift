@@ -47,7 +47,7 @@ struct SleepNow: Equatable, Sendable {
     static func read(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule, scheduleCheckDue: Bool,
                      newAge: SleepNewAge?, dismissed: Set<SleepHint.Kind>, memory: SleepCardMemory) -> SleepNow {
         let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
-        let card = SleepCard.read(today: today, plan: plan, row: row, schedule: schedule)
+        let card = SleepCard.read(today: today, plan: plan, row: row, schedule: schedule, keptAsNap: memory.keptAsNap)
         var memory = memory
         // A sleep added since the accuracy notice became due closes it for the
         // day, seen or not: what it asks for has been done.

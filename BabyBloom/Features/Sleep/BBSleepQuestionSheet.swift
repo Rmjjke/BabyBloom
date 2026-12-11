@@ -284,6 +284,7 @@ struct BBSleepQuestionSheet: View {
         case .napOrNight: "sleepcheck.type_why".l
         case .confirmWake(.overPlan): "sleepcheck.wake_why_plan".l
         case .confirmWake(.overLongest): "sleepcheck.wake_why_long".l
+        case .confirmWake(.overLongestNightOnly): "sleepcheck.wake_why_long_night_only".l
         case .wokeEarly:
             ReportFormat.sentence("sleepcheck.early_why_fmt".l,
                                   value: DurationText.minutes(SleepQuestions.minutes(of: session.sleep)))

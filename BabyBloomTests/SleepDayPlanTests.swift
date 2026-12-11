@@ -763,6 +763,87 @@ final class SleepDayPlanTests: XCTestCase {
         XCTAssertEqual(layoutProblems(plan), [])
     }
 
+    // MARK: - An overdue nap that no longer fits
+
+    /// 3 months on 07:00–21:00, three naps done as planned, a minute past
+    /// bedtime: no early-bedtime rule holds at this age, and the plan used to
+    /// keep a fourth nap overdue at 18:06, 175 minutes late.
+    func testAnOverdueNapPastBedtimeAtThreeMonthsEndsTheDay() throws {
+        let row = try row(3), schedule = schedule(420, 1260)
+        let facts = SleepDayFacts(naps: [.init(start: 515, end: 579), .init(start: 684, end: 781),
+                                         .init(start: 896, end: 961)])
+
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1261)
+
+        XCTAssertEqual(plan.nextSleep, .night(bedtimeMinutes: plan.bedtimeMinutes))
+        XCTAssertNil(plan.overdueMinutes)
+        XCTAssertFalse(plan.naps.contains { $0.state == .overdue })
+        XCTAssertLessThanOrEqual(plan.bedtimeMinutes, 1260)
+        XCTAssertEqual(layoutProblems(plan), [])
+    }
+
+    /// At every age, on the age's own schedule, with the naps logged as
+    /// planned up to any count and at every five minutes of the day: an
+    /// overdue last nap is the next sleep only while a nap begun now still
+    /// fits.
+    func testAnOverdueNextNapAlwaysStillFits() {
+        for month in 0...36 {
+            guard let row = SleepUsualTable.row(month: month) else { continue }
+            let schedule = schedule(row.defaultWake, row.defaultBedtime)
+            let base = SleepBasePlan.make(row: row, schedule: schedule)
+            guard !base.isNightOnly else { continue }
+            for logged in 0...base.naps.count {
+                let facts = SleepDayFacts(naps: base.naps.prefix(logged).map { .init(start: $0.start, end: $0.end) })
+                let from = logged == 0 ? schedule.wakeMinutes : base.naps[logged - 1].end
+                for now in stride(from: from, through: schedule.bedtimeMinutes + 121, by: 5) {
+                    let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: now)
+                    let left = plan.naps.filter { $0.state == .planned || $0.state == .overdue }
+                    if case .nap(_, overdue: true) = plan.nextSleep, left.count == 1 {
+                        XCTAssertTrue(plan.napStillFits, "\(month) m, \(logged) naps, at \(now)")
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - An abandoned day after a short one
+
+    /// 6 months on 07:00–20:15, the wake logged and no nap by 11:34, after a
+    /// full day with 10 minutes of day sleep: the day is too thin to follow,
+    /// and its plain plan used to end at the schedule's 20:15 although
+    /// yesterday's missing sleep moves the latest bedtime 30 minutes earlier.
+    func testAnAbandonedDayEndsAtTheCarryOversBedtime() throws {
+        let row = try row(6), schedule = schedule(420, 1215)
+        let facts = SleepDayFacts(wakeMinutes: 420, yesterday: .init(daySleepMinutes: 10, isFull: true))
+
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 694)
+
+        XCTAssertTrue(plan.abandoned)
+        XCTAssertEqual(plan.carryOverMinutes, 30)
+        XCTAssertEqual(plan.bedtimeMinutes, 1185)
+        XCTAssertEqual(plan.scheduleBedtimeMinutes, 1215)
+        XCTAssertEqual(plan.changes, [.bedtimeEarlier])
+        XCTAssertEqual(layoutProblems(plan), [])
+    }
+
+    /// From the age the carry-over starts, every fitting schedule: an
+    /// abandoned day never ends later than the carry-over allows.
+    func testAnAbandonedDayNeverEndsPastTheLatestBedtime() {
+        let yesterday = SleepDayFacts.PreviousDay(daySleepMinutes: 10, isFull: true)
+        forEveryFittingDay { row, schedule, _ in
+            guard row.month >= SleepDayRules.carryOverFromMonth else { return }
+            let facts = SleepDayFacts(wakeMinutes: schedule.wakeMinutes, yesterday: yesterday)
+            let now = schedule.wakeMinutes + row.windowCap + 61
+            let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: now)
+            guard plan.abandoned else { return }
+            let carry = SleepDayPlan.carryOverMinutes(row: row, yesterday: yesterday)
+            let latest = min(schedule.bedtimeMinutes,
+                             max(schedule.bedtimeMinutes - carry, SleepDayRules.earliestBedtimeMinutes))
+            XCTAssertEqual(plan.bedtimeMinutes, latest, "\(row.month) m on \(schedule.wakeMinutes)–\(schedule.bedtimeMinutes)")
+            XCTAssertEqual(layoutProblems(plan), [], "\(row.month) m on \(schedule.wakeMinutes)–\(schedule.bedtimeMinutes)")
+        }
+    }
+
     // MARK: - Helpers
 
     private func row(_ month: Int) throws -> SleepUsualRow {
