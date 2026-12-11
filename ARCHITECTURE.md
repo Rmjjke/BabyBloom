@@ -3111,8 +3111,11 @@ the store (it reads no plan yet). Every `SubscriptionManager.refreshEntitlements
 (launch, foregrounding, purchase, restore, each transaction update) gives it
 `isPremium`; on the simulator `-BBForcePremium true` therefore resolves fitted (`false` the table's), `-BBEntitlementLapseAfter` walks a lapse through this same path, and
 the mirror it leaves lasts until the next launch's answer. A change goes to
-`SleepPlanModeSync.apply`, which reloads the widget and plans the reminder
-chain again, so a lapse returns the chain to the table's. A lapse while the
+`SleepPlanModeSync.apply`, which reloads the widget, plans the reminder
+chain again, so a lapse returns the chain to the table's, and posts
+`SleepPlanModeSync.changed`: Home and the day-plan screen (`sleepPlanRefresh`)
+and the reminders screen read the plan again, since the store's first answer
+comes after Home's first reading. A lapse while the
 app was closed shows at the next launch's first answer, as the mirror still
 says fitted. `SleepPlanReading` carries the mode it was read in
 (`SleepPlanModeSource.shared.mode` by default), and `SleepReminderSync` plans

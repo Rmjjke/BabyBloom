@@ -156,7 +156,7 @@ private struct HomeSleepUpdates: ViewModifier {
 }
 
 /// The shared model read again: one minute tick, saves here and in another
-/// process, clock changes, and the app coming back. Home and the day-plan
+/// process, clock changes, a new plan mode, and the app coming back. Home and the day-plan
 /// screen use the same one, so a screen pushed from another tab is current.
 private struct SleepPlanRefresh: ViewModifier {
     let onChange: (String) -> Void
@@ -187,6 +187,7 @@ private struct SleepPlanRefresh: ViewModifier {
             .onReceive(ModelSaves.publisher) { home.refresh() }
             .onReceive(Self.remoteSaves) { refreshByItself() }
             .onReceive(Self.clockChanges) { refreshByItself() }
+            .onReceive(SleepPlanModeSync.publisher) { refreshByItself() }
             // Not announced: VoiceOver reads the screen it comes back to.
             .onChange(of: scenePhase) { _, phase in
                 if phase == .active { home.refresh() }

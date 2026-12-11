@@ -403,9 +403,14 @@ final class SleepReminderSyncTests: XCTestCase {
         try await waitForPasses(sync, atLeast: afterSave + 1)
     }
 
-    /// A lapse plans the chain again, by the table's plan; the same answer
-    /// again plans nothing.
+    /// A lapse plans the chain again, by the table's plan, and tells the
+    /// screens once; the same answer again plans and tells nothing.
     func testALapsePlansTheChainAgainByTheTable() async {
+        final class Count: @unchecked Sendable { var value = 0 }
+        let told = Count()
+        let observer = NotificationCenter.default.addObserver(
+            forName: SleepPlanModeSync.changed, object: nil, queue: nil) { _ in told.value += 1 }
+        defer { NotificationCenter.default.removeObserver(observer) }
         let source = SleepPlanModeSource(defaults: suite, releaseOn: { true })
         source.noteEntitlement(true)
         let context = self.context!
@@ -418,9 +423,11 @@ final class SleepReminderSyncTests: XCTestCase {
         let before = sync.passes
 
         XCTAssertNil(SleepPlanModeSync.apply(source.noteEntitlement(true), sync: sync, now: now))
+        XCTAssertEqual(told.value, 0)
         let change = source.noteEntitlement(false)
         XCTAssertEqual(change, .lapsed)
         await SleepPlanModeSync.apply(change, sync: sync, now: now)?.value
+        XCTAssertEqual(told.value, 1)
         XCTAssertEqual(sync.passes, before + 1)
         XCTAssertEqual(source.mode, .table)
 

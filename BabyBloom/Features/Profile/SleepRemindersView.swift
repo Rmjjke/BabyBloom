@@ -74,6 +74,8 @@ private struct SleepRemindersForm: View {
         .animation(motion, value: notAsked)
         .onAppear(perform: reload)
         .task { await NotificationPermission.shared.refresh() }
+        // The footer reads the plan in use: a new mode reads it again.
+        .onReceive(SleepPlanModeSync.publisher) { reload() }
         // Back from iOS Settings the answer may be another.
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
