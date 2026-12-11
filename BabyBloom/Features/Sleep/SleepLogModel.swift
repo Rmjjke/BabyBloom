@@ -15,6 +15,8 @@ struct SleepLogAttempt: Equatable {
     let action: SleepLogAction
     /// nil: a time the clocks skip.
     let time: Date?
+    /// Chosen in the time sheet, not the moment of a tap.
+    var picked = false
 
     @MainActor
     func run(lengthConfirmed: Bool, now: Date, in context: ModelContext) -> TimerActions.SleepLogResult {
@@ -22,7 +24,7 @@ struct SleepLogAttempt: Equatable {
         case .fellAsleep:
             TimerActions.startSleep(at: time, lengthConfirmed: lengthConfirmed, now: now, in: context)
         case .wokeUp(let sleep):
-            TimerActions.stopSleep(id: sleep.id, at: time, lengthConfirmed: lengthConfirmed, now: now, in: context)
+            TimerActions.stopSleep(id: sleep.id, at: time, picked: picked, lengthConfirmed: lengthConfirmed, now: now, in: context)
         case .changeStart(let sleep):
             TimerActions.setStart(time, ofRunning: sleep.id, lengthConfirmed: lengthConfirmed, now: now, in: context)
         }

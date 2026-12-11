@@ -20,7 +20,7 @@ enum WeeklyFormat {
     /// millisecond first, so an average or a sum of doubles that lands a hair
     /// under a whole minute keeps that minute.
     static func wholeMinutes(_ seconds: TimeInterval) -> Int {
-        Int((seconds * 1000).rounded()) / 60_000
+        DurationText.wholeMinutes(seconds)
     }
 
     static func duration(_ seconds: TimeInterval) -> String {

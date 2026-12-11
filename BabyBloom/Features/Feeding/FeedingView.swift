@@ -528,22 +528,7 @@ struct AddFeedingSheet: View {
                         .bbShadow(BBTheme.Shadow.card)
                     }
 
-                    // Timer toggle
-                    Toggle(isOn: $startTimer) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("form.start_timer".l)
-                                .font(BBTheme.Typography.scaled(16, relativeTo: .body, weight: .semibold, design: .rounded))
-                                .foregroundStyle(BBTheme.Colors.textPrimary)
-                            Text("form.timer_hint".l)
-                                .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .regular, design: .rounded))
-                                .foregroundStyle(BBTheme.Colors.textSecondary)
-                        }
-                    }
-                    .tint(BBTheme.Colors.primary)
-                    .padding(BBTheme.Spacing.md)
-                    .background(BBTheme.Colors.surface)
-                    .cornerRadius(BBTheme.Radius.md)
-                    .bbShadow(BBTheme.Shadow.card)
+                    timerToggle
                 }
                 .padding(BBTheme.Spacing.md)
             }
@@ -574,6 +559,28 @@ struct AddFeedingSheet: View {
         .presentationDetents([.medium, .large], selection: $selectedDetent)
         .onAppear { applyDefaultVolume() }
         .onChange(of: selectedType) { applyDefaultVolume() }
+    }
+
+    /// The whole row flips the switch: a tap on its words alone did nothing,
+    /// and the Save after it stored a finished feed of no length.
+    private var timerToggle: some View {
+        Toggle(isOn: $startTimer) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("form.start_timer".l)
+                    .font(BBTheme.Typography.scaled(16, relativeTo: .body, weight: .semibold, design: .rounded))
+                    .foregroundStyle(BBTheme.Colors.textPrimary)
+                Text("form.timer_hint".l)
+                    .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .regular, design: .rounded))
+                    .foregroundStyle(BBTheme.Colors.textSecondary)
+            }
+        }
+        .toggleStyle(.bbRow)
+        .tint(BBTheme.Colors.primary)
+        .accessibilityIdentifier("feeding.start_timer")
+        .padding(BBTheme.Spacing.md)
+        .background(BBTheme.Colors.surface)
+        .cornerRadius(BBTheme.Radius.md)
+        .bbShadow(BBTheme.Shadow.card)
     }
 
     private func save() {

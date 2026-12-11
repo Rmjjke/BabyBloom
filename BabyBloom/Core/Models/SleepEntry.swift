@@ -38,7 +38,7 @@ final class SleepEntry {
         max(0, (endTime ?? AppClock.now).timeIntervalSince(startTime))
     }
 
-    var durationFormatted: String { DurationText.minutes(Int(duration) / 60) }
+    var durationFormatted: String { DurationText.elapsed(duration) }
 
     var isActive: Bool { endTime == nil }
 

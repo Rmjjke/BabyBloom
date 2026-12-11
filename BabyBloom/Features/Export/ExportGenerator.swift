@@ -249,12 +249,12 @@ struct ExportGenerator {
                              calendar: Calendar = .current) -> (episodes: Int, totalMinutes: Int) {
         guard let reading else {
             let total = sleeps.compactMap { $0.endTime != nil ? $0.duration : nil }.reduce(0, +)
-            return (sleeps.count, Int(total / 60))
+            return (sleeps.count, DurationText.wholeMinutes(total))
         }
         guard let start = range.startDate(now: reading.now)
                 ?? reading.pieces.map(\.start).min().map(calendar.startOfDay(for:)) else { return (0, 0) }
         let total = reading.summary(start: start, end: reading.now, calendar: calendar).totalSleep
-        return (reading.sleepCount(start: start, end: reading.now, calendar: calendar), Int(total / 60))
+        return (reading.sleepCount(start: start, end: reading.now, calendar: calendar), DurationText.wholeMinutes(total))
     }
 
     private static func document(

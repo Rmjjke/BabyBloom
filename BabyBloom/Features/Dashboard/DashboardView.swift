@@ -402,9 +402,7 @@ struct DashboardView: View {
                 )
                 BBStatCard(
                     title: "stat.sleep",
-                    // Back to whole seconds first: hours summed as a Double
-                    // can land a hair under a whole minute.
-                    value: DurationText.minutes(Int((totalSleepToday * 3600).rounded()) / 60),
+                    value: DurationText.elapsed(totalSleepToday * 3600),
                     icon: "moon.fill",
                     color: BBTheme.Colors.sleep,
                     action: { showQuickSleepSheet = true }

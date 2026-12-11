@@ -14,6 +14,40 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — An age steps at midnight, not at the hour of birth
+
+**What.** A baby's age in days and months counts calendar days: the six
+months begin at 00:00 of the birthday.
+
+**Why.** Counted from the instant of birth, a baby born at 20:00 stayed five
+months old until 20:00 of its birthday, so the plan, its reminders and the
+bedtime set that morning stood on the old row all day and changed in the
+evening. A parent counts an age by the date. The corrected age of a preterm
+baby counts the same way, so its cutoff day cannot disagree with the age line.
+
+## 2026-12-11 — A sleep with no length is refused from a form only
+
+**What.** A sleep that ends in the minute it began cannot be saved with times
+the parent chose (Add Sleep, an edit, a picked wake time); the message asks for
+other times and offers no "save anyway". A "Woke Up" tap in the sleep's first
+minute, and a change of type that keeps a record's times, still save.
+
+**Why.** The form opens with Start and End both at now, so one tap on Save
+stored a "0 min" sleep that the plan then read as a nap. A timer stopped at
+once is a real event the parent caused (and can delete); refusing that tap
+would leave the timer running with no way to stop it.
+
+## 2026-12-11 — Every sleep total floors to the minute the same way
+
+**What.** Totals of sleep (Home's tile and progress card, the Sleep tab's tile
+and chart, a history row, the widget) go through one function that rounds to
+the millisecond and then floors to the minute.
+
+**Why.** Home rounded seconds while the Sleep tab floored, so 119.8 s read
+"2 min" on Home beside "1 min" on the Sleep tab. Flooring matches a running
+clock; the millisecond rounding keeps a total carried in hours from losing a
+minute to floating point.
+
 ## 2026-12-11 — Before the store answers, the plan keeps the mode last resolved
 
 **What.** Whether the plan is fitted to the baby depends on a subscription,

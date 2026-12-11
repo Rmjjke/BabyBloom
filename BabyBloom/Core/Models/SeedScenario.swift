@@ -216,6 +216,7 @@ enum SeedScenario: String, CaseIterable {
         if keepsSeed(scenario, in: context) { return }
         wipe(context)
         scenario.seed(into: context)
+        applyBirthHour(in: context)
         do {
             try context.save()
             UserDefaults.standard.set(scenario.rawValue, forKey: lastSeededKey)
@@ -270,6 +271,25 @@ enum SeedScenario: String, CaseIterable {
         return true
     }
 
+    /// `-BBSeedBirthHour 20`: every seeded baby is born at that hour of its
+    /// birth day. Every fixture's baby is born at midnight, so without it no
+    /// flow stands on the day of a band birthday of a baby born in the evening.
+    @MainActor
+    private static func applyBirthHour(in context: ModelContext) {
+        guard let raw = UserDefaults.standard.string(forKey: birthHourKey) else { return }
+        guard let hour = Int(raw), (0..<24).contains(hour) else {
+            log.fault("-\(birthHourKey, privacy: .public) was \"\(raw, privacy: .public)\", not an hour 0–23.")
+            fatalError("-\(birthHourKey) was \"\(raw)\", not an hour 0–23")
+        }
+        let cal = Calendar.current
+        for baby in (try? context.fetch(FetchDescriptor<Baby>())) ?? [] {
+            baby.birthDate = cal.date(bySettingHour: hour, minute: 0, second: 0,
+                                      of: cal.startOfDay(for: baby.birthDate)) ?? baby.birthDate
+        }
+        log.notice("Seeded babies born at \(hour, privacy: .public):00.")
+    }
+
+    private static let birthHourKey = "BBSeedBirthHour"
     private static let keepSeedKey = "BBKeepSeed"
     /// Which scenario the store holds. Cleared with the app's data, as the
     /// store is.

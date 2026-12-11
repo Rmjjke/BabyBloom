@@ -21,6 +21,10 @@ struct SleepRecordMessage: Equatable {
         case .length(let minutes, _):
             title = "sleeprecord.length_title".l
             body = ReportFormat.sentence("sleeprecord.length_body_fmt".l, value: DurationText.minutes(minutes))
+        case .noLength:
+            // The length question's words; only "Change the Time" answers it.
+            title = "sleeprecord.length_title".l
+            body = ReportFormat.sentence("sleeprecord.length_body_fmt".l, value: DurationText.minutes(0))
         }
     }
 

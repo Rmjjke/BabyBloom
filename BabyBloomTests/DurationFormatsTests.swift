@@ -31,6 +31,31 @@ final class DurationFormatsTests: XCTestCase {
     }
 
     /// Seconds only under a minute; from one minute a feed reads like a sleep.
+    /// Home's Today tile carries the day's sleep in hours, the Sleep tab's
+    /// Total and a record's row in seconds: one sleep of 119.8 s read «2 min»
+    /// on Home and «1 min» on the tab. Every edge from 59.5 s to 59.99 s past
+    /// a whole minute, and whole minutes, read alike on all of them.
+    func testHomeAndTheSleepTabWriteTheSameMinuteAtTheEdgeOfOne() {
+        for whole in [0, 1, 2, 59, 60, 61, 123, 600, 719] {
+            for fraction in [0.0, 0.5, 59.0, 59.5, 59.8, 59.99] {
+                let seconds = Double(whole * 60) + fraction
+                let hours = seconds / 3600
+                let expected = DurationText.minutes(whole)
+                XCTAssertEqual(DurationText.elapsed(hours * 3600), expected, "Home tile, \(seconds) s")
+                XCTAssertEqual(DurationText.elapsed(seconds), expected, "Sleep tab Total, \(seconds) s")
+                XCTAssertEqual(SleepView.chartVoiceOverValue(hours: hours), expected, "chart, \(seconds) s")
+                let progress = BBProgressCard.valueText(current: hours, target: 15, measure: .hours)
+                XCTAssertTrue(progress.hasPrefix(expected), "progress card, \(seconds) s: \(progress)")
+                let entry = SleepEntry(startTime: Date(timeIntervalSinceReferenceDate: 0), type: .nap)
+                entry.endTime = entry.startTime.addingTimeInterval(seconds)
+                XCTAssertEqual(entry.durationFormatted, expected, "record row, \(seconds) s")
+                entry.endTime = entry.startTime.addingTimeInterval(hours * 3600)
+                XCTAssertEqual(ExportGenerator.sleepSummary(sleeps: [entry], range: .all, reading: nil).totalMinutes,
+                               whole, "export Summary, \(seconds) s carried in hours")
+            }
+        }
+    }
+
     func testFeedDurationDropsSecondsFromOneMinute() {
         LocalizationManager.shared.setLanguage(.en)
         XCTAssertEqual(feeding(seconds: 45).durationFormatted, String(format: "duration.sec".l, 45))
@@ -74,8 +99,9 @@ final class DurationFormatsTests: XCTestCase {
         XCTAssertEqual(sleep(0.75, 16), "45\(nbsp)min of 16\(nbsp)h")
         XCTAssertEqual(sleep(16 + 20.0 / 60, 16), "16\(nbsp)h\(nbsp)20\(nbsp)min of 16\(nbsp)h",
                        "past the target the line reads as it is")
-        XCTAssertEqual(sleep(10799.6 / 3600, 14), "3\(nbsp)h of 14\(nbsp)h",
-                       "seconds round before the minutes floor, as the Sleep tile does")
+        XCTAssertEqual(sleep(10799.6 / 3600, 14), "2\(nbsp)h\(nbsp)59\(nbsp)min of 14\(nbsp)h",
+                       "floored as the Sleep tab floors the same 10 799.6 s")
+        XCTAssertEqual(sleep(10800.0 / 3600, 14), "3\(nbsp)h of 14\(nbsp)h", "a whole minute in hours stays whole")
         XCTAssertEqual(sleep(10790.0 / 3600, 14), "2\(nbsp)h\(nbsp)59\(nbsp)min of 14\(nbsp)h",
                        "a part minute is not rounded up")
 
