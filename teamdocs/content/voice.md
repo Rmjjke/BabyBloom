@@ -45,17 +45,46 @@ and the Live Activity read the byte-identical copies in
   Premium page. What is free and what is Premium: `free-premium.md`.
   - The list names only what Premium unlocks. Each row is a function a
     buyer can check after paying.
-  - Four rows, in this order: history (f1), weekly charts (f5), growth
-    figures (f6), report and export (f3).
+  - Four rows, in this order from 1.6: the fitted plan and tomorrow's plan
+    (f7), weekly charts with sleep trends and Day Rhythm (f5), growth
+    figures (f6), report and export (f3). History (f1) leaves the list; the
+    headline still names it.
+  - The list stays at four rows. A new Premium part joins the row of its
+    kind (trends and Day Rhythm go into the charts row), or takes the place
+    of a row whose function the headline already names.
+  - A plan row promises no change on the day of purchase: "fitted to your
+    baby's logged days" needs days to pass. The hints that read the sleep
+    history are part of the plan row and have no row of their own.
   - A growth row names a figure (gain in grams, the centile trend), never a
     free surface (the WHO curve, the percentile).
   - No row sells a warning: the low-gain notification is Premium, but it is
     not a row.
-  - A row that takes on a different function gets a new key (f6). A row
+  - A row that takes on a different function gets a new key (f6, f7). A row
     that names the same function more exactly keeps its key (f3, f5), and
     all 15 languages re-read it in the same release.
   - The headline says what Premium adds ("Charts, reports and your whole
     history"). It never implies that a parent without Premium cares less.
+    It names no plan word: the plan changes only after days are logged.
+- **Locked Premium part** (`dayplan.locked_*`; the Trends and Day Rhythm
+  cards follow it). One named card per Premium part, which opens the
+  paywall. The title names what the card holds. The teaser starts "See …",
+  as the other teasers do, and promises no change on the day of purchase.
+  No figure is shown blurred or made up, and no card stands on Home.
+- **Lapse notice** (`notice.lapse_*`). Shown once, when Premium ends, and
+  the plan goes back to the times usual at this age. It says what the plan
+  uses now and that every record is kept. No "expired", "ended" or
+  "locked".
+- **Day Rhythm** (the screen and its texts come in the second wave of 1.6).
+  - It compares the baby's day with the baby's own full days: "usual for
+    your baby", never "usual at this age". "Usual" never stands bare where
+    both senses could be meant.
+  - The figure has no noun. It is never called a score, never shown as
+    "/100" or points, and never a rating (ru never «оценка», «балл»,
+    «очки», «рейтинг»). The band's label leads and the number follows.
+  - A band's label describes the day, never the baby or the parent. No
+    word ranks a day as good or bad.
+  - The note about several days in a row outside what is usual names no
+    figure, no cause and no doctor.
 - **The Premium offer** (`offer.*`, one card on Home).
   - The body says one true sentence about the person's own records, then
     one thing Premium adds to them that the free app does not already show.
@@ -286,6 +315,7 @@ and the Live Activity read the byte-identical copies in
     | Profile › Birth weight | `form.birth_weight_kg` | `form.birth_weight_hint` | the line says what it feeds and for how long |
     | Sleep Schedule › Plan hints | `planhint.switch` | `planhint.switch_hint` | the title names a thing: the line says what hints do |
     | Sleep Schedule › Day balance | `schedule.balance_switch` | `schedule.balance_hint` | the title names a thing: the line says what is compared and where |
+    | Sleep Schedule › Fit to Your Baby (Premium) | `schedule.fitted_switch` | `schedule.fitted_hint`; while the schedule has fixed times, `schedule.fitted_paused` | the title names an action: the line says what follows the last 7 full days and what stays as the parent set it. The paused line says why without naming another section |
     | Sleep reminders › Before a nap, Before bedtime, Before a nap's planned end | `sleepreminders.before_nap`, `.before_bedtime`, `.before_wake` | no line | the title says when |
     | Sleep reminders › the parent's own | the parent's text | its time | the text says what, the time says when |
     | Add sleep sheet › Baby is still asleep | `sleeprecord.still_asleep` | `sleeprecord.still_asleep_hint` | the line says what happens to the end and the timer. It sits below the switch row at the full content width, at 15 pt. By system font metrics, it takes two lines there in en and ru on a 320 pt screen |
@@ -870,3 +900,19 @@ renamed when it took a new argument by its new name.
   - fi/sv: the older texts with an opening ” after a space take the
     U+200B / U+2060 pair.
   - `newage.same_title` removed: the app never shows it.
+- 2026-12-11 — 1.6, first wave (en, ru; the other languages follow):
+  - Paywall list: f7 (the fitted plan and tomorrow's plan) replaces f1
+    (history); f5 names sleep trends and Day Rhythm; the headline is kept.
+  - New rules above: Locked Premium part, Lapse notice, Day Rhythm; the
+    "Fit to Your Baby" switch in the switch table.
+  - "How the Plan Works": "The plan uses what is usual at each age" in
+    place of "A table shows…", and "Where these values come from", because
+    the sheet shows no table. "fits it to your day" → "adjusts it to your
+    day" (ru «подбирает»), so "fit" keeps one sense on the plan's screens.
+    ru: the naps, day sleep and records steps in shorter sentences, with
+    the same facts.
+  - Onboarding facts: a caption under the figure says what it counts, in
+    all 15 languages (`onboarding.fact.*_caption`). The three facts whose
+    figure is one end of a range lose the figure.
+  - VoiceOver says "Course ended" / "Course resumed" after the two course
+    buttons, in all 15 languages.

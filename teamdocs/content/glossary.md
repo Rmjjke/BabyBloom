@@ -537,3 +537,24 @@ The localization check parses the tables of § 3–8 by their `en` column and la
 looks for the glossary value in the strings whose en value holds the en term, and reports a key that uses
 another word. Cells with "/" list alternatives in order; cells with "…" hold a number slot. Rows marked **(S)**
 fail the check; other rows warn.
+
+## 13. Release 1.6 "Rhythm" (en, ru)
+
+The words of 1.6 in en and ru, with the rule each one keeps. The 13 other languages take them from this table;
+their words join § 5 when they are written. This section is outside § 3–8, so the check does not read it.
+
+| term | en | ru | rule |
+|---|---|---|---|
+| full day | full day: "the last 7 full days" | полный день: «последние 7 полных дней» | A day with the morning wake, the naps and the bedtime logged. "How the Plan Works" defines it once. Never "complete day" / «целый день». The strip says "full days counted" / «учтено … полных дня»: a logged day that is not full does not count |
+| fitted | fitted to your baby; the switch "Fit to Your Baby"; the How step "Fitted to your baby" | подстроен под малыша; the switch «Подстраивать под малыша»; the noun «подстройка под малыша» | Only in the mark, the switch, the locked card, the How step and the paywall row. Never in the strip, on Home or in a hint. Never "personal", "learned", "smart", "your baby's rhythm" / «персональный», «изучил», «умный». "The plan fits these times" (`schedule.fit_*`) is the other sense and is never followed by "your baby"; elsewhere a plan "adjusts" / «подбирает» |
+| usual at this age | usual at this age | обычно для этого возраста | The age table's sense, as in 1.5 |
+| usual for your baby | usual for your baby | обычно для малыша | Day Rhythm's sense: the baby against its own days. "Usual" never stands bare where both senses could be meant |
+| last 7 days | Last 7 days; "over the last 7 days" | «За 7 дней»; «за последние 7 дней» | The weekly hints count the last 7 sleep days. Never "this week" / «на этой неделе», which on a Tuesday means two days |
+| tomorrow | Tomorrow (the header); "tomorrow's plan" | «Завтра»; «план на завтра» | Tomorrow's times may change after the night and the morning wake, and the note under them says so |
+| suggested bedtime | Suggested bedtime | Предлагаемый отбой | The time a bedtime hint offers. It is exact: no "≈" |
+| Day Rhythm | Day Rhythm (a name: capitals, no quotes) | «Ритм дня» (a name: quotes in running text) | The figure has no noun. Never "score", "/100", "points", "rating" / «оценка», «балл», «очки», «рейтинг». The band's label leads and describes the day, never the baby |
+| sleep trends | Sleep Trends; in a sentence "sleep trends" | «Тренды сна» | Never a bare "trend": that is the centile trend's word (`section.trend`). ru «динамика» stays with the centile corridor |
+| night wakings | night wakings | ночные пробуждения | A count only. Never "too often" / «слишком часто» |
+| Baby's Energy and its zones | Baby's Energy · Calm start · Time to play · Time to wind down | «Энергия малыша» · «Спокойное начало» · «Время для игр» · «Пора затихать» | "Time to play", not "the best time to play": no promise of "best". Each zone is a time, not a state of the baby |
+| the day-by-day list | Sleep by Day | «Сон по дням» | Never "feed": in en a feed is a feeding |
+| fixed times | Fixed Times; in a sentence "fixed times" | «Закреплённое время» | The parent's own fixed times in the Sleep Schedule. A working name until its screen is drawn. Never "My schedule", which would read as a second Sleep Schedule |
