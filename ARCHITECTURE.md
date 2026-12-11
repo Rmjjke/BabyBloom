@@ -3025,8 +3025,10 @@ simulator `-<argument> on|off` overrides the default for one launch, and a
 value that is neither calls `fatalError`. At launch `ReleaseFlag.mirrorAll()`
 copies each effective value into the App Group, where the widget reads it
 (an extension gets no launch arguments), and removes the keys of retired
-flags (`retiredMirrorKeys`: 1.5's `bb.dayPlan.enabled`). No flag is in force
-now: the day plan's switch was retired once 1.5.0 shipped with it on.
+flags (`retiredMirrorKeys`: 1.5's `bb.dayPlan.enabled`). The flag in force is
+1.6's `ReleaseFlag.rhythm` (`-BBRhythm`, App Group `bb.rhythm.enabled`),
+compiled off: with it off the app is 1.5.0. The day plan's switch was retired
+once 1.5.0 shipped with it on.
 
 **`AppClock` is the sleep path's clock.** It moved to `Core/Runtime/`, which
 the widget compiles with `Core/SleepSchedule/`, `Core/SleepDay/` and `Core/SleepPlan/`. Timers (`TimerActions`), the

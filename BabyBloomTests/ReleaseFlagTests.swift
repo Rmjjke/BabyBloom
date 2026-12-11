@@ -55,6 +55,29 @@ final class ReleaseFlagTests: XCTestCase {
                        "the launch's value replaces a previous launch's")
     }
 
+    /// 1.6's flag ships off, is the one in force, and has a key of its own.
+    func testTheRhythmFlagIsCompiledOffAndMirrored() {
+        XCTAssertFalse(ReleaseFlag.rhythm.compiledDefault)
+        XCTAssertEqual(ReleaseFlag.all.map(\.argument), ["BBRhythm"])
+        XCTAssertEqual(ReleaseFlag.rhythm.mirrorKey, "bb.rhythm.enabled")
+        XCTAssertFalse(ReleaseFlag.retiredMirrorKeys.contains(ReleaseFlag.rhythm.mirrorKey))
+    }
+
+    /// The same lever, on its own key: on, off, and a typo that traps.
+    func testTheRhythmLeverReadsOnOffAndRefusesATypo() {
+        func rhythm(_ value: String) -> ReleaseFlag {
+            suite.set(value, forKey: ReleaseFlag.rhythm.argument)
+            return ReleaseFlag(argument: ReleaseFlag.rhythm.argument, mirrorKey: ReleaseFlag.rhythm.mirrorKey,
+                               compiledDefault: ReleaseFlag.rhythm.compiledDefault, launchArguments: suite)
+        }
+        XCTAssertTrue(rhythm("on").isOn)
+        XCTAssertFalse(rhythm("off").isOn)
+        XCTAssertNil(ReleaseFlag.resolve(argument: "of", default: ReleaseFlag.rhythm.compiledDefault),
+                     "a typo resolves to nothing, which the launch turns into a trap")
+        ReleaseFlag.mirrorAll(into: suite, flags: [rhythm("on")])
+        XCTAssertEqual(suite.object(forKey: "bb.rhythm.enabled") as? Bool, true)
+    }
+
     /// A parent updating from 1.5 keeps no copy of its retired flag in the App Group.
     func testALaunchRemovesTheRetiredCopies() {
         suite.set(true, forKey: "bb.dayPlan.enabled")
