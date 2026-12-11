@@ -122,8 +122,45 @@ else the table's, through `SleepBasePlan`) and its cap (the 36-month row past
 the table). `SleepHistory.window` gives the full days among the seven dates
 before today, oldest first, reading `AppClock.now` unless a caller passes
 its own clock; `SleepHistory.fetchStart` is where its fetch begins. A day
-with a wake and a night start carries its shape (`SleepDayShape`), which the
-fitted plan reads. Nothing derived is stored.
+with a wake and a night start carries its shape (`SleepDayShape`) and its
+night start, which the fitted plan and Day rhythm read; each date's terms
+carry its schedule bedtime. Nothing derived is stored.
+
+**Day rhythm** (`Core/SleepDay/DayRhythm.swift`, pure). It reads the full
+days into `DayRhythm.Day`:
+- the night (the nights filed on the date, floored to the minute);
+- the day sleep and the nap count (from the shape);
+- the total (night plus day sleep);
+- the bedtime offset (the night start's clock minutes from the date's
+  midnight, so 00:30 reads 24:30, less that date's schedule bedtime).
+
+A date's reference days are the full days among the 14 dates before it, the
+latest 7. Under 3 gives no figure; a date that is not full, today included,
+gives none either. The figure works like this:
+- for each of night, day sleep and total, a corridor: the reference days'
+  median ± 1.5 × their median absolute deviation (unscaled), the half-width
+  held to 20–75 min;
+- points by the minutes outside the corridor: 100 inside, falling linearly
+  to 60 at an hour and to 20 at two hours, then 20;
+- the figure is 0.45 night + 0.30 day + 0.25 total, halves up;
+- the bands are close (80 and up), a little different (60 and up) and
+  noticeably different.
+
+Readings that hang on today:
+- the count of full days today still needs (3 less its reference days);
+- the chronic note: the 3 dates ending yesterday, all full, each under, or
+  each over, its own corrected age's range, checked for the night, then the
+  total, then the day sleep;
+- the pattern cards, from the last 7 full days among the 14 dates before
+  today, against yesterday's row:
+  - naps, when the mean is half a nap or more past the band;
+  - day sleep, when the mean is under 85 % or over 115 % of the usual day;
+  - bedtime, when the median offset is 20 min or more either way.
+
+The chronic note and the cards carry the stem of their copy keys.
+`DayRhythm.read(in:baby:from:through:now:calendar:)` fetches once from
+`fetchStart` and calls the pure reading. The feed, trends and the screen
+take every figure from here.
 `SleepDay+PeriodSummary.swift` (app only) fills
 `PeriodSummary.Input.sleepsOnDays`: each piece whole, filed on its sleep
 day's date, so totals stay time asleep and the longest sleep stays the
