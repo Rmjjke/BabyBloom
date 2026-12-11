@@ -591,6 +591,7 @@
   "onboarding.showcase.bullet2": "Ganho de peso comparado à referência, em palavras tranquilas",
   "onboarding.showcase.bullet3": "Acompanhamento das primeiras semanas — a queda e a volta ao peso ao nascer",
   "common.source": "Fonte",
+  "common.source_fmt": "Fonte: %@",
   "common.sources": "Fontes",
   "source.who_standards": "Padrões de crescimento infantil da OMS",
   "source.who_velocity": "Padrões de velocidade de crescimento da OMS",

@@ -581,6 +581,7 @@
   "onboarding.showcase.bullet2": "Gewichtszunahme im Vergleich zum Richtwert, in ruhigen Worten",
   "onboarding.showcase.bullet3": "Die ersten Wochen im Blick – der Rückgang und die Rückkehr zum Geburtsgewicht",
   "common.source": "Quelle",
+  "common.source_fmt": "Quelle: %@",
   "common.sources": "Quellen",
   "source.who_standards": "WHO-Wachstumsstandards",
   "source.who_velocity": "WHO-Standards zur Wachstumsgeschwindigkeit",

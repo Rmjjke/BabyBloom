@@ -581,6 +581,7 @@
   "onboarding.showcase.bullet2": "Painonnousu viitearvoon verrattuna, rauhallisin sanoin",
   "onboarding.showcase.bullet3": "Ensimmäiset viikot seurannassa — painon notkahdus ja paluu syntymäpainoon",
   "common.source": "Lähde",
+  "common.source_fmt": "Lähde: %@",
   "common.sources": "Lähteet",
   "source.who_standards": "WHO:n kasvustandardit",
   "source.who_velocity": "WHO:n kasvunopeuden standardit",

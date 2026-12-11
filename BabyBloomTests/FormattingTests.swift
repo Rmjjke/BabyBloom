@@ -21,10 +21,13 @@ final class FormattingTests: XCTestCase {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
     private func hoursAgo(_ hours: Double) -> Date { now.addingTimeInterval(-hours * 3600) }
 
-    func testAgoCountsMinutesThenHoursThenWholeDaysFrom48Hours() {
+    func testAgoCountsMinutesThenHoursAndMinutesThenWholeDaysFrom48Hours() {
         LocalizationManager.shared.setLanguage(.en)
         XCTAssertEqual(ReportFormat.ago(from: hoursAgo(0.5), to: now), String(format: "stats.min_ago".l, 30).gluingNumbersToUnits)
-        XCTAssertEqual(ReportFormat.ago(from: hoursAgo(47.9), to: now), String(format: "stats.h_ago".l, 47).gluingNumbersToUnits)
+        XCTAssertEqual(ReportFormat.ago(from: hoursAgo(47.9), to: now),
+                       String(format: "stats.days_ago_fmt".l, DurationText.minutes(47 * 60 + 54)))
+        XCTAssertEqual(ReportFormat.ago(from: hoursAgo(3), to: now),
+                       String(format: "stats.days_ago_fmt".l, DurationText.minutes(180)))
         XCTAssertEqual(ReportFormat.ago(from: hoursAgo(48), to: now),
                        String(format: "stats.days_ago_fmt".l, PluralFamily.durationDays.text(2)))
         // Floored: 2 days 23 hours is still «2 days», never rounded up to 3.

@@ -89,15 +89,16 @@ enum ReportFormat {
 
     static func countList(_ items: [String]) -> String { items.joined(separator: listSeparator) }
 
-    /// «12 min ago», «5 h ago», then whole days from 48 h: «131 h ago» read as
-    /// a number to work out, not an answer. Days are floored (2 d 23 h is «2
-    /// days»), the phrase from the duration plurals, glued to its number.
+    /// «12 min ago», «2 h 55 min ago», then whole days from 48 h: «131 h ago»
+    /// read as a number to work out, not an answer. Under 48 h the minutes
+    /// stay: whole hours alone read 2 h 55 min as «2 h ago», an hour off on
+    /// the line a parent times the next feed by. Days are floored (2 d 23 h is
+    /// «2 days»), the phrase from the duration plurals, glued to its number.
+    /// `days_ago_fmt` is the language's plain «%@ ago», so the span fills it too.
     static func ago(from date: Date, to now: Date) -> String {
-        let minutes = max(0, Int(now.timeIntervalSince(date) / 60))
+        let minutes = DurationText.wholeMinutes(max(0, now.timeIntervalSince(date)))
         if minutes < 60 { return String(format: "stats.min_ago".l, minutes).gluingNumbersToUnits }
-        let hours = minutes / 60
-        if hours < 48 { return String(format: "stats.h_ago".l, hours).gluingNumbersToUnits }
-        let days = hours / 24
-        return String(format: "stats.days_ago_fmt".l, PluralFamily.durationDays.text(days))
+        if minutes < 48 * 60 { return String(format: "stats.days_ago_fmt".l, DurationText.minutes(minutes)) }
+        return String(format: "stats.days_ago_fmt".l, PluralFamily.durationDays.text(minutes / (24 * 60)))
     }
 }

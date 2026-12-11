@@ -53,7 +53,7 @@ struct FactPage: View {
                     // screen's citations — one affordance for one concept.
                     // The arrow rides inside the Text so it scales with type.
                     Link(destination: fact.source) {
-                        Text("\("common.source".l): \(fact.sourceKey.l) \(Image(systemName: "arrow.up.right"))")
+                        Text("\(SourceLine.text(fact.sourceKey.l)) \(Image(systemName: "arrow.up.right"))")
                             .multilineTextAlignment(.center)
                             .font(BBTheme.Typography.scaled(12, relativeTo: .caption1, weight: .medium, design: .rounded))
                             .foregroundStyle(BBTheme.Colors.primary)

@@ -591,6 +591,7 @@
   "onboarding.showcase.bullet2": "La prise de poids face au repère, en termes posés",
   "onboarding.showcase.bullet3": "Les premières semaines suivies — la petite baisse, puis le retour au poids de naissance",
   "common.source": "Source",
+  "common.source_fmt": "Source : %@",
   "common.sources": "Sources",
   "source.who_standards": "Normes de croissance de l’enfant de l’OMS",
   "source.who_velocity": "Normes de l’OMS sur la vitesse de croissance",

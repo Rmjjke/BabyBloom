@@ -858,8 +858,8 @@ struct GrowthEntryRow: View {
     }
 
     @ViewBuilder private var lengthLabel: some View {
-        if let h = entry.heightCm {
-            valueLabel(Units.cm(h.appDecimal(0)), icon: "ruler")
+        if let text = Self.lengthText(entry) {
+            valueLabel(text, icon: "ruler")
         }
     }
 
@@ -870,6 +870,12 @@ struct GrowthEntryRow: View {
         Label(text, systemImage: icon)
             .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .semibold, design: .rounded))
             .fixedSize()
+    }
+
+    /// One decimal, as the cards above and the report write it: whole
+    /// centimetres read a saved 50.5 as «50 cm» under the card's «50.5 cm».
+    static func lengthText(_ entry: GrowthEntry) -> String? {
+        entry.heightCm == nil ? nil : entry.heightFormatted
     }
 
     private var headText: String? {

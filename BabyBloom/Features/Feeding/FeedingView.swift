@@ -196,8 +196,13 @@ struct FeedingView: View {
     }
 
     private var totalTimeToday: String {
-        let total = todayEntries.filter { !$0.isActive }.reduce(0.0) { $0 + $1.duration }
-        return DurationText.minutes(Int(total / 60))
+        Self.totalText(todayEntries.filter { !$0.isActive }.map(\.duration))
+    }
+
+    /// The day's feed time, floored to the minute as every total is: a raw
+    /// `Int(total / 60)` read a sum a hair under 3 min as «2 min».
+    static func totalText(_ durations: [TimeInterval]) -> String {
+        DurationText.elapsed(durations.reduce(0, +))
     }
 
     // MARK: - Weekly Chart
@@ -514,6 +519,8 @@ struct AddFeedingSheet: View {
                                 if editing { userTouchedVolume = true }
                             }
                             .tint(BBTheme.Colors.feeding)
+                            // The volume as shown; the system reads a slider as a percentage.
+                            .accessibilityValue(Units.ml("\(Int(volumeML))"))
                             HStack {
                                 Text("0")
                                 Spacer()

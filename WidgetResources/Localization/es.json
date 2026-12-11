@@ -581,6 +581,7 @@
   "onboarding.showcase.bullet2": "El aumento de peso frente a la referencia, con palabras tranquilas",
   "onboarding.showcase.bullet3": "Las primeras semanas vigiladas: la pérdida y la vuelta al peso de nacimiento",
   "common.source": "Fuente",
+  "common.source_fmt": "Fuente: %@",
   "common.sources": "Fuentes",
   "source.who_standards": "OMS — Estándares de crecimiento infantil",
   "source.who_velocity": "OMS — Patrones de aumento de peso",

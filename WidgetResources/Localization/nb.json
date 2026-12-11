@@ -581,6 +581,7 @@
   "onboarding.showcase.bullet2": "Vektøkning mot referanseverdien, med rolige ord",
   "onboarding.showcase.bullet3": "De første ukene i fokus — nedgangen, og veien tilbake til fødselsvekten",
   "common.source": "Kilde",
+  "common.source_fmt": "Kilde: %@",
   "common.sources": "Kilder",
   "source.who_standards": "WHOs vekststandard",
   "source.who_velocity": "WHOs standarder for vektøkning",

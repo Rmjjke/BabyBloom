@@ -581,6 +581,7 @@
   "onboarding.showcase.bullet2": "Vægtøgning i forhold til den vejledende værdi, med rolige ord",
   "onboarding.showcase.bullet3": "De første uger i overblik — faldet og vejen tilbage til fødselsvægten",
   "common.source": "Kilde",
+  "common.source_fmt": "Kilde: %@",
   "common.sources": "Kilder",
   "source.who_standards": "WHO’s vækststandard",
   "source.who_velocity": "WHO’s standarder for væksthastighed",

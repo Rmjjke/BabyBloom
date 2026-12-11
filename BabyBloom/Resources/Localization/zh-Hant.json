@@ -571,6 +571,7 @@
   "onboarding.showcase.bullet2": "體重增加與參考範圍的對照，用平靜的語氣說明",
   "onboarding.showcase.bullet3": "留意前幾週：先略微下降，再回到出生體重",
   "common.source": "來源",
+  "common.source_fmt": "來源：%@",
   "common.sources": "來源",
   "source.who_standards": "WHO兒童生長標準",
   "source.who_velocity": "WHO生長速度標準",

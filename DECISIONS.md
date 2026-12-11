@@ -14,6 +14,31 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — A figure keeps the precision its screen is read for; platform patterns stay
+
+**What.** «… ago» on Home keeps its minutes under 48 hours («2 h 55 min
+ago»), as the medication status already did; days from 48 hours are
+unchanged. A growth history row writes its length with one decimal, as the
+cards and the report do. A measure slider tells VoiceOver the figure as
+shown, unit included. The "a little earlier" summary writes each time with
+its unit on the list dot. A citation line is one template per language
+(`common.source_fmt`), not a label glued to «: » in code. Kept as they are:
+the interval patterns of a date range («31 de oct – 3 de nov» beside «30
+oct» in Spanish, the long month in a Finnish range), «1 h» among minute
+leads, and the CSV's numeric columns on a decimal point in every language.
+
+**Why.** Floored to whole hours, 2 h 55 min read «2 h ago» on the line a
+parent times the next feed by; whole centimetres hid a saved 50.5 under the
+card's 50.5; the system reads a slider as a bare number in the device's
+region («3,5» under «3.50 kg»), or as a percentage; a bare «5, 10» named no
+unit and put a Latin comma into Japanese; a colon glued in code put a Latin
+one before the title's full-width colon in Japanese and lost French's space
+before it. The range patterns are the language's own (CLDR, as the system's
+apps write them): rewriting one language's patterns in code is a fork of the
+locale data the app would then own. «1 h» is the one duration form every screen writes. The CSV columns
+are for software (2026-11-02); a dose is the parent's own text and is
+written as logged.
+
 ## 2026-12-11 — An age steps at midnight, not at the hour of birth
 
 **What.** A baby's age in days and months counts calendar days: the six

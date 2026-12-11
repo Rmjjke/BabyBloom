@@ -601,6 +601,7 @@
   "onboarding.showcase.bullet2": "Набір ваги порівняно з орієнтиром, спокійними словами",
   "onboarding.showcase.bullet3": "Перші тижні в полі зору: спад і повернення до ваги при народженні",
   "common.source": "Джерело",
+  "common.source_fmt": "Джерело: %@",
   "common.sources": "Джерела",
   "source.who_standards": "Стандарти росту дітей ВООЗ",
   "source.who_velocity": "Стандарти швидкості росту ВООЗ",

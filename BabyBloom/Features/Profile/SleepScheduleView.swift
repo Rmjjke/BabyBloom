@@ -147,9 +147,7 @@ private struct SleepScheduleForm: View {
                 .accessibilityIdentifier("schedule.balance")
             NavigationLink(destination: EarlierTimesView(minutes: $earlierMinutes)) {
                 SettingsValueRowLabel(title: "sleeplog.earlier_times".l,
-                                      value: earlierMinutes.isEmpty
-                                          ? "sleeplog.earlier_times_none".l
-                                          : earlierMinutes.map(String.init).joined(separator: ", "),
+                                      value: SleepScheduleView.earlierSummary(earlierMinutes),
                                       systemImage: "clock.arrow.circlepath")
             }
             .accessibilityIdentifier("schedule.earlier")
@@ -226,5 +224,16 @@ private struct SleepScheduleForm: View {
             try? await Task.sleep(for: .seconds(SavedRowCueModel.focusDelay))
             setFocus()
         }
+    }
+}
+
+extension SleepScheduleView {
+    /// The chosen "a little earlier" times, each with its unit and kept on it,
+    /// on the app's list dot: bare «5, 10» named no unit and put a Latin comma
+    /// into Japanese and Chinese.
+    static func earlierSummary(_ minutes: [Int]) -> String {
+        minutes.isEmpty
+            ? "sleeplog.earlier_times_none".l
+            : ReportFormat.countList(minutes.map(DurationText.minutes))
     }
 }
