@@ -164,7 +164,7 @@ Notes:
 | Statistics | Статистика | Statistik | Statistiques | 統計 | 통계 | 統計資料 | Estatísticas | Estatísticas | Statistik | Statistikk | Statistik | Tilastot |
 | Summary | Підсумок | Übersicht | Résumé | 概要 | 요약 | 摘要 | Resumo | Resumo | Översikt | Oversikt | Oversigt | Yhteenveto |
 | Profile | Профіль | Profil | Profil | プロフィール | 프로필 | 個人檔案 | Perfil | Perfil | Profil | Profil | Profil | Profiili |
-| Reminder | Нагадування | Erinnerung | Rappel | リマインダー | 미리 알림 | 提醒事項 | Lembrete | Lembrete | Påminnelse | Påminnelse | Påmindelse | Muistutus |
+| Reminder | Нагадування | Erinnerung | Rappel | リマインダー | 알림 | 提醒 | Lembrete | Lembrete | Påminnelse | Påminnelse | Påmindelse | Muistutus |
 | Timer | Таймер | Timer | Minuteur | タイマー | 타이머 | 計時器 | Timer | Temporizador | Timer | Tidtaker | Tidtagning | Ajastin |
 | Notes | Нотатки | Notizen | Notes | メモ | 메모 | 備忘錄 | Notas | Notas | Anteckningar | Notater | Noter | Muistiinpanot |
 
@@ -178,6 +178,8 @@ Notes:
   zh-Hant a history title may read 기록 / 記錄 because Apple uses the same word there.
 - "Timer" is the running feeding or sleep timer, which counts up. Apple's nb «Nedtelling» is the Clock app's
   countdown, so nb takes «Tidtaker» (a timer that measures). da «Tidtagning» is Apple's stopwatch word and fits.
+- "Reminder" is the app's own notification about the next feed or nap. ko 미리 알림 and zh-Hant 提醒事項 are the
+  names of Apple's Reminders app, so ko takes 알림 and zh-Hant 提醒, the words the shipped texts already use.
 - Light / Dark / Automatic sit in a three-segment control at 320 pt (78 pt per segment). pt-PT takes the single
   words «Claro» / «Escuro», as in iOS's own pt-PT Display settings: «Tons escuros» measures 80.1 pt.
 
