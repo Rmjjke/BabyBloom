@@ -35,11 +35,11 @@ final class OnboardingFactsTests: XCTestCase {
         let formulaFacts = OnboardingFacts.eligible(ageMonths: 1, feedingType: .formula)
         XCTAssertFalse(formulaFacts.contains { $0.key == "onboarding.fact.breast1" })
         let breastFacts = OnboardingFacts.eligible(ageMonths: 1, feedingType: .breast)
-        XCTAssertFalse(breastFacts.contains { $0.key == "onboarding.fact.formula1" })
+        XCTAssertFalse(breastFacts.contains { $0.key == "onboarding.plan.fact_formula1" })
         // Mixed feeding lives both rhythms, so it gets both facts.
         let mixed = OnboardingFacts.eligible(ageMonths: 1, feedingType: .mixed)
         XCTAssertTrue(mixed.contains { $0.key == "onboarding.fact.breast1" })
-        XCTAssertTrue(mixed.contains { $0.key == "onboarding.fact.formula1" })
+        XCTAssertTrue(mixed.contains { $0.key == "onboarding.plan.fact_formula1" })
     }
 
     func testPickIsDeterministicUnderASeedAndVariesAcrossSeeds() {

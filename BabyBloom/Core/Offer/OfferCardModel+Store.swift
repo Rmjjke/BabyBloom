@@ -2,8 +2,7 @@ import Foundation
 
 extension OfferCardModel.Input {
     init(baby: Baby, feeds: [FeedingEntry], sleeps: [SleepEntry], diapers: [DiaperEntry],
-         growth: [GrowthEntry], events: [CustomEvent], onboardingEndedAt: Date, now: Date,
-         bySleepDay: Bool = DayPlanFlag.isOn) {
+         growth: [GrowthEntry], events: [CustomEvent], onboardingEndedAt: Date, now: Date) {
         self.init(
             feeds: feeds.map(\.startTime),
             sleeps: sleeps.map { (start: $0.startTime, end: $0.endTime) },
@@ -17,7 +16,7 @@ extension OfferCardModel.Input {
             onboardingEndedAt: onboardingEndedAt,
             now: now,
             sleepDay: SleepDayReading.current(baby: baby, sleeps: sleeps, now: now,
-                                              since: Self.sleepsSince(now: now), on: bySleepDay))
+                                              since: Self.sleepsSince(now: now)))
     }
 
     /// The month card's 28 days (the longest window a card reads), and the

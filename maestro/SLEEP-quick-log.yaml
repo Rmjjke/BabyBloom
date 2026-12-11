@@ -4,7 +4,7 @@
 # overlap a saved sleep is refused with that record named; a cancelled sleep
 # saves nothing.
 #
-# A clean store on a pinned clock (12:00), the day plan on. Ids drive the card;
+# A clean store on a pinned clock (12:00). Ids drive the card;
 # menu items and alert buttons are found by text. Every text comes from -e
 # (Maestro 2.x lets a header `env:` override -e, so the flow keeps none):
 #   en: maestro test -e APP_LANG=en -e WOKE="Woke Up" -e FELL="Fell Asleep" \
@@ -26,7 +26,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBNow": "2026-11-30T12:00:00"
 - extendedWaitUntil:
     visible:

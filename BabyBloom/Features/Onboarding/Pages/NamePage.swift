@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Name (page 2 of 9)
+// MARK: - Name (page 2 of 10)
 
 struct NamePage: View {
     @Binding var name: String

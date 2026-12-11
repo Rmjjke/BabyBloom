@@ -80,7 +80,7 @@ one phone's reminders to the other.
 
 **A night is read, not stored.** `Core/SleepDay/` (compiled into the app and
 the widget) turns sleep records into sleep days, with the time from
-`AppClock`. With the day plan on, the readers that count sleep read it
+`AppClock`. The readers that count sleep read it
 (below); the Sleep tab still lists records. `SleepDays.split` walks the pieces in start order
 and joins night-typed pieces into one `SleepNight`, filed on the date of its
 morning: a night begun before noon is its own date's, one begun from noon on
@@ -123,14 +123,14 @@ tab's Today tiles and weekly bars (`SleepTabCounts`; its episodes are the
 day's records, `pieceCount(day:)`, so a night with one waking is two) all
 take an optional reading, so a day's total cannot differ between them. The
 Sleep tab's History list stays records by start time. The store
-bridges fill it only with `DayPlanFlag` on (`SleepDayReading.current`); a
-reader given none counts records as 1.4.0 did. The report's longest sleep
+bridges fill it from the baby's join rule (`SleepDayReading.current`); with
+no baby a reader gets none and counts each record on the day it starts. The report's longest sleep
 is the longest piece, dated by the sleep day it is filed on
 (`PeriodSummary.longestSleepDay`; without a reading, its start's day), the
 CSV stays one row a record, the offer cards' bars count records, and the Live Activity reads the running record. The widget
 shows a finished night as its whole time asleep (`SleepDays.lastSleep`,
-built into both targets) from 36 h of sleep it fetches with the flag on.
-Home's sleep target with the flag on is the table's usual night plus usual
+built into both targets) from 36 h of sleep it fetches.
+Home's sleep target with a baby is the table's usual night plus usual
 day (`SleepUsualTable.dailyTargetMinutes`; the night alone with "No naps").
 `SleepDayReadersTests` reads one seeded week through every reader.
 
@@ -343,18 +343,15 @@ The next-feeding line has no forecast of its own: the reading takes
 feeding" reads, over the same newest feedings (a running one included), and
 `FeedingLine.read` picks the forecast's time while it is ahead, then the
 newest feeding's start as a fact, nothing 12 hours after that start or
-once the forecast ends at 12 months by the birth date. With the day plan on,
-the feeding reminder is rebuilt on every save, stop and delete of a feeding
+once the forecast ends at 12 months by the birth date. The feeding reminder is rebuilt on every save, stop and delete of a feeding
 for that same forecast's time (`NotificationManager.forecastDelay`), so the
 push comes when the line and the widget say; a time already past posts
-nothing. Off, it keeps 1.4.0's anchors: the save moment with the feedings
-before it, a stopped feed's end with the age's interval, a delete's newest
-remaining start.
+nothing.
 `HomeSleepModel.shared` holds the reading (the day, the schedule, the age and
 the running sleep or the one "Continue Timer" can bring back, all of one
 moment) and runs the buttons. A reading writes to
 this phone's settings, so it is made on an event, never while a view is
-drawn, and never with the flag off. `homeSleepUpdates` makes one on every
+drawn. `homeSleepUpdates` makes one on every
 minute, local save, remote store change (debounced 0.5 s), significant time
 change, return to the foreground and appearance of Home. One-tap logging, a
 type change, "Continue Timer", "Put Down Now", "Change to Night Sleep" and the
@@ -422,7 +419,7 @@ constants.
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
 its history.
 
-**A sleep record is checked where it is saved.** With the day plan on, every
+**A sleep record is checked where it is saved.** Every
 form saves through `TimerActions.save(_:location:lengthConfirmed:now:in:)`,
 which reads the store, runs `SleepRecordCheck.problem` (`Core/SleepRecords/`,
 pure) and stores the record or returns the first problem: a skipped time, a
@@ -444,8 +441,7 @@ an end ahead of now, which the check refuses. The sleep timer's start, stop
 and changed start run the same check (below). So does a stopped sleep's type
 (`setType(_:ofStopped:)`), from the question past midnight and from Home's
 "Change to Night Sleep". Not checked: "Continue Timer" (`continueSleep`), the
-Lock Screen's stop, which has nowhere to ask, and, with the flag off, the add
-form (`saveUnchecked`) and both ends of a timer (`startSleep(_:in:)`, `stop`).
+Lock Screen's stop, which has nowhere to ask.
 Undo looks for an overlap only. A stop has one exception: it does not count
 another running sleep as an overlap, since 1.4.0 could leave two timers
 running, and every wake time would be refused. The answers to the questions
@@ -453,8 +449,7 @@ that stop raises have it too (`answersStop`), for the same reason. For all of
 them it covers only a sleep that already runs over the stored record: one
 started after the stop still counts. Home's button and every other edit of
 that record have no exception. Undo can put back a record that already
-overlapped a running sleep. Nothing else can be saved over one with the day
-plan on, so the overlap itself comes only from that stop and its answers, or
+overlapped a running sleep. Nothing else can be saved over one, so the overlap itself comes only from that stop and its answers, or
 from a record stored without the check.
 `SleepRecordDeleter` is the delete of the Sleep screen and Recent activity,
 and cancels the running sleep from the block on Home and the Sleep screen: it
@@ -464,16 +459,14 @@ leaves a `BBUndoLine` in the deleted row's place (`BBHistorySlot`) until the
 screen is left. The delete is real at once; Undo
 writes a `SleepRecordSnapshot` back with every field, its seconds included,
 unless another sleep has taken its time since. `SwipeToDeleteRow(mayKeepRow:)`
-is for these rows alone; every other list that uses it keeps the default. With
-the flag off, the add form, the delete and the rows are 1.4.0's.
+is for these rows alone; every other list that uses it keeps the default.
 
-**A sleep is started and stopped from one block.** With the day plan on,
+**A sleep is started and stopped from one block.**
 `BBSleepLogBlock` is in Home's `BBNextSleepCard` and in the Sleep screen's
-`SleepLogCard`, where it takes the place of the start tiles and the timer
-card. `SleepLogControls` puts it in both with the same actions, and
+`SleepLogCard`; the start tiles and the timer card of 1.4.0 are gone.
+`SleepLogControls` puts it in both with the same actions, and
 `SleepTimerHeading`, `SleepTypeControl` and `SleepCardBox` are shared too.
-Home's active timers then leave the sleep out; with the flag off both screens
-are 1.4.0's.
+Home's active timers leave the sleep out.
 "Fell Asleep" and "Woke Up" save now, "Earlier…" and Change Start Time (in
 "More") open `SleepLogTimeSheet`. Each save is a `SleepLogAttempt`, the
 action and its time, run through `TimerActions.startSleep(at:)`,
@@ -503,7 +496,7 @@ noon tomorrow. The "N min ago" rows come from
 leaves only the picker). `SleepEarlier.rows` drops those at or before a
 running sleep's start.
 
-**A question comes after the save.** With the day plan on, a saved start or
+**A question comes after the save.** A saved start or
 stop can raise questions, whatever the hints switch says.
 `SleepPlanReading.questions(about:after:)` reads them from the store, and only
 for a sleep stored as a nap. The plan is the one at the sleep's own start. At
@@ -551,7 +544,7 @@ request for one sleep. An activity started for it is not counted in analytics
 either, even when it had none before.
 
 **The schedule is changed through one value.** Settings → "Sleep Schedule"
-(`SleepScheduleView`, with the day plan on; it takes no baby, so any stack can
+(`SleepScheduleView`; it takes no baby, so any stack can
 push it) works on `SleepScheduleEdit` (`Core/SleepSchedule/`): what is stored,
 the times held, and the age. The type stores nothing itself, so a page that
 sets a schedule before there is a baby can work on it too. Its `shown` is
@@ -1295,10 +1288,9 @@ Words that had a fixed point size grow the same way: `Typography.scaled(<size>,
 relativeTo: .body, …)` keeps their size, weight and design at Large and then
 follows the text size as body text does: smaller below Large, larger above
 it, most at accessibility sizes. The entry sheets' tile words (with their
-glyphs), the Diaper and Events quick tiles' glyphs, the Sleep start tiles'
-glyph and caption, the Feeding quick tiles' words and captions, the Home
-quick actions' words, the Feeding and Sleep timer cards' labels and the Home
-timer card's subtitle, the Diaper screen's norm chip (word and glyph),
+glyphs), the Diaper and Events quick tiles' glyphs, the Feeding quick tiles'
+words and captions, the Home quick actions' words, the Feeding timer card's
+labels and the Home timer card's subtitle, the Diaper screen's norm chip (word and glyph),
 onboarding's gender tiles (figure and word), stool colour names, slider
 ends and hints use it, and so do the stat card's title, unit and trend chip
 and the Growth gain card's interval, band label and reference line.
@@ -1326,8 +1318,7 @@ size too, xLarge, xxLarge, xxxLarge and accessibility. A row that is an
 sets it a third of a point lower), becomes a grid where the count drops and a
 `VStack` where it reaches one; a row that is a grid at Large takes the count.
 The counts, Large to accessibility:
-- Diaper and Feeding screens' quick-add 3/2/2/2/1; Sleep screen start tiles
-  2/2/2/1/1; Events quick row and `BBStatGrid` (five screens) 2/2/1/1/1.
+- Diaper and Feeding screens' quick-add 3/2/2/2/1; Events quick row and `BBStatGrid` (five screens) 2/2/1/1/1.
 - Stool colours 4/3/3/3/2; Feeding sheet types 3/3/3/2/2 and breast sides
   3/2/2/2/1; Diaper sheet types and Sleep sheet locations 3/3/3/3/2; Add Event
   types and moods 3/3/2/2/2; Sleep sheet types two at every size.
@@ -1350,7 +1341,7 @@ below), where 16 broke «Грязный», and none on the Feeding tile, where 8
 caption on one line keeps clear of the tile's border; es «Agregar manualmente»
 on 402 pt and ru «Добавить вручную» on 375 pt set on two lines.
 The breast-side chip sets its glyph 4 pt from its word, not the default 8. In
-one column a quick or start tile keeps its shape: glyph above word, centred,
+one column a quick tile keeps its shape: glyph above word, centred,
 full width. The profile edit sheet's gender and feeding rows and onboarding's
 gender row, measured at a 320-pt width, drop to one at accessibility sizes;
 the profile feeding row already takes two from xLarge, where «Смешанное» no
@@ -1479,8 +1470,8 @@ fits the card, else one per row; in es the row is wider than the card on a
 320-pt screen from Medium up. Every timer card in the app takes its shape from
 `BBTimerFit` (in `DesignSystem/Components/BBElapsedTimer.swift`): the
 Feeding and Sleep cards' `BBTimerCardHeader` (label over title), Home's
-`ActiveTimerCard` (title over subtitle, its icon plate beside; a sleep there
-only with the day plan off) and `SleepTimerHeading` (in `SleepLogCard` and
+`ActiveTimerCard` (title over subtitle, its icon plate beside; feeding only)
+and `SleepTimerHeading` (in `SleepLogCard` and
 Home's `BBNextSleepCard`; the title alone, plain below the accessibility
 sizes so that it is measured as a whole line) set what is
 running beside the timer while the two fit one line, else above it. The
@@ -1920,19 +1911,17 @@ drift this project has already paid for.
 
 ## Onboarding
 
-Nine pages, ten with the day plan, and **the enum's case order is the flow**:
+Ten pages, and **the enum's case order is the flow**:
 `OnboardingStep` — welcome, name, birth, schedule, feeding, growth, fact,
-growthShowcase, notifications, widgets. `OnboardingStep.flow(dayPlanOn:)`
-drops `schedule` with the flag off, and `next`/`previous` walk that list;
-`OnboardingView` reads the flag once, so a flow never changes shape halfway.
+growthShowcase, notifications, widgets. `OnboardingStep.flow()` is that
+list, and `next`/`previous` walk it.
 The pages after welcome up to `growth` are the quiz (`isQuiz`, progress bar,
-shared bottom nav; `quizProgress(dayPlanOn:)` 0.18/0.40/0.62/0.82/1.0 with the
-schedule page, 0.22/0.50/0.78/1.0 without); the four info pages after
+shared bottom nav; `quizProgress()` 0.18/0.40/0.62/0.82/1.0); the four info pages after
 `growth` — fact, growthShowcase, notifications, widgets — are not, so
 inserting or reordering among them touches neither `quizProgress` nor the nav
 (DECISIONS 2026-09-01).
 
-**The schedule page** (`SchedulePage`, day plan only) asks the usual wake time
+**The schedule page** (`SchedulePage`) asks the usual wake time
 and bedtime right after Birth, whose date and weeks give the defaults. It is
 `SleepScheduleEdit` with nothing stored: `OnboardingView` holds `Saved` (nil =
 the age's default) and the held times in `@State`, builds the edit at the
@@ -1947,17 +1936,17 @@ hides while it does. The nap count is not asked. `createAndFinish` passes the
 parent's times, so a default keeps following the age; Home then opens on the
 card's empty state, the base plan's next slot; from 5 minutes past that time
 (only bedtime can be, with no record) the hero labels it as the plan's
-(`nextsleep.in_plan_soft`) and the card still names no amount. With the
-flag on, the welcome page's promise replaces the tagline, and the notifications page, three facts
-(`OnboardingFacts.dayPlanKeys`) and the last page take the `onboarding.plan.*`
+(`nextsleep.in_plan_soft`) and the card still names no amount. The welcome
+page shows the day plan's promise under the name, and the notifications
+page, three facts of the pool and the last page take the `onboarding.plan.*`
 texts.
 
 Onboarding sells nothing and needs nothing from the store: no product load, no
 price, no plan, no Premium page, and no `SubscriptionManager` in any of its
 views (`OnboardingFlowTests` hosts every page through the flow's switch without one). The last page,
-`WidgetShowcasePage`, says what is free and what Premium adds in
-`OnboardingFreeCard` (fixed strings, no icons, lock or price, the paid half set
-quieter; with the day plan the free half only, and nothing says Premium) and its button is the end of onboarding: it calls
+`WidgetShowcasePage`, says what is free in
+`OnboardingFreeCard` (fixed strings, no icons, lock or price; nothing says
+Premium) and its button is the end of onboarding: it calls
 `createAndFinish()`, which tracks `onboarding_completed`, builds and saves the
 profile, refreshes the widget and hands over to Home 0.4 s later; its
 `isCreating` guard keeps the button disabled from the first tap, so a second
@@ -2223,12 +2212,11 @@ reasons that predate the window.
 intervals are age-scaled and the feeding interval adapts to the parent's own
 logged rhythm. The full catalogue — identifiers, age tables, scheduling
 triggers — is [NOTIFICATIONS.md](NOTIFICATIONS.md); it is a reference, keep it
-in step with the code. With the day plan's switch on, the wake-window
-notification takes the usual-sleep table's usual window for the month
-(none past 36 months); off, it keeps 1.4.0's six bands.
+in step with the code. The sleep reminders are the day plan's
+(`SleepReminderSync`, below); the manager posts none.
 
-Permission is requested from onboarding's own notifications page (page 8 of
-9, beside the pitch that motivates the answer) — never at launch and never
+Permission is requested from onboarding's own notifications page (page 9 of
+10, beside the pitch that motivates the answer) — never at launch and never
 over the Dashboard. A medication's reminder switch asks
 through the same `requestPermission` when iOS has not been asked yet; there
 is no other call site.
@@ -2318,7 +2306,7 @@ except on an ended course and while iOS has notifications off. With no
 `willPresent` in the app's notification delegate, a reminder that comes while
 the app is open is not shown; the medication's screen states the same fact.
 
-**Sleep reminders are rebuilt from the day plan.** With the day plan on,
+**Sleep reminders are rebuilt from the day plan.**
 `SleepReminderPlan` (pure, `Core/SleepPlan`, compiled into the widget too)
 turns today's plan, tomorrow's base plan, the usual-sleep table and this
 device's `SleepPlanDeviceSettings` into the requests that should be pending:
@@ -2347,19 +2335,22 @@ starts no pass. During a night
 waking, before the morning edge, today's chain follows the schedule like
 tomorrow's: the day plan would read the waking as the morning.
 A pass removes every pending sleep-plan id it no longer wants and the
-1.4.0 `bb.sleep.wake_window`, which the plan replaces, and adds each wanted
-one again. Its room is 64 less `NotificationManager.reservedIdentifiers`
-(its fixed ids other than the two sleep ones) less the larger of the
+`legacyIdentifiers` (1.4.0's `bb.sleep.wake_window`, which the plan
+replaces, still pending after an update from 1.4.0; its "still sleeping?"
+shares the plan's `bb.sleep.active` and goes with the plan's own), and adds
+each wanted one again. Its room is 64 less
+`NotificationManager.reservedIdentifiers` (its fixed ids, none of them a
+sleep one) less the larger of the
 pending and the wanted medication reminders, so a sleep reminder never
 takes a medication's place; `SleepReminderPlan.fit` drops tomorrow's from
 the furthest, then the pre-wake, then today's naps from the furthest, and
-never today's bedtime, the own ones or "still sleeping?". With the plan off
-a pass only removes its own ids except `bb.sleep.active`, and
-`NotificationManager` posts the 1.4.0 wake-window and "still sleeping?"
-requests; with it on, the manager's sleep calls post nothing.
+never today's bedtime, the own ones or "still sleeping?".
+`NotificationManager.onSleepStarted` keeps only the first sleep's
+bookkeeping (the baby's name, the first diaper reminder) and posts no sleep
+request.
 
 The sleep reminders screen (`SleepRemindersView`, Settings → Notifications,
-with a baby and the day plan on) edits those device settings: the three plan
+with a baby) edits those device settings: the three plan
 switches with their lead times and up to five own reminders
 (`SleepRemindersEdit` holds the choices, the order by time and the limit;
 "Add Reminder" is gone at five). Each change saves at once and starts a pass.
@@ -2393,7 +2384,7 @@ Each call saves, reloads the widget,
 fires the matching `NotificationManager` hook (a change or a continued sleep
 has none) and then
 `TimerActions.afterChange`, which reconciles the Live Activity. A sleep
-record's save and Undo with the day plan on are here too (see the Domain
+record's save and Undo are here too (see the Domain
 model); they fire a hook only for a sleep saved as running, because the
 plan's reminders follow every save. The add-feeding sheet keeps its own insert but
 calls `afterChange` too. The review prompt stays in the views: a Lock Screen
@@ -2471,8 +2462,8 @@ only `Color("BB…")` and system text styles, since `BBTheme` is not in the
 widget). `LiveActivityRenderDump` renders every state, but only the simulator
 shows the real Island (see knowledge: expanded regions and `fixedSize`). Levers:
 `-BBSeedScenario runningLongFeed` / `runningBottle`, ids `settings.live_activity`,
-`timer.card.feeding`, `timer.card.sleep` (the Sleep screen's running card;
-with the day plan on, Home's card is `home.next_sleep`). Logs: subsystem
+`timer.card.feeding`; a running sleep is in Home's `home.next_sleep` and the
+Sleep screen's `SleepLogCard`. Logs: subsystem
 `com.nenita.app`, category `LiveActivity`.
 
 ## The review prompt
@@ -2788,8 +2779,8 @@ re-read `Configuration`, `TrackingOptions`, `ContextPlugin`, `Sessions`,
 
 | Event | Properties | Emitted from |
 |---|---|---|
-| `onboarding_page_viewed` | `page`: `welcome` \| `name` \| `birth` \| `feeding` \| `growth` \| `fact` \| `growth_showcase` \| `notifications` \| `widgets` \| `schedule` (day plan only; ids, never indexes, so no page after it shifts; `generating` and `premium` are retired with the flow that ended on the paywall, kept so the ids are never reused); `flow_version` (Int: 2, or 3 with the day plan's ten pages) | `OnboardingView`, `.onChange(of: step, initial: true)` — forward and back |
-| `onboarding_completed` | `birth_measurements_known`; `flow_version` (Int: 2, or 3 with the day plan) | `OnboardingView.createAndFinish`, from the widgets page's button; its guard sends it once, and Home then replaces onboarding for good |
+| `onboarding_page_viewed` | `page`: `welcome` \| `name` \| `birth` \| `feeding` \| `growth` \| `fact` \| `growth_showcase` \| `notifications` \| `widgets` \| `schedule` (added with the day plan; ids, never indexes, so no page after it shifts; `generating` and `premium` are retired with the flow that ended on the paywall, kept so the ids are never reused); `flow_version` (Int: 3, the ten pages; 2 was the nine before the day plan) | `OnboardingView`, `.onChange(of: step, initial: true)` — forward and back |
+| `onboarding_completed` | `birth_measurements_known`; `flow_version` (Int: 3, the ten pages; 2 was the nine before the day plan) | `OnboardingView.createAndFinish`, from the widgets page's button; its guard sends it once, and Home then replaces onboarding for good |
 | `paywall_shown` | `source`: `settings` \| `history_lock` \| `locked_card` \| `weekly_chart` \| `doctor_report` \| `offer` (`events` is retired: creating an event is free and nothing raises it; `onboarding` is retired: onboarding has no paywall since 1.4.0); `content` (the offer card's name) only with `offer`; `tracker` (`feeding` \| `sleep` \| `diaper`) only with `weekly_chart` | `PaywallView`, once StoreKit has answered AND the parent is not premium — a subscriber who opens the settings row sees the badge, not an offer. `PaywallView(source:)` has no default, so every presentation site names one |
 | `plan_selected` | `plan`: `weekly` \| `monthly` \| `yearly` | `PlanPickerSection`, on a CHANGE of plan |
 | `purchase_result` | `plan`, `result`: `success` \| `cancelled` \| `failed` \| `pending` \| `already_subscribed` | `SubscriptionManager.purchase`, each branch once, BEFORE `refreshEntitlements()` publishes, so it precedes anything the new entitlement triggers. `already_subscribed` is StoreKit's `.userCancelled` for an Apple ID that owns a plan. An Ask to Buy approved later arrives only via `Transaction.updates`: the listener reports `success` once for a plan the facade saw go `.pending` (`analytics.pendingPurchasePlans`, plan → when), and only for the parent's own purchase (`ownershipType == .purchased`, not family-shared), dated at or after that moment, with `tx.reason == .purchase`; the next purchase attempt and any restore clear the marker |
@@ -3022,21 +3013,25 @@ ended timer.
 The splash plays on **every** cold launch (~5s) — it is `@State`, not
 persisted, and there is no `hasShownSplash` flag.
 
-## The day plan's switch and clock
+## The release switch and the clock
 
-**One switch, `DayPlanFlag`** (`Core/Runtime/`), stands over every visible
-change of the day plan: the screens, the widget and the services that show
-or schedule something ask `DayPlanFlag.isOn`; the engine modules carry no
-flag. Off, the app behaves as 1.4.0. The compiled default is on (since
-1.5.0); on the simulator `-BBDayPlan on|off` overrides it for
-one launch, and a value that is neither calls `fatalError`. The app copies
-the effective value into the App Group at launch (`bb.dayPlan.enabled`) and
-the widget reads that copy, since an extension gets no launch arguments.
+**One switch per release, `ReleaseFlag`** (`Core/Runtime/`), stands over
+every visible change of a release that lands over many changes: the
+screens, the widget and the services that show or schedule something ask
+its `isOn`; the engine modules carry no flag. Off, the app behaves as the
+release before. Each flag has its own compiled default, launch argument and
+App Group key, and `ReleaseFlag.all` lists the flags in force. On the
+simulator `-<argument> on|off` overrides the default for one launch, and a
+value that is neither calls `fatalError`. At launch `ReleaseFlag.mirrorAll()`
+copies each effective value into the App Group, where the widget reads it
+(an extension gets no launch arguments), and removes the keys of retired
+flags (`retiredMirrorKeys`: 1.5's `bb.dayPlan.enabled`). No flag is in force
+now: the day plan's switch was retired once 1.5.0 shipped with it on.
 
 **`AppClock` is the sleep path's clock.** It moved to `Core/Runtime/`, which
 the widget compiles with `Core/SleepSchedule/`, `Core/SleepDay/` and `Core/SleepPlan/`. Timers (`TimerActions`), the
-Sleep tab, `SleepEntry.duration`, the elapsed timer, the history window and
-the wake-window notification read `AppClock.now`, so `-BBNow` moves all of
+Sleep tab, `SleepEntry.duration`, the elapsed timer and the history window
+read `AppClock.now`, so `-BBNow` moves all of
 them together; `DayPlanTestHooksTests` reads those files and fails on a bare
 `Date()` outside a comment or a stored default. A pinned clock stands still:
 `AppClock.ticking(_:)` returns the pin for every `TimelineView` tick, and the
@@ -3115,10 +3110,9 @@ entitlement, spends a rating prompt or swaps the analytics backend:
 | `-BBSkipSplash true` | Skips the splash. `@State`, so it needs a hook. |
 | `-BBSeedScenario <name>` | **Simulator only.** Wipes the database and seeds one deterministic fixture (`lowGain`, `healthy`, `sparseLogs`, `newbornWindow`, `newbornStalePair`, `showcase`, and two with RUNNING timers for the Live Activity: `runningLongFeed` — a left breastfeed at 7 h 58 min plus a 40 min nap, `runningBottle` — a 12 min formula feed; seven for the weekly card, built from `AppClock.now`: `weeklyNormal`, `weeklyFirstWeek`, `weeklyGaps`, `weeklyNewborn`, and three for its gain line without a pair, each `weeklyNormal` with other weighings — `weeklyOneWeighing` (one, in last week), `weeklyWeighedThisWeek` (last week's one plus one an hour before now, or at the week's end in Monday's first hour), `weeklyOlderPair` (a pair in the week before only); and five for the pediatrician screen, also from `AppClock.now`: `doctorMonth` — one visit 20 days ago with 2 asked and 3 open questions, `doctorNoVisit`, `doctorVisitToday`, `doctorTwoVisits` — two visits on one date plus an older one logged late, `doctorEventsCap` — `doctorMonth` plus 24 events (31 inside the free window) and a second visit on day 4, past the free list's 20-row cap. All five share a base of 10 weighings, 182 feeds, 41 sleeps, 140 diapers and 15 baths; the totals are pinned by `SeedScenarioDoctorTests`; and `medsTwoCourses`, also from `AppClock.now`: paracetamol every 6 h with a 24-hour maximum of 4, its latest dose two hours ago, so the next is still to come; vitamin D once a day, its latest 26 hours ago, so allowed now; and two medication events from before medicines, one named and one bare, pinned by `SeedScenarioMedicineTests`; and ten for the offer rule, also from `AppClock.now`, each putting one moment on its threshold or one short of it and writing the end of onboarding: `offerDays2`, `offerDays3`, `offerDays6`, `offerDays7` (records on that many distinct days), `offerWeighingClean` and `offerWeighingFlagged` (one weighing added today, a 3 % dip and a loss past 10 %), `offerOldest14` and `offerOldest16` (the oldest record that many days old), `offerOnboarded27` and `offerOnboarded28` (onboarding ended that many days ago), pinned at any hour by `SeedScenarioOfferTests`; and `pluralSweep`, also from `AppClock.now`, which puts one count n (`-BBCount <n>`, default 21) on every screen that can carry it so plural forms are read live: n doses of a medicine in the last 24 hours with a maximum of n, n questions asked at a visit today, and either an age of n days (n below 7, no weighings) or, from 7, weighings past the newborn window that give a gain interval of n days and a trend drop of `-BBDrop <x.y>` centile spaces (default 1.5; the birth weight is under the 9th centile, so any drop from 1.0 is flagged). The age and the gain interval cannot share one n — the age reads in days only in the first week, the growth cards ignore the first 21 days — and the age wins below 7). The day-plan seeds (`SeedScenario+DayPlan.swift`) are one table: a 6-month-old Mia with four usual days before the case's own pieces, each record placed on clock times of `AppClock.now`'s calendar day (so a daylight-saving day keeps its clock times), a record that starts after now left out and one that ends after now left running. The names are the cases: `dayOnPlan`; `napShort`, `napLong`, `napMissed`; `morningEarly0500`, `morningEarly0530`, `morningLate0930`, `morningLate1000`; `nightBroken3` (three night pieces) with `nightBroken3TopUp0700`, `nightBroken3TopUp0930`, `nightBroken3DayPiece`, `nightBroken3At0559`, `nightBroken3At0601`; `nightWaking0300`, `sleepRunning0300`; `carryOverShort`, `carryOverFull`, `bedtimeEarly`, `nightShort`; `dataThin`, `firstDay`, `dayAbandoned`, `dayNotStarted`, `nightNotLogged`; `age3m` … `age37m` (the eve of that month birthday); `napOrNightAsk`, `napLateStart`, `napOverlong`, `napWokeEarly`, `napCrossedMidnight`, `overlap`, `twoTimers` (two naps running from 09:30 and 09:50, as 1.4.0 could leave them); `updatedFromPrevious` (stores no schedule, as after an update), `scheduleUnfittable` (24 months, wake 07:00, bedtime 23:00: a day 45 min longer than its naps can fill, 22:15 fits) and `remindersFull` (eight medicines with their reminders on, every plan reminder on and five own reminders). Where two pieces overlap now, the earlier one ends at now, so one sleep at most is running (`twoTimers` alone keeps both). `DayPlanSeedTests` pins that no seed holds a record after now and the shape of the main ones. An unrecognised name, or a `-BBCount`/`-BBDrop` that is not a positive number, logs the reason and calls `fatalError` — a typo fails the run instead of quietly testing against the previous fixture's leftovers. |
 | `-BBPseudoLanguage en-XA\|ja-XB` | **Debug simulator builds only** (`DEBUG` and the simulator: a test language has no place in any shipped binary). Serves a pseudo-language's table in place of the stored language's; the plural rule, locale and typesetting follow its base (en, ja). The picker and the stored `appLanguage` are untouched, and the language reverts on a launch without the argument. See § Localization, Pseudo-languages. |
-| `-BBDayPlan on\|off` | **Simulator only.** Turns the day plan on or off for one launch over the compiled default (also true/false, yes/no, 1/0); the App Group copy follows, so the widget sees the same value. Anything else calls `fatalError`. |
 | `-BBKeepSeed true` | **Simulator only.** With `-BBSeedScenario <name>`, relaunches the store that scenario left without wiping it, so a later `-BBNow` steps the same seeded day on. A store left by another scenario, or by none, a store with no baby, or a `-BBNow` before the moment the store was seeded at calls `fatalError`. |
 | `-BBSleepReminderFireIn <s>` | **Simulator only.** Every sleep request (`bb.sleep.` identifiers) fires N seconds from the real clock instead of at its time, keeping the words of its planned time. A plan built under a pinned `-BBNow` puts its times hours away on the real clock, so without it no delivery could be looked at. |
-| `-BBNow <ISO 8601>` | **Simulator only.** Pins `AppClock.now` (e.g. `2026-10-26T00:00:00`, local time), which the weekly card, the Monday notification, the weekly, doctor, medicines and plural-sweep seeds, the pediatrician period length, the visit date's default and upper bound, the Today tile's «last feed … ago», the medication screens (status lines, a dose's default time and the picker's upper bound, a course's end date, the confirmation), the Add Event form's default time and its Medication bound, the offer rule and its seeds, the baby's age, the week charts, the sleep path (timers, the Sleep tab, a sleep's duration, the elapsed timer, the history window, the wake-window notification), the day-plan seeds and the widget (through the App Group copy) read; nothing else moves. A value that does not parse calls `fatalError`. |
+| `-BBNow <ISO 8601>` | **Simulator only.** Pins `AppClock.now` (e.g. `2026-10-26T00:00:00`, local time), which the weekly card, the Monday notification, the weekly, doctor, medicines and plural-sweep seeds, the pediatrician period length, the visit date's default and upper bound, the Today tile's «last feed … ago», the medication screens (status lines, a dose's default time and the picker's upper bound, a course's end date, the confirmation), the Add Event form's default time and its Medication bound, the offer rule and its seeds, the baby's age, the week charts, the sleep path (timers, the Sleep tab, a sleep's duration, the elapsed timer, the history window), the day-plan seeds and the widget (through the App Group copy) read; nothing else moves. A value that does not parse calls `fatalError`. |
 | `-BBWeeklyNotifyIn <s>` | **Simulator only.** Schedules the weekly notification N seconds out, whatever the week holds, so its banner can be looked at. |
 | `-BBLogPendingNotifications true` | **Simulator only.** On every foreground, and after each medication reminder pass, logs each pending notification request with its family (`sleep`, `medication`, `other`) and its next fire date (category `Notifications`), then one line `total N (sleep k, medication m, other o)` against the 64-request ceiling, so a reminder's delivery time is read rather than waited for. |
 | `-BBMedicationNotifyIn <seconds>` | **Simulator only.** Every pending medication reminder fires in N seconds instead of at its time, with the words of its real time, so the banner can be looked at. |

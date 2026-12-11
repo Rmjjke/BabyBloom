@@ -1,8 +1,8 @@
 # Stream B walk (ru, dark): same flow, and the "Не сейчас" branch — which
 # raises no system alert at all and advances immediately.
 #
-# Page order: Welcome → Name → Birth → Feeding → Growth → Fact → Growth
-# showcase → Notifications → Widgets. «Создать мой трекер» on the widgets page,
+# Page order: Welcome → Name → Birth → Schedule → Feeding → Growth → Fact →
+# Growth showcase → Notifications → Widgets. «Составить план дня» on the widgets page,
 # the last one, creates the profile and opens Home with no loader and no
 # paywall; the Fact page and the showcase page both end with a plain «Далее».
 # The copy binds short words to the next one with no-break spaces, so a "."
@@ -14,8 +14,6 @@ appId: com.nenita.app
     stopApp: true
     arguments:
       "-BBSkipSplash": "true"
-      # The nine pages of the day plan off; ONBOARDING-day-plan walks the ten.
-      "-BBDayPlan": "off"
       "-appLanguage": "ru"
       "-appAppearance": "dark"
 
@@ -26,6 +24,8 @@ appId: com.nenita.app
 - tapOn: "Имя ребёнка"
 - inputText: "Мия"
 - pressKey: Enter
+# Name → Birth → Schedule (its default times fit the plan) → Feeding → Growth → Fact.
+- tapOn: "Далее"
 - tapOn: "Далее"
 - tapOn: "Далее"
 - tapOn: "Далее"
@@ -48,23 +48,23 @@ appId: com.nenita.app
 - tapOn: "Далее"
 
 - extendedWaitUntil: { visible: "Включить уведомления", timeout: 20000 }
-- assertVisible: ".*Мия ест и.спит.*"
-- assertVisible: ".*подстраивается под ваш ритм.*"
-- assertVisible: ".*окно бодрствования.*"
-- assertVisible: ".*Без спама.*"
+- assertVisible: "Мия: напоминания о.сне и.кормлениях"
+- assertVisible: ".*средний промежуток между недавними кормлениями.*"
+- assertVisible: ".*перед дневным сном и.перед отбоем.*"
+- assertVisible: ".*Не беспокоить.*"
 - takeScreenshot: 06-notify-ru-dark
 
 # The secondary button: no dialog at all, straight to the widget page.
 - tapOn: "Не сейчас"
-- extendedWaitUntil: { visible: "Всё готово. Трекинг бесплатный", timeout: 20000 }
+- extendedWaitUntil: { visible: "Всё готово. План дня бесплатный", timeout: 20000 }
 - assertNotVisible: "Разрешить"
 - assertVisible: "Мия"
 - assertVisible: ".*Долгое нажатие на домашний экран.*Ночка.*"
-- assertVisible: "Бесплатно.*Кормления, сон, подгузники.*"
-- assertVisible: "Premium.— если захотите.*Графики недели.*"
-- assertVisible: "Создать мой трекер"
+- assertVisible: "Бесплатно.*План дня, напоминания о.сне.*"
+- assertNotVisible: "Premium.— если захотите.*"
+- assertVisible: "Составить план дня"
 - takeScreenshot: 07-widget-ru-dark
-- tapOn: "Создать мой трекер"
+- tapOn: "Составить план дня"
 
 # Straight to Home: no setup loader and no paywall after the last page.
 - extendedWaitUntil: { visible: { id: "tab_home" }, timeout: 20000 }

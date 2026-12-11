@@ -1,6 +1,6 @@
 import SwiftUI
 
-// MARK: - Schedule (page 4 of 10, with the day plan)
+// MARK: - Schedule (page 4 of 10)
 
 /// The usual wake time and bedtime, asked before the baby exists: the flow
 /// holds them and stores them with the baby on the last page. The defaults

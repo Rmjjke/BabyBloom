@@ -1,9 +1,8 @@
 import SwiftUI
 
-// MARK: - Welcome (page 1 of 9, of 10 with the day plan)
+// MARK: - Welcome (page 1 of 10)
 
 struct WelcomePage: View {
-    var dayPlanOn = DayPlanFlag.isOn
     let onStart: () -> Void
     @State private var appear = false
 
@@ -35,22 +34,13 @@ struct WelcomePage: View {
                                 .offset(y: appear ? 0 : 20)
                                 .opacity(appear ? 1 : 0)
 
-                            Group {
-                                if dayPlanOn {
-                                    promise
-                                } else {
-                                    Text("onboarding.tagline".l)
-                                        .font(BBTheme.Typography.scaled(18, relativeTo: .body, weight: .medium, design: .rounded))
-                                        .foregroundStyle(BBTheme.Colors.textPrimary)
-                                        .multilineTextAlignment(.center)
-                                }
-                            }
-                            .offset(y: appear ? 0 : 20)
-                            .opacity(appear ? 1 : 0)
+                            promise
+                                .offset(y: appear ? 0 : 20)
+                                .opacity(appear ? 1 : 0)
                         }
                     }
                 }
-                // A floor, not a height: at the largest sizes the tagline
+                // A floor, not a height: at the largest sizes the promise
                 // takes more lines than 320 pt holds and the hero grows.
                 .frame(minHeight: 320)
 
@@ -80,9 +70,9 @@ struct WelcomePage: View {
         }
     }
 
-    /// The day plan's promise in the tagline's place. The age note stays for
-    /// every parent: the page comes before the birth date, and the feeding
-    /// line on Home stops at 12 months.
+    /// The day plan's promise under the name. The age note is for every
+    /// parent: the page comes before the birth date, and the feeding line on
+    /// Home stops at 12 months.
     private var promise: some View {
         VStack(spacing: BBTheme.Spacing.sm) {
             Text("onboarding.plan.promise_title".l)

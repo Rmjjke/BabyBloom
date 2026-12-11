@@ -7,9 +7,9 @@ import UIKit
 /// every shipped language, on a 320 and a 375-pt screen, with Bold Text off
 /// and on, at the content size the simulator runs (the gate runs the class at
 /// Large, AX1 and AX2): the growth showcase's bullets and its invitation, the
-/// notification bullets, the welcome cards, the feeding names, the growth
-/// page's note, the last page's free and Premium lists and the paywall's
-/// features.
+/// welcome cards, the feeding names, the growth page's note, the last page's
+/// free list and the paywall's features. The notification bullets step down
+/// a size where a word misses, so OnboardingWordFitTests checks them.
 ///
 /// A text laid out narrower than its widest word has broken that word. The
 /// pages stand side by side in one window per language, width and weight, as
@@ -71,12 +71,8 @@ final class OnboardingListsWordFitTests: XCTestCase {
                                                   birthWeightKg: nil, gestationalWeeks: nil, onContinue: {})),
                  texts: { [String(format: "onboarding.showcase.invite".l, name)] },
                  font: noteFont),
-            List(name: "notification bullets",
-                 view: AnyView(NotificationsPage(babyName: name, dayPlanOn: false, onContinue: {})),
-                 texts: { ["onboarding.notify.b1".l, "onboarding.notify.b2".l, "onboarding.notify.b3".l] },
-                 font: bulletFont),
             List(name: "welcome cards",
-                 view: AnyView(WelcomePage(dayPlanOn: false, onStart: {})),
+                 view: AnyView(WelcomePage(onStart: {})),
                  texts: { ["onboarding.feature.feeding".l, "onboarding.feature.sleep".l,
                            "onboarding.feature.growth".l, "nav.diapers".l] },
                  font: BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded)),
@@ -91,8 +87,8 @@ final class OnboardingListsWordFitTests: XCTestCase {
                  texts: { ["onboarding.growth_unknown_note".l] },
                  font: noteFont),
             List(name: "free card",
-                 view: AnyView(WidgetShowcasePage(babyName: name, isFinishing: false, dayPlanOn: false, onFinish: {})),
-                 texts: { ["onboarding.widget.free_list".l, "onboarding.widget.premium_list".l] },
+                 view: AnyView(WidgetShowcasePage(babyName: name, isFinishing: false, onFinish: {})),
+                 texts: { ["onboarding.plan.free_list".l] },
                  font: BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded),
                  inCombined: true),
             List(name: "paywall features",

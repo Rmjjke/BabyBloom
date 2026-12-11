@@ -24,10 +24,10 @@ final class OnboardingWordFitTests: XCTestCase {
 
     /// Places a language is known not to fit, keyed by the string key, the
     /// window's width, the size (Large, AX1, AX2) and " bold" with Bold Text
-    /// ("onboarding.notify.b1 320 AX2 bold"; a cut tagline is
-    /// "onboarding.tagline lines 320 AX2"); a page past the screen's edges
-    /// is keyed by the page ("welcome edges 272 Large"; also notifications,
-    /// feeding, growth, birth); feeding rows of uneven heights are keyed
+    /// ("onboarding.plan.notify_b1 320 AX2 bold"; a cut promise is
+    /// "onboarding.plan.promise_title lines 320 AX2"); a page past the
+    /// screen's edges is keyed by the page ("welcome edges 272 Large"; also
+    /// notifications, feeding, growth, birth); feeding rows of uneven heights are keyed
     /// "feeding rows <width> <size>[ bold]" (width = the heights' spread,
     /// room = the 3.5-pt tolerance).
     private static let knownMisses: [KnownMiss] = [
@@ -65,9 +65,9 @@ final class OnboardingWordFitTests: XCTestCase {
         for language in FitLanguage.all {
             language.apply()
             let qualifier = "272 Large"
-            let welcome = try page(WelcomePage(dayPlanOn: false, onStart: {}), screen, language, "welcome edges \(qualifier)")
+            let welcome = try page(WelcomePage(onStart: {}), screen, language, "welcome edges \(qualifier)")
             let titles = try texts(welcomeTitleKeys, in: welcome, "\(language) \(qualifier)")
-            try assertTaglineWhole(in: welcome, language, qualifier)
+            try assertPromiseWhole(in: welcome, language, qualifier)
             // Unpinned languages: only whole words, no shape.
             if let stacked = stackedIn[language] {
                 assertShape(titles.map(\.element), stacked: stacked, under: 40, beside: 98, "\(language) \(qualifier)")
@@ -76,50 +76,24 @@ final class OnboardingWordFitTests: XCTestCase {
         }
     }
 
-    // MARK: - The notifications bullets
-
-    /// A 240-pt window at Large leaves a bullet 96 pt beside its icon. ru
-    /// «подстраивается» (about 110) misses it, so all three go under their
-    /// icons, at the card's leading edge (the page's 24 and the card's 24); en
-    /// «suggested» (about 69) and es «calculamos» (about 74) fit, so English
-    /// and Spanish keep them beside, past the 32-pt icon.
-    func testTheNotificationBulletsGoUnderTheIconsWhereAWordMisses() throws {
-        try requireSize(.large)
-        let screen = CGSize(width: 240, height: 1400)
-        let stackedIn: [FitLanguage: Bool] = [.real(.ru): true, .real(.en): false, .real(.es): false]
-        for language in FitLanguage.all {
-            language.apply()
-            let qualifier = "240 Large"
-            let bullets = try texts(notificationBulletKeys,
-                                    in: page(NotificationsPage(babyName: "Mia", dayPlanOn: false, onContinue: {}), screen,
-                                             language, "notifications edges \(qualifier)"),
-                                    "\(language) \(qualifier)")
-            // Unpinned languages: only whole words, no shape.
-            if let stacked = stackedIn[language] {
-                assertShape(bullets.map(\.element), stacked: stacked, under: 48, beside: 96, "\(language) \(qualifier)")
-            }
-            assertWordsWhole(bullets, bulletFont, language, qualifier)
-        }
-    }
-
     // MARK: - The optional-measure switch
 
     /// The switch beside its title and hint leaves them about 90 pt in a
     /// 240-pt window at Large: en «Circumference» (110), ru «Окружность» (97)
     /// and «корректированному» (118) miss it, so the switch goes under the
-    /// hint at the title's x; en «Preterm» (58) and «compared» (55) fit, so
-    /// the preterm switch in English stays beside. On a 320-pt screen every
-    /// word fits and every switch stays beside.
+    /// hint at the title's x; the preterm switch in English is not pinned,
+    /// only its words. On a 320-pt screen every word fits and every switch
+    /// stays beside.
     func testTheSwitchGoesUnderItsTitleWhereAWordMisses() throws {
         try requireSize(.large)
         let stackedIn: [FitLanguage: [Surface: Bool]] = [
-            .real(.ru): [.growthSwitch: true, .birthSwitch: true, .birthSwitchPlan: true],
-            .real(.en): [.growthSwitch: true, .birthSwitch: false],
+            .real(.ru): [.growthSwitch: true, .birthSwitch: true],
+            .real(.en): [.growthSwitch: true],
         ]
         for language in FitLanguage.all {
             language.apply()
             for width: CGFloat in [240, 320] {
-                for surface in [Surface.growthSwitch, .birthSwitch, .birthSwitchPlan] {
+                for surface in [Surface.growthSwitch, .birthSwitch] {
                     // Only en and ru are pinned: elsewhere the switch's place
                     // is free, its texts' words are not.
                     var stacked: Bool?
@@ -223,24 +197,14 @@ final class OnboardingWordFitTests: XCTestCase {
                         expectedStacked(surface, width: width, language: language, bold: bold, size: size)
                     }
 
-                    let welcome = try page(WelcomePage(dayPlanOn: false, onStart: {}), screen, language,
+                    let welcome = try page(WelcomePage(onStart: {}), screen, language,
                                            "welcome edges \(qualifier)", weight: weight)
                     let titles = try texts(welcomeTitleKeys, in: welcome, "\(name) welcome")
-                    try assertTaglineWhole(in: welcome, bold: bold, language, qualifier)
+                    try assertPromiseWhole(in: welcome, bold: bold, language, qualifier)
                     if let stacked = expected(.welcome) {
                         assertShape(titles.map(\.element), stacked: stacked, under: 40, beside: 98, "\(name) welcome")
                     }
                     assertWordsWhole(titles, welcomeFont, bold: bold, language, qualifier)
-
-                    let bullets = try texts(notificationBulletKeys,
-                                            in: page(NotificationsPage(babyName: "Mia", dayPlanOn: false, onContinue: {}), screen,
-                                                     language, "notifications edges \(qualifier)", weight: weight),
-                                            "\(name) notifications")
-                    if let stacked = expected(.notifications) {
-                        assertShape(bullets.map(\.element), stacked: stacked, under: 48, beside: 96,
-                                    "\(name) notifications")
-                    }
-                    assertWordsWhole(bullets, bulletFont, bold: bold, language, qualifier)
 
                     let feeding = try page(feedingPage(), screen, language, "feeding edges \(qualifier)", weight: weight)
                     try assertFeedingRows(in: feeding, stacked: expected(.feedingRows), bold: bold, language, qualifier)
@@ -253,21 +217,20 @@ final class OnboardingWordFitTests: XCTestCase {
                     try assertTitle("onboarding.name_title", in: namePage, column: width - 48, bold: bold,
                                     language, qualifier)
 
-                    // The day plan's pages: the schedule's title past title3
-                    // (fi «nukkumaanmenoajat?») and a bullet under its icon
-                    // (da «Søvnpåmindelserne») step down a size.
+                    // The schedule's title past title3 (fi «nukkumaanmenoajat?»)
+                    // and a bullet under its icon (da «Søvnpåmindelserne»)
+                    // step down a size.
                     let schedule = try page(schedulePage(), screen, language, "schedule edges \(qualifier)",
                                             weight: weight)
                     try assertTitle("onboarding.plan.schedule_title", in: schedule, column: width - 48, bold: bold,
                                     language, qualifier)
-                    let planBullets = try texts(planBulletKeys,
-                                                in: page(NotificationsPage(babyName: "Mia", dayPlanOn: true,
-                                                                           onContinue: {}),
-                                                         screen, language, "plan notifications edges \(qualifier)",
-                                                         weight: weight),
-                                                "\(name) plan notifications")
+                    let bullets = try texts(bulletKeys,
+                                            in: page(NotificationsPage(babyName: "Mia", onContinue: {}),
+                                                     screen, language, "notifications edges \(qualifier)",
+                                                     weight: weight),
+                                            "\(name) notifications")
                     // The page's 24 a side and the card's 24.
-                    assertBullets(planBullets, column: width - 96, bold: bold, language, qualifier)
+                    assertBullets(bullets, column: width - 96, bold: bold, language, qualifier)
 
                     // The page's 24 a side, the card's 16, the ring and its gap.
                     let showcase = try page(showcasePage(), screen, language, "showcase edges \(qualifier)",
@@ -280,7 +243,7 @@ final class OnboardingWordFitTests: XCTestCase {
                     try assertPercentileCard(in: growthCard, column: width - 32 - 32 - 72, size: size, bold: bold,
                                              language, "\(qualifier) growth screen")
 
-                    for surface in [Surface.growthSwitch, .birthSwitch, .birthSwitchPlan] {
+                    for surface in [Surface.growthSwitch, .birthSwitch] {
                         try assertSwitch(surface, on: screen, stacked: expected(surface), weight: weight,
                                          language, qualifier)
                     }
@@ -289,8 +252,7 @@ final class OnboardingWordFitTests: XCTestCase {
         }
     }
 
-    /// `birthSwitchPlan`: the same switch with the day plan's hint.
-    private enum Surface { case welcome, notifications, feedingRows, growthSwitch, birthSwitch, birthSwitchPlan }
+    private enum Surface { case welcome, feedingRows, growthSwitch, birthSwitch }
 
     /// nil where a word lands within a few points of its column, or in Bold
     /// Text: there only the words are checked. On 375 every word fits beside.
@@ -302,15 +264,14 @@ final class OnboardingWordFitTests: XCTestCase {
         let ax2 = size == .accessibilityLarge
         switch (surface, language.base) {
         // «Подгузники», «Смешанное» and «корректированному» miss by 8 pt or more.
-        case (.welcome, .ru), (.feedingRows, .ru), (.birthSwitch, .ru), (.birthSwitchPlan, .ru): return true
-        case (.notifications, .ru): return ax2 ? true : nil
+        case (.welcome, .ru), (.feedingRows, .ru), (.birthSwitch, .ru): return true
         // «Окружность» lands on its column at AX2; at AX1 it fits.
         case (.growthSwitch, .ru): return ax2 ? nil : false
         // «Circumference» misses at AX2 and lands on its column at AX1.
         case (.growthSwitch, .en): return ax2 ? true : nil
-        case (.welcome, .en), (.notifications, .en), (.feedingRows, .en), (.birthSwitch, .en): return false
+        case (.welcome, .en), (.feedingRows, .en): return false
         case (.welcome, .es): return ax2 ? true : nil
-        case (.notifications, .es), (.feedingRows, .es): return false
+        case (.feedingRows, .es): return false
         default: return nil
         }
     }
@@ -319,7 +280,7 @@ final class OnboardingWordFitTests: XCTestCase {
 
     private var welcomeFont: Font { BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded) }
     private var bulletFont: Font { BBTheme.Typography.scaled(14, relativeTo: .body, weight: .medium, design: .rounded) }
-    private var taglineFont: Font { BBTheme.Typography.scaled(18, relativeTo: .body, weight: .medium, design: .rounded) }
+    private var promiseFont: Font { BBTheme.Typography.scaled(18, relativeTo: .body, weight: .medium, design: .rounded) }
     private var switchTitleFont: Font { BBTheme.Typography.scaled(16, relativeTo: .body, weight: .semibold, design: .rounded) }
     private var switchHintFont: Font { BBTheme.Typography.scaled(12, relativeTo: .body, weight: .regular, design: .rounded) }
     private var feedingNameFont: Font { BBTheme.Typography.scaled(17, relativeTo: .body, weight: .semibold, design: .rounded) }
@@ -338,10 +299,8 @@ final class OnboardingWordFitTests: XCTestCase {
 
     private let welcomeTitleKeys = ["onboarding.feature.feeding", "onboarding.feature.sleep",
                                     "onboarding.feature.growth", "nav.diapers"]
-    private let notificationBulletKeys = ["onboarding.notify.b1", "onboarding.notify.b2", "onboarding.notify.b3"]
-
-    private let planBulletKeys = ["onboarding.plan.notify_b1", "onboarding.plan.notify_b2",
-                                  "onboarding.plan.notify_b3"]
+    private let bulletKeys = ["onboarding.plan.notify_b1", "onboarding.plan.notify_b2",
+                              "onboarding.plan.notify_b3"]
 
     private func feedingPage() -> FeedingPage {
         FeedingPage(feedingType: .constant(.breast), babyName: "Mia", onBack: {})
@@ -383,9 +342,9 @@ final class OnboardingWordFitTests: XCTestCase {
         let birth = Date().addingTimeInterval(-60 * 86_400)
         let elements = try page(BirthPage(birthDate: .constant(birth), gender: .constant(.female),
                                           gestationalWeeks: .constant(34), wasBornEarly: .constant(true),
-                                          onBack: {}, dayPlanOn: surface == .birthSwitchPlan),
+                                          onBack: {}),
                                 screen, language, "birth edges \(qualifier)", weight: weight)
-        return ("form.preterm", BirthPage.pretermHintKey(dayPlanOn: surface == .birthSwitchPlan), elements)
+        return ("form.preterm", BirthPage.pretermHintKey, elements)
     }
 
     /// The page on the flow's ground, as OnboardingView stacks them, read once
@@ -662,18 +621,19 @@ final class OnboardingWordFitTests: XCTestCase {
 
     private static var faceWidths: [String: CGFloat] = [:]
 
-    /// The tagline under the brand name keeps every line it needs: as tall as
-    /// the same text needs at its own width, and no word broken. The hero once
-    /// had a fixed 320-pt height, and at AX2 the tagline lost its last lines.
-    private func assertTaglineWhole(in elements: [HostedAccessibility.Element], bold: Bool = false,
+    /// The promise's title under the brand name keeps every line it needs: as
+    /// tall as the same text needs at its own width, and no word broken. The
+    /// hero once had a fixed 320-pt height, and at AX2 its text lost its last
+    /// lines.
+    private func assertPromiseWhole(in elements: [HostedAccessibility.Element], bold: Bool = false,
                                     _ language: FitLanguage, _ qualifier: String,
                                     file: StaticString = #filePath, line: UInt = #line) throws {
-        let tagline = try texts(["onboarding.tagline"], in: elements, "\(language) \(qualifier)")
-        assertWordsWhole(tagline, taglineFont, bold: bold, language, qualifier, file: file, line: line)
-        let text = tagline[0].element
-        let needed = height(of: Text(text.label).font(taglineFont).multilineTextAlignment(.center),
+        let title = try texts(["onboarding.plan.promise_title"], in: elements, "\(language) \(qualifier)")
+        assertWordsWhole(title, promiseFont, bold: bold, language, qualifier, file: file, line: line)
+        let text = title[0].element
+        let needed = height(of: Text(text.label).font(promiseFont).multilineTextAlignment(.center),
                             in: text.frame.width + 0.5, bold: bold)
-        check(language, "onboarding.tagline lines \(qualifier)",
+        check(language, "onboarding.plan.promise_title lines \(qualifier)",
               text.frame.height + 1 < needed ? "cut: \(points(text.frame.height)) tall of \(points(needed))" : nil,
               file: file, line: line)
     }

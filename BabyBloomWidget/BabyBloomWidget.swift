@@ -135,8 +135,7 @@ struct BabyBloomProvider: TimelineProvider {
         let now = AppClock.now
         let todayCount = feedings.filter { Calendar.current.isDate($0.startTime, inSameDayAs: now) }.count
 
-        // Home's next-feeding line reads the same function, and with the day
-        // plan on so does the feeding reminder.
+        // Home's next-feeding line and the feeding reminder read the same function.
         let nextFeed = FeedingRhythm.forecast(newestFirst: feedings.map(\.startTime),
                                               ageMonths: baby.ageInMonths)?.next
 
@@ -168,11 +167,11 @@ struct BabyBloomProvider: TimelineProvider {
 }
 
 extension BabyBloomProvider {
-    /// With the day plan on, a finished night reads as the whole night asleep,
-    /// as the app files it, not as its last piece. nil keeps the record's own
-    /// length: the flag is off, or the newest sleep is still running.
+    /// A finished night reads as the whole night asleep, as the app files it,
+    /// not as its last piece. nil keeps the record's own length while the
+    /// newest sleep is still running.
     static func sleepDayLength(of newest: SleepEntry, baby: Baby, in ctx: ModelContext, now: Date) -> String? {
-        guard DayPlanFlag.isOn, newest.endTime != nil else { return nil }
+        guard newest.endTime != nil else { return nil }
         let since = newest.startTime.addingTimeInterval(-SleepDays.lookBack)
         let descriptor = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.startTime >= since })
         let pieces = ((try? ctx.fetch(descriptor)) ?? []).map(SleepPiece.init)

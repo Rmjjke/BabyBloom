@@ -14,6 +14,26 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — The day plan's switch is retired; a release flag is a generic type with a key per release
+
+**The 1.4.0 paths went with the switch.** 1.5.0 shipped with the day plan on
+for everyone, so the off side (1.4.0's sleep card, add form, onboarding
+pages, wake-window notifications and counts by start time) was code that no
+parent could reach and every change had to keep compiling and testing. It
+was removed whole, with its tests, rather than left behind a constant `true`.
+One piece stays on purpose: the removal of 1.4.0's pending sleep requests on
+every reminder pass, because a parent can still update from 1.4.0 straight
+to this version, and those requests would otherwise fire once at the old
+wake-window times.
+
+**The mechanism stays, as `ReleaseFlag`.** The next release lands over many
+changes too, and the reasons of 2026-12-01 hold: a compiled default keeps
+every intermediate build shippable, a simulator launch argument lets a check
+see either side of one build, and the widget reads the app's App Group copy.
+Each release gets its own argument and key instead of reusing the old ones:
+a reused key would let a copy written by an older build be read as the new
+release's value. Retired keys are removed at launch for the same reason.
+
 ## 2026-12-02 — The day plan's events report which uses a day had, the next day
 
 **What.** Eight events show whether the day plan is used: the Home card's

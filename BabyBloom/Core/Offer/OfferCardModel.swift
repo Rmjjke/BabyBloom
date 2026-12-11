@@ -65,7 +65,7 @@ struct OfferCardModel: Equatable {
         var onboardingEndedAt: Date
         var now: Date
         var calendar: Calendar = .current
-        /// With the day plan on: the sleep totals are read by sleep day. The
+        /// The sleep totals are read by sleep day (nil without a baby). The
         /// bars keep counting records: they show logging, not sleep.
         var sleepDay: SleepDayReading? = nil
     }

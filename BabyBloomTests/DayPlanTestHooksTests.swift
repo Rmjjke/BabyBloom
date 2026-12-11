@@ -2,7 +2,7 @@ import XCTest
 import SwiftData
 @testable import BabyBloom
 
-/// The switch, the clock and the levers the day plan is checked with.
+/// The clock and the levers the day plan is checked with.
 final class DayPlanTestHooksTests: XCTestCase {
 
     private var suite: UserDefaults!
@@ -17,33 +17,6 @@ final class DayPlanTestHooksTests: XCTestCase {
     override func tearDown() {
         suite.removePersistentDomain(forName: suiteName)
         super.tearDown()
-    }
-
-    // MARK: The flag
-
-    /// The release ships the day plan; only the simulator lever turns it off.
-    func testTheFlagIsCompiledOn() {
-        XCTAssertTrue(DayPlanFlag.compiledDefault)
-        XCTAssertTrue(DayPlanFlag.isOn, "the test host launches without -BBDayPlan")
-    }
-
-    func testTheLaunchArgumentReadsOnAndOffInAnySpelling() {
-        XCTAssertEqual(DayPlanFlag.resolve(argument: nil), true)
-        XCTAssertEqual(DayPlanFlag.resolve(argument: nil, default: false), false)
-        for on in ["on", "ON", "true", "yes", "1"] { XCTAssertEqual(DayPlanFlag.resolve(argument: on), true, on) }
-        for off in ["off", "Off", "false", "no", "0"] { XCTAssertEqual(DayPlanFlag.resolve(argument: off), false, off) }
-        // A typo is not "off": the launch traps instead of running the wrong app.
-        XCTAssertNil(DayPlanFlag.resolve(argument: "onn"))
-    }
-
-    /// The widget reads the copy; before the app's first launch there is none.
-    func testTheWidgetReadsTheMirroredFlag() {
-        XCTAssertEqual(DayPlanFlag.read(from: suite), DayPlanFlag.compiledDefault)
-        suite.set(false, forKey: DayPlanFlag.mirrorKey)
-        XCTAssertFalse(DayPlanFlag.read(from: suite))
-        DayPlanFlag.mirror(into: suite)
-        XCTAssertEqual(suite.object(forKey: DayPlanFlag.mirrorKey) as? Bool, true,
-                       "the launch's value replaces a previous launch's")
     }
 
     // MARK: The clock

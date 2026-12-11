@@ -9,7 +9,7 @@ import SwiftData
 /// never filter one way here and another there.
 extension DoctorReportSummary.Input {
     init(baby: Baby, feeds: [FeedingEntry], sleeps: [SleepEntry], diapers: [DiaperEntry],
-         growth: [GrowthEntry], events: [CustomEvent] = [], bySleepDay: Bool = DayPlanFlag.isOn) {
+         growth: [GrowthEntry], events: [CustomEvent] = []) {
         self.init(
             feeds: feeds.map { Feed(start: $0.startTime, end: $0.endTime, type: $0.type, volumeML: $0.volumeML) },
             sleeps: sleeps.map { Sleep(start: $0.startTime, end: $0.endTime, type: $0.type) },
@@ -26,7 +26,7 @@ extension DoctorReportSummary.Input {
             correctedBirthDate: baby.correctedBirthDate,
             birthWeightKg: baby.birthWeightKg,
             isMale: baby.gender == .male,
-            sleepRule: bySleepDay ? baby.sleepJoinRule : nil)
+            sleepRule: baby.sleepJoinRule)
     }
 
     /// The rows a period reads, for `ReportDataSection`'s queries and `load`

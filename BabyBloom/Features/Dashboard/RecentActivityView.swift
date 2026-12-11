@@ -114,7 +114,7 @@ struct RecentActivityView: View {
                     .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("recent.event_row.\(eventNumber(of: customEvent, in: rows))")
             }
-        } else if case .sleep(let sleep) = event, DayPlanFlag.isOn {
+        } else if case .sleep(let sleep) = event {
             SwipeToDeleteRow(onDelete: { delete(event) }, mayKeepRow: true) {
                 row(for: event)
                     .sleepRecordRow(sleep, deleter: sleepDeleter) { editedSleep = $0 }

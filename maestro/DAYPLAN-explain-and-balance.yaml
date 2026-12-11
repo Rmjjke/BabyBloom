@@ -1,4 +1,4 @@
-# The day plan screen's last two parts, with the day plan on:
+# The day plan screen's last two parts:
 #   - "How the Plan Works" opens a sheet of steps, the guide line last, and closes;
 #   - the day balance is off until its switch on the Sleep Schedule screen is on;
 #     then it shows the day's sleep against the usual range, and its result line
@@ -23,7 +23,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "dayOnPlan"
       "-BBNow": "2026-11-30T11:30:00"
 - extendedWaitUntil:
@@ -105,7 +104,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "nightWaking0300"
       "-BBNow": "2026-11-30T03:00:00"
 - extendedWaitUntil:
@@ -157,7 +155,6 @@ tags: [regression, day-plan]
       "-hasCompletedOnboarding": "true"
       "-appLanguage": "${APP_LANG}"
       "-appAppearance": "light"
-      "-BBDayPlan": "on"
       "-BBSeedScenario": "dayAbandoned"
       "-BBNow": "2026-11-30T15:30:00"
 - extendedWaitUntil:

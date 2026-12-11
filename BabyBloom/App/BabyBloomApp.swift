@@ -27,10 +27,10 @@ struct BabyBloomApp: App {
         // since the last launch (which relaunched the app) becomes the stored
         // one, so `appLanguage` below already reads it.
         _ = LocalizationManager.adoptPerAppLanguageChange()
-        // The widget gets no launch arguments: it reads this launch's flag
+        // The widget gets no launch arguments: it reads this launch's flags
         // and pinned clock from the App Group, written before any timeline
         // reload this launch can trigger.
-        DayPlanFlag.mirror()
+        ReleaseFlag.mirrorAll()
         AppClock.mirrorPin()
         // The manager starts from the App Group, which the widget needs; the
         // app's truth is the picker's value. Handed over before the first view:
@@ -66,7 +66,7 @@ struct BabyBloomApp: App {
                         // The line the offer rule counts the app's own days from.
                         OnboardingEnd.record(now: AppClock.now)
                         // Only a parent who updated is asked to check the schedule.
-                        if DayPlanFlag.isOn { SleepPlanDeviceSettings().markScheduleCheckDone() }
+                        SleepPlanDeviceSettings().markScheduleCheckDone()
                         hasCompletedOnboarding = true
                     })
                 }

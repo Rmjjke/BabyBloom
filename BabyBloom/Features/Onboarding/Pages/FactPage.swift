@@ -1,12 +1,11 @@
 import SwiftUI
 
-// MARK: - Fact / delight (page 6 of 9)
+// MARK: - Fact / delight (page 7 of 10)
 
 struct FactPage: View {
     let babyName: String
     let birthDate: Date
     let feedingType: Baby.FeedingType
-    var dayPlanOn = DayPlanFlag.isOn
     let onContinue: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -40,7 +39,7 @@ struct FactPage: View {
                         .background(BBTheme.Colors.surface)
                         .cornerRadius(BBTheme.Radius.pill)
 
-                    Text(OnboardingFacts.body(for: fact, name: babyName, dayPlanOn: dayPlanOn))
+                    Text(OnboardingFacts.body(for: fact, name: babyName))
                         .font(BBTheme.Typography.scaled(17, relativeTo: .body, weight: .medium, design: .rounded))
                         .foregroundStyle(BBTheme.Colors.textPrimary)
                         .multilineTextAlignment(.center)

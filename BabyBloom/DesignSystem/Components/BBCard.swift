@@ -496,10 +496,9 @@ struct SwipeToDeleteRow<Content: View>: View {
     var title: String = "button.delete"
     var systemImage: String = "trash.fill"
     var tint: Color = .red
-    /// Sleep rows only, with the day plan on: their delete can ask first and
-    /// keep the row, so the row closes as its button is tapped. VoiceOver gets
-    /// the action by name on the row, which must be one element, and not the
-    /// button behind it. Off, the row is what every other list has.
+    /// Sleep rows only: their delete can ask first and keep the row, so the
+    /// row closes as its button is tapped. VoiceOver gets the action by name
+    /// on the row, which must be one element, and not the button behind it.
     var mayKeepRow = false
     @ViewBuilder let content: () -> Content
 

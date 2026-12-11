@@ -13,8 +13,6 @@ final class NotificationManager: @unchecked Sendable {
     private enum NID: String, CaseIterable {
         case feedingReminder     = "bb.feeding.reminder"
         case feedingActiveBF     = "bb.feeding.active.bf"
-        case sleepWakeWindow     = "bb.sleep.wake_window"
-        case sleepActive         = "bb.sleep.active"
         case diaperReminder      = "bb.diaper.reminder"
         case engageMeasurements  = "bb.engage.measurements"
         case engageMonthlyGrowth = "bb.engage.monthly_growth"
@@ -25,15 +23,11 @@ final class NotificationManager: @unchecked Sendable {
         case growthGainLow       = "bb.growth.gain_low"
     }
 
-    /// The ids this manager keeps whatever the day plan: the sleep
-    /// reminders' budget leaves them room. The wake window is the plan's to
-    /// replace, and "Still sleeping?" is counted among the plan's.
+    /// The ids this manager keeps: the sleep reminders' budget leaves them
+    /// room. Every sleep request is `SleepReminderSync`'s.
     static var reservedIdentifiers: [String] {
-        NID.allCases.filter { $0 != .sleepWakeWindow && $0 != .sleepActive }.map(\.rawValue)
+        NID.allCases.map(\.rawValue)
     }
-
-    /// 1.4.0's wake-window request, which the day plan's reminders replace.
-    static let wakeWindowIdentifier = NID.sleepWakeWindow.rawValue
 
     // MARK: - UserDefaults keys
 
@@ -174,19 +168,14 @@ final class NotificationManager: @unchecked Sendable {
 
     /// Call every time a feeding entry is created.
     /// - Parameters:
-    ///   - recentFeedingTimes: dates of the last ≤7 feedings before this one
-    ///     (supplied by the view). When ≥3 are available, the reminder uses the
-    ///     observed average interval (+10 min buffer); otherwise it falls back
-    ///     to the age-based table.
     ///   - runningBreastfeedStart: the start of the newest breastfeed still
     ///     running after the save (`TimerActions.runningBreastfeedStart`),
     ///     whichever feeding was saved: a bottle logged meanwhile must not
     ///     take that feed's long-feed alert away.
-    ///   - feedingsNow: the newest starts after the save, newest first. With
-    ///     the day plan on the reminder follows their forecast instead.
+    ///   - feedingsNow: the newest starts after the save, newest first; the
+    ///     reminder follows their forecast.
     func onFeedingSaved(ageMonths: Int, babyName: String, runningBreastfeedStart: Date?,
-                        recentFeedingTimes: [Date] = [],
-                        feedingsNow: [Date], dayPlanOn: Bool = DayPlanFlag.isOn) {
+                        feedingsNow: [Date]) {
         storeBabyName(babyName)
         let isFirst = !UserDefaults.standard.bool(forKey: kFirstFeeding)
         if isFirst {
@@ -196,27 +185,22 @@ final class NotificationManager: @unchecked Sendable {
         }
         // Re-schedule feeding reminder from now.
         cancel(.feedingReminder)
-        postFeedingReminder(in: dayPlanOn
-            ? forecastDelay(newestFirst: feedingsNow, ageMonths: ageMonths)
-            : feedingReminderInterval(ageMonths: ageMonths, recentFeedingTimes: recentFeedingTimes))
+        postFeedingReminder(in: forecastDelay(newestFirst: feedingsNow, ageMonths: ageMonths))
         repostLongFeedAlert(runningBreastfeedStart: runningBreastfeedStart)
     }
 
-    /// Call when a feeding timer is stopped. With the day plan on the
-    /// reminder keeps the forecast's time, which counts from the feed's start
-    /// (`feedingsNow`: the newest starts, newest first); off, it runs the
-    /// age's interval from the stop. `runningBreastfeedStart` is read after
-    /// the stop is saved: another breastfeed still running keeps its alert.
-    func onFeedingTimerStopped(ageMonths: Int, runningBreastfeedStart: Date?, feedingsNow: [Date],
-                               dayPlanOn: Bool = DayPlanFlag.isOn) {
+    /// Call when a feeding timer is stopped. The reminder keeps the
+    /// forecast's time, which counts from the feed's start (`feedingsNow`:
+    /// the newest starts, newest first), not from the stop.
+    /// `runningBreastfeedStart` is read after the stop is saved: another
+    /// breastfeed still running keeps its alert.
+    func onFeedingTimerStopped(ageMonths: Int, runningBreastfeedStart: Date?, feedingsNow: [Date]) {
         repostLongFeedAlert(runningBreastfeedStart: runningBreastfeedStart)
         cancel(.feedingReminder)
-        postFeedingReminder(in: dayPlanOn
-            ? forecastDelay(newestFirst: feedingsNow, ageMonths: ageMonths)
-            : feedingInterval(ageMonths: ageMonths))
+        postFeedingReminder(in: forecastDelay(newestFirst: feedingsNow, ageMonths: ageMonths))
     }
 
-    /// With the day plan on, the feeding reminder fires at the time Home's
+    /// The feeding reminder fires at the time Home's
     /// next-feeding line and the widget show: `FeedingRhythm.forecast` over
     /// the feedings as they stand after the change, a running one included.
     /// nil with no forecast (nothing logged, 12 months) or once that time has
@@ -262,40 +246,15 @@ final class NotificationManager: @unchecked Sendable {
     // MARK: - Sleep events
 
     /// Call when a sleep timer starts or a manual sleep entry is saved (active).
-    /// With the day plan on, the sleep reminders are `SleepReminderSync`'s:
-    /// the save that started the sleep rebuilds them.
-    func onSleepStarted(ageMonths: Int, babyName: String, isNight: Bool, dayPlanOn: Bool = DayPlanFlag.isOn) {
+    /// The sleep reminders are `SleepReminderSync`'s: the save that started
+    /// the sleep rebuilds them. Only the first sleep's bookkeeping is here.
+    func onSleepStarted(ageMonths: Int, babyName: String) {
         storeBabyName(babyName)
         let isFirst = !UserDefaults.standard.bool(forKey: kFirstSleep)
         if isFirst {
             UserDefaults.standard.set(true, forKey: kFirstSleep)
             scheduleDiaperReminderIfNeeded(ageMonths: ageMonths, babyName: babyName, isFirstActivation: isFirst)
         }
-        guard !dayPlanOn else { return }
-        cancel(.sleepWakeWindow)
-        cancel(.sleepActive)
-        post(id: .sleepActive,
-             title: .init("notification.sleep_active_title"),
-             body:  .init("notification.sleep_active_body"),
-             in:    activeSleepInterval(isNight: isNight, ageMonths: ageMonths),
-             timeSensitive: true)
-    }
-
-    /// Call when sleep ends (timer stopped or manual entry with endTime).
-    /// The wake-window reminder is scheduled relative to `endedAt`, not "now",
-    /// so a sleep logged after the fact still fires at the correct moment.
-    /// With the day plan on, nothing here: the plan's reminders replace it.
-    func onSleepEnded(ageMonths: Int, endedAt: Date, dayPlanOn: Bool = DayPlanFlag.isOn) {
-        guard !dayPlanOn else { return }
-        cancel(.sleepActive)
-        cancel(.sleepWakeWindow)
-        guard let ww = wakeWindow(ageMonths: ageMonths) else { return }
-        let remaining = ww - AppClock.now.timeIntervalSince(endedAt)
-        guard remaining > 0 else { return }
-        post(id: .sleepWakeWindow,
-             title: .init("notification.sleep_title"),
-             body:  .init("notification.sleep_body"),
-             in:    remaining)
     }
 
     // MARK: - Diaper events
@@ -327,35 +286,11 @@ final class NotificationManager: @unchecked Sendable {
     ///   - runningBreastfeedStart: the start of the newest breastfeed that
     ///     survives the delete and still runs; the long-feed alert follows it.
     ///   - remainingFeedingTimes: start times of the feedings that SURVIVE the
-    ///     delete, newest first. The generic reminder is re-anchored on the
-    ///     newest of them; with the day plan on, on their forecast.
-    func onFeedingDeleted(ageMonths: Int, runningBreastfeedStart: Date?, remainingFeedingTimes: [Date],
-                          dayPlanOn: Bool = DayPlanFlag.isOn) {
+    ///     delete, newest first. The reminder follows their forecast.
+    func onFeedingDeleted(ageMonths: Int, runningBreastfeedStart: Date?, remainingFeedingTimes: [Date]) {
         cancel(.feedingReminder)
         repostLongFeedAlert(runningBreastfeedStart: runningBreastfeedStart)
-        postFeedingReminder(in: dayPlanOn
-            ? forecastDelay(newestFirst: remainingFeedingTimes, ageMonths: ageMonths)
-            : reanchoredDelay(
-                interval: feedingReminderInterval(ageMonths: ageMonths,
-                                                  recentFeedingTimes: remainingFeedingTimes),
-                anchor: remainingFeedingTimes.max()))
-    }
-
-    /// Call when a sleep entry is deleted.
-    /// - Parameters:
-    ///   - remainingActive: whether an active sleep session still exists. While
-    ///     one does, it governs the reminders and nothing is recomputed.
-    ///   - lastRemainingSleepEnd: end time of the newest FINISHED sleep that
-    ///     survives the delete; the wake window is re-anchored on it.
-    ///   - dayPlanOn: with the day plan on, nothing here: the delete's save
-    ///     rebuilds the plan's reminders.
-    func onSleepDeleted(ageMonths: Int, remainingActive: Bool, lastRemainingSleepEnd: Date?,
-                        dayPlanOn: Bool = DayPlanFlag.isOn) {
-        guard !dayPlanOn, !remainingActive else { return }
-        cancel(.sleepActive)
-        cancel(.sleepWakeWindow)
-        guard let endedAt = lastRemainingSleepEnd else { return }
-        onSleepEnded(ageMonths: ageMonths, endedAt: endedAt, dayPlanOn: false)
+        postFeedingReminder(in: forecastDelay(newestFirst: remainingFeedingTimes, ageMonths: ageMonths))
     }
 
     /// Call when a diaper entry is deleted.
@@ -714,32 +649,6 @@ final class NotificationManager: @unchecked Sendable {
 
     // MARK: - Interval tables (internal for @testable access)
 
-    /// Resolved feeding-reminder interval: the measured average (+10 min buffer)
-    /// when ≥3 recent feedings are available, otherwise the age-based table.
-    /// Returns nil when reminders are disabled for this age group.
-    func feedingReminderInterval(ageMonths: Int, recentFeedingTimes: [Date]) -> TimeInterval? {
-        FeedingRhythm.interval(ageMonths: ageMonths, recentFeedings: recentFeedingTimes)
-    }
-
-    /// Returns nil when reminders should be disabled for this age group.
-    func feedingInterval(ageMonths: Int) -> TimeInterval? {
-        FeedingRhythm.interval(ageMonths: ageMonths)
-    }
-
-    /// The six bands of 1.4.0, for its wake-window reminder; with the day
-    /// plan on, the plan's reminders replace that one.
-    func wakeWindow(ageMonths: Int) -> TimeInterval? {
-        switch ageMonths {
-        case 0:       return 1.0 * 3600
-        case 1...2:   return 1.5 * 3600
-        case 3...5:   return 2.0 * 3600
-        case 6...7:   return 2.5 * 3600
-        case 8...11:  return 3.0 * 3600
-        case 12...17: return 4.0 * 3600
-        default:      return nil
-        }
-    }
-
     func diaperInterval(ageMonths: Int) -> TimeInterval? {
         switch ageMonths {
         case 0:      return 4 * 3600
@@ -747,11 +656,6 @@ final class NotificationManager: @unchecked Sendable {
         case 6...11: return 8 * 3600
         default:     return nil
         }
-    }
-
-    private func activeSleepInterval(isNight: Bool, ageMonths: Int) -> TimeInterval {
-        if isNight { return 9 * 3600 }
-        return ageMonths <= 2 ? 2.5 * 3600 : 2.0 * 3600
     }
 
     // MARK: - Private: Core post / cancel

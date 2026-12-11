@@ -5,8 +5,6 @@ struct SleepView: View {
     @Query(sort: \SleepEntry.startTime, order: .reverse) private var entries: [SleepEntry]
     @Query(sort: \Baby.createdAt) private var babies: [Baby]
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.reviewPrompt) private var reviewPrompt
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var showAddSheet = false
     @State private var historyFilter: HistoryFilter = .day
     @State private var deleter = SleepRecordDeleter()
@@ -23,7 +21,7 @@ struct SleepView: View {
     private var baby: Baby? { babies.first }
 
     /// The Today tiles and the weekly bars; built once per read, so the
-    /// chart's seven days share one flag check.
+    /// chart's seven days share one baby lookup.
     private var counts: SleepTabCounts {
         SleepTabCounts.current(entries: entries, baby: baby)
     }
@@ -68,26 +66,14 @@ struct SleepView: View {
             VStack(spacing: BBTheme.Spacing.lg) {
                 BBScreenHeading(title: "tab.sleep".l, horizontalPadding: BBTheme.Spacing.md)
 
-                if DayPlanFlag.isOn {
-                    VStack(spacing: BBTheme.Spacing.md) {
-                        SleepLogCard(active: activeEntry, recent: recentSleeps, model: sleepLog, deleter: deleter)
-                        if baby != nil {
-                            DayPlanLinkRow(identifier: "sleep.day_plan") { showsPlan = true }
-                                .bbCard()
-                        }
+                VStack(spacing: BBTheme.Spacing.md) {
+                    SleepLogCard(active: activeEntry, recent: recentSleeps, model: sleepLog, deleter: deleter)
+                    if baby != nil {
+                        DayPlanLinkRow(identifier: "sleep.day_plan") { showsPlan = true }
+                            .bbCard()
                     }
-                    .padding(.horizontal, BBTheme.Spacing.md)
-                } else if let active = activeEntry {
-                    SleepTimerCard(entry: active) {
-                        stopSleep(active)
-                    }
-                    .accessibilityElement(children: .contain)
-                    .accessibilityIdentifier("timer.card.sleep")
-                    .padding(.horizontal, BBTheme.Spacing.md)
-                } else {
-                    startSleepSection
-                        .padding(.horizontal, BBTheme.Spacing.md)
                 }
+                .padding(.horizontal, BBTheme.Spacing.md)
 
                 // Today stats
                 todaySection
@@ -130,71 +116,22 @@ struct SleepView: View {
         }
     }
 
-    // MARK: - Start Sleep
-    private var startSleepSection: some View {
-        VStack(spacing: BBTheme.Spacing.md) {
-            // One column from xxxLarge: in half a 320-pt row «Дневной» keeps
-            // 4.8 pt there (83.2 in 88), under the 8-pt spare.
-            let tileColumns = BBTileColumns(large: 2, xLarge: 2, xxLarge: 2, xxxLarge: 1, accessibility: 1)
-            if tileColumns.count(at: dynamicTypeSize) == 1 {
-                VStack(spacing: BBTheme.Spacing.md) {
-                    sleepTypeButton(.nap)
-                    sleepTypeButton(.night)
-                }
-            } else {
-                HStack(spacing: BBTheme.Spacing.md) {
-                    sleepTypeButton(.nap)
-                    sleepTypeButton(.night)
-                }
-            }
-        }
-    }
-
-    private func sleepTypeButton(_ type: SleepEntry.SleepType) -> some View {
-        Button {
-            startSleep(type: type)
-        } label: {
-            VStack(spacing: BBTheme.Spacing.sm) {
-                Image(systemName: type.icon)
-                    .font(BBTheme.Typography.scaled(30, relativeTo: .body, weight: .regular, design: .default))
-                    .foregroundStyle(BBTheme.Colors.sleep)
-                Text(type.displayName.l)
-                    .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
-                    .foregroundStyle(BBTheme.Colors.textPrimary)
-                Text("button.start".l)
-                    .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .regular, design: .rounded))
-                    .foregroundStyle(BBTheme.Colors.textSecondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(BBTheme.Spacing.lg)
-            .background(BBTheme.Colors.sleep.opacity(0.1))
-            .cornerRadius(BBTheme.Radius.lg)
-            .overlay(
-                RoundedRectangle(cornerRadius: BBTheme.Radius.lg)
-                    .stroke(BBTheme.Colors.sleep.opacity(0.4), lineWidth: 1.5)
-            )
-        }
-        .buttonStyle(BBScaleButtonStyle())
-    }
-
     // MARK: - Today
     private var todaySection: some View {
         let counts = counts
         return VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
             VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
                 BBSectionHeader(title: "section.today")
-                // Only with the plan: the tiles then count the sleep day, last
-                // night included, while the history below goes by start time.
-                if DayPlanFlag.isOn {
-                    Text("sleep.today_caption".l)
-                        .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded))
-                        .foregroundStyle(BBTheme.Colors.textSecondary)
-                        .multilineTextAlignment(.leading)
-                        .wordFitTypesetting()
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityIdentifier("sleep.today.caption")
-                }
+                // The tiles count the sleep day, last night included, while
+                // the history below goes by start time.
+                Text("sleep.today_caption".l)
+                    .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded))
+                    .foregroundStyle(BBTheme.Colors.textSecondary)
+                    .multilineTextAlignment(.leading)
+                    .wordFitTypesetting()
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("sleep.today.caption")
             }
             BBStatGrid {
                 BBStatCard(
@@ -243,21 +180,17 @@ struct SleepView: View {
             emptyIcon: "moon.fill",
             emptyColor: BBTheme.Colors.sleep,
             emptyTitle: "empty.no_records",
-            emptySubtitle: DayPlanFlag.isOn ? "sleeplog.empty_body" : "empty.add_sleep",
+            emptySubtitle: "sleeplog.empty_body",
             historyCutoff: store.historyCutoff,
             row: { entry in
-                if DayPlanFlag.isOn {
-                    historyRow(entry)
-                        .sleepRecordRow(entry, deleter: deleter) { editedSleep = $0 }
-                } else {
-                    historyRow(entry)
-                }
+                historyRow(entry)
+                    .sleepRecordRow(entry, deleter: deleter) { editedSleep = $0 }
             },
             onDelete: { deleter.request($0, in: modelContext) },
             onDeleteAll: { deleteAll($0) },
             lockSurface: .sleep,
             onUnlock: { paywallSource = .historyLock },
-            deleteMayKeepRow: DayPlanFlag.isOn,
+            deleteMayKeepRow: true,
             undo: deleter.undoSlot(in: modelContext)
         )
     }
@@ -273,18 +206,6 @@ struct SleepView: View {
         )
     }
 
-    private func startSleep(type: SleepEntry.SleepType) {
-        TimerActions.startSleep(type, in: modelContext)
-    }
-
-    private func stopSleep(_ entry: SleepEntry) {
-        // A finished record, like a manual save; starting a sleep never asks.
-        // Only a stop that actually happened asks (the Lock Screen may have won).
-        if TimerActions.stop(entryID: entry.id, kind: .sleep, in: modelContext) {
-            reviewPrompt.entrySaved(.sleep)
-        }
-    }
-
     private func deleteAll(_ items: [SleepEntry]) {
         deleter.dropLine()
         TimerActions.delete(sleeps: items, in: modelContext)
@@ -292,21 +213,20 @@ struct SleepView: View {
 }
 
 // MARK: - Today tiles and weekly bars
-/// What the Sleep tab counts. With the day plan on, a day is its sleep day,
-/// read as Home's tile reads it: last night whole on this morning, tonight's
-/// on tomorrow, so Home, the Total tile and today's bar say the same. Off,
-/// every record started that day, as 1.4.0 counted. The History list below
-/// stays records by start time either way, like the CSV.
+/// What the Sleep tab counts. A day is its sleep day, read as Home's tile
+/// reads it: last night whole on this morning, tonight's on tomorrow, so
+/// Home, the Total tile and today's bar say the same. The History list below
+/// stays records by start time, like the CSV.
 struct SleepTabCounts {
     var entries: [SleepEntry]
-    /// Nil with the day plan off or no baby: the 1.4.0 count.
+    /// Nil without a baby, whose join rule it needs: every record started
+    /// that day counts then.
     var rule: SleepJoinRule?
     var now: Date
     var calendar: Calendar = .current
 
-    static func current(entries: [SleepEntry], baby: Baby?, now: Date = AppClock.now,
-                        on: Bool = DayPlanFlag.isOn) -> SleepTabCounts {
-        SleepTabCounts(entries: entries, rule: on ? baby?.sleepJoinRule : nil, now: now)
+    static func current(entries: [SleepEntry], baby: Baby?, now: Date = AppClock.now) -> SleepTabCounts {
+        SleepTabCounts(entries: entries, rule: baby?.sleepJoinRule, now: now)
     }
 
     /// Records, not sleeps: a night with one waking is two.
@@ -344,34 +264,8 @@ struct SleepTabCounts {
     }
 }
 
-// MARK: - Sleep Timer Card
-struct SleepTimerCard: View {
-    let entry: SleepEntry
-    let onStop: () -> Void
-
-    var body: some View {
-        VStack(spacing: BBTheme.Spacing.md) {
-            BBTimerCardHeader(label: "status.baby_sleeping".l,
-                              title: entry.type.displayName.l,
-                              startTime: entry.startTime,
-                              showsHours: true)
-
-            BBPrimaryButton("button.woke_up".l, icon: "sun.max.fill") {
-                onStop()
-            }
-        }
-        .padding(BBTheme.Spacing.lg)
-        .background(BBTheme.Colors.sleep.opacity(0.08))
-        .cornerRadius(BBTheme.Radius.lg)
-        .overlay(
-            RoundedRectangle(cornerRadius: BBTheme.Radius.lg)
-                .stroke(BBTheme.Colors.sleep.opacity(0.3), lineWidth: 1.5)
-        )
-    }
-}
-
 // MARK: - Add Sleep Sheet
-/// Adds a sleep or, with the day plan on, edits a finished one.
+/// Adds a sleep or edits a finished one.
 struct AddSleepSheet: View {
     @State private var sheetDetent: PresentationDetent = .large
     @Environment(\.dismiss) private var dismiss
@@ -379,13 +273,9 @@ struct AddSleepSheet: View {
     @Environment(\.reviewPrompt) private var reviewPrompt
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Query(sort: \Baby.createdAt) private var babies: [Baby]
     @Query(filter: #Predicate<SleepEntry> { $0.endTime == nil }) private var runningSleeps: [SleepEntry]
     @State private var selectedType: SleepEntry.SleepType
     @State private var selectedLocation: SleepEntry.SleepLocation?
-    /// The form's times with the day plan off; on, they are `times`.
-    @State private var startTime = AppClock.now
-    @State private var endTime = AppClock.now
     @State private var times: SleepFormTimes
     @State private var stillAsleep = false
     @State private var problem: SleepRecordProblem?
@@ -505,11 +395,7 @@ struct AddSleepSheet: View {
                     }
 
                     // Times
-                    if DayPlanFlag.isOn {
-                        checkedTimes
-                    } else {
-                        uncheckedTimes
-                    }
+                    checkedTimes
                 }
                 .padding(BBTheme.Spacing.md)
             }
@@ -537,29 +423,6 @@ struct AddSleepSheet: View {
                            onChangeTime: { returnFocus(to: $0) })
     }
 
-    /// 1.4.0's times, with the day plan off.
-    @ViewBuilder
-    private var uncheckedTimes: some View {
-        BBLabeledDateTimePicker("form.start_time".l) { label, components in
-            DatePicker(label, selection: $startTime, displayedComponents: components)
-                .datePickerStyle(.compact).tint(BBTheme.Colors.primary)
-        }
-        .sleepFieldBox()
-        // `in: startTime...` below limits what the End picker
-        // shows, never its binding: without this, End shows
-        // Start while the earlier end waits to be saved.
-        .onChange(of: startTime) { _, start in
-            if endTime < start { endTime = start }
-        }
-
-        BBLabeledDateTimePicker("form.end_time".l) { label, components in
-            DatePicker(label, selection: $endTime, in: startTime..., displayedComponents: components)
-                .datePickerStyle(.compact).tint(BBTheme.Colors.primary)
-        }
-        .sleepFieldBox()
-    }
-
-    /// The times with the day plan on.
     @ViewBuilder
     private var checkedTimes: some View {
         SleepTimeField(field: .start, times: $times, focus: $focusedPicker)
@@ -593,10 +456,6 @@ struct AddSleepSheet: View {
     }
 
     private func save(lengthConfirmed: Bool = false) {
-        guard DayPlanFlag.isOn else {
-            saveUnchecked()
-            return
-        }
         guard !isSaved else { return }
         let isOpen = savesOpen
         let resolved = times.resolved(isOpen: isOpen, now: AppClock.now)
@@ -611,22 +470,6 @@ struct AddSleepSheet: View {
         // A finished new record alone: a started timer counts when it stops,
         // and an edit adds none.
         if editedID == nil && !isOpen { reviewPrompt.entrySaved(.sleep) }
-        dismiss()
-    }
-
-    /// 1.4.0's save, with the day plan off.
-    private func saveUnchecked() {
-        let entry = SleepEntry.manual(start: startTime, end: endTime, type: selectedType, location: selectedLocation)
-        entry.baby = babies.first
-        modelContext.insert(entry)
-        try? modelContext.save()
-        WidgetRefresh.entriesChanged()
-        NotificationManager.shared.onSleepEnded(
-            ageMonths: babies.first?.ageInMonths ?? 0,
-            // The wake window runs from the end that was stored.
-            endedAt: entry.endTime ?? startTime
-        )
-        reviewPrompt.entrySaved(.sleep)
         dismiss()
     }
 }

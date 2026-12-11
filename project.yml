@@ -174,8 +174,8 @@ targets:
       - path: BabyBloom/Core/Feeding
         excludes:
           - "**/.DS_Store"
-      # The clock, the day-plan switch and the App Group defaults: the widget
-      # reads the moment and the switch the app mirrored at launch.
+      # The clock, the release flags and the App Group defaults: the widget
+      # reads the moment and the flags the app mirrored at launch.
       - path: BabyBloom/Core/Runtime
         excludes:
           - "**/.DS_Store"

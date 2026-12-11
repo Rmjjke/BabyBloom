@@ -84,9 +84,9 @@ struct DashboardView: View {
         diapers.filter { Calendar.current.isDateInToday($0.time) }
     }
 
-    /// With the day plan on, today's sleep is today's sleep day: last night
-    /// whole, filed on this morning, and today's naps; tonight's belongs to
-    /// tomorrow. Off, every finished sleep started today, as 1.4.0 summed it.
+    /// Today's sleep is today's sleep day: last night whole, filed on this
+    /// morning, and today's naps; tonight's belongs to tomorrow. Without a
+    /// baby (no join rule), every finished sleep started today.
     private var totalSleepToday: Double {
         let now = AppClock.now
         let since = Calendar.current.startOfDay(for: now).addingTimeInterval(-SleepDays.lookBack)
@@ -115,28 +115,18 @@ struct DashboardView: View {
         feedings.first(where: { $0.isActive })
     }
 
-    private var activeSleep: SleepEntry? {
-        sleeps.first(where: { $0.isActive })
-    }
-
-    /// With the day plan on, a running sleep is in the sleep card alone.
-    private var sleepTimerRow: SleepEntry? {
-        DayPlanFlag.isOn ? nil : activeSleep
-    }
-
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
             ScrollView {
                 VStack(spacing: BBTheme.Spacing.xl) {
                     headerSection
-                    if activeFeeding != nil || sleepTimerRow != nil {
+                    if activeFeeding != nil {
                         activeTimersSection
                     }
-                    if DayPlanFlag.isOn {
-                        HomeSleepSection(screen: sleepScreen, log: sleepLog, deleter: sleepDeleter,
-                                         isInFront: isInFront)
-                    }
+                    // A running sleep is in the sleep card alone.
+                    HomeSleepSection(screen: sleepScreen, log: sleepLog, deleter: sleepDeleter,
+                                     isInFront: isInFront)
                     // Under the timers, above last week.
                     MedicationHomeSection()
                     // Under the timers: a running timer outranks last week at
@@ -366,17 +356,6 @@ struct DashboardView: View {
                     subtitle: feeding.displayTitle,
                     startTime: feeding.startTime
                 ) { selectedTab = .feeding }
-            }
-            if let sleep = sleepTimerRow {
-                ActiveTimerCard(
-                    icon: "moon.fill",
-                    color: BBTheme.Colors.sleep,
-                    title: "status.baby_sleeping".l,
-                    subtitle: sleep.type.displayName.l,
-                    startTime: sleep.startTime,
-                    // As the Sleep screen it opens reads it: «01:41:02», not «101:02».
-                    showsHours: true
-                ) { selectedTab = .sleep }
             }
         }
     }
@@ -803,12 +782,12 @@ struct DashboardView: View {
         return FeedingAdequacy.wetNappyMinimum(postnatalDays: postnatalDays)
     }
 
-    /// With the day plan on, the sleep table's usual night plus usual day for
-    /// the age (the usual night alone with "No naps"): the figure the day
-    /// plan is built on, not the middle of the total-sleep range.
+    /// The sleep table's usual night plus usual day for the age (the usual
+    /// night alone with "No naps"): the figure the day plan is built on, not
+    /// the middle of the total-sleep range.
     ///
-    /// Off, a literal, as 1.4.0 shipped it: the figures follow the usual
-    /// AAP/NSF ranges for total sleep in 24 hours.
+    /// Without a baby, a literal: the figures follow the usual AAP/NSF ranges
+    /// for total sleep in 24 hours.
     ///
     /// CORRECTED age, changed with its neighbours: every reference in
     /// `Core/Growth` reads corrected age, and a preterm baby measured on
@@ -816,7 +795,7 @@ struct DashboardView: View {
     /// A rule of thumb is no reason to keep the one age convention that differs.
     private var sleepTarget: Double {
         let ageMonths = baby?.correctedAgeMonths ?? 0
-        if DayPlanFlag.isOn, let baby {
+        if let baby {
             return Double(SleepUsualTable.dailyTargetMinutes(correctedAgeMonths: ageMonths,
                                                              napCount: baby.sleepSchedule.napCount)) / 60
         }
@@ -893,8 +872,6 @@ struct ActiveTimerCard: View {
     let title: String
     let subtitle: String
     let startTime: Date
-    /// Hours past an hour (sleep), else minutes past 59 (feeding).
-    var showsHours: Bool = false
     /// Where the card takes you — the screen that owns this timer.
     let onTap: () -> Void
 
@@ -923,7 +900,6 @@ struct ActiveTimerCard: View {
             // above it. On a 320-pt screen at Large that is above at any
             // time; beside three-digit minutes ru «Кормление» broke there.
             BBTimerFit(startTime: startTime,
-                       showsHours: showsHours,
                        font: BBTheme.Typography.scaled(22, relativeTo: .title2, weight: .semibold, design: .rounded).monospacedDigit(),
                        spacing: BBTheme.Spacing.md) {
                 VStack(alignment: .leading, spacing: 2) {

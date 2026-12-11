@@ -13,8 +13,7 @@ final class NotificationRewordingTests: XCTestCase {
     /// Every kind the manager posts. `bb.engage.monthly_growth` is only ever
     /// cancelled, never posted.
     private let everyKind: Set<String> = [
-        "bb.feeding.reminder", "bb.feeding.active.bf", "bb.sleep.wake_window", "bb.sleep.active",
-        "bb.diaper.reminder", "bb.engage.measurements", "bb.engage.weekly_summary", "bb.engage.idle",
+        "bb.feeding.reminder", "bb.feeding.active.bf", "bb.diaper.reminder", "bb.engage.measurements", "bb.engage.weekly_summary", "bb.engage.idle",
         "bb.growth.weigh_in", "bb.growth.newborn_flag", "bb.growth.gain_low",
     ]
 
@@ -27,7 +26,7 @@ final class NotificationRewordingTests: XCTestCase {
         let previousCenter = manager.center
         let language = LocalizationManager.shared.language
         let defaults = UserDefaults.standard
-        let keys = ["hasLoggedFirstFeeding", "hasLoggedFirstSleep", "hasFirstGrowthEntry",
+        let keys = ["hasLoggedFirstFeeding", "hasFirstGrowthEntry",
                     "bb.storedBabyName", "bb.growth.lastGainSignalAt", "BBWeeklyNotifyIn"]
         let saved = keys.map { defaults.object(forKey: $0) }
         addTeardownBlock { @MainActor in
@@ -42,11 +41,10 @@ final class NotificationRewordingTests: XCTestCase {
 
     // MARK: Scenarios
 
-    /// The kinds that can be pending together; the sleep pair and the two
-    /// growth signals exclude each other, so they come in separate passes.
-    /// The sleep pair is the plan-off one: with the plan on the sleep
-    /// reminders are rebuilt in the new language instead.
-    private enum Scenario: CaseIterable { case awake, asleep, newborn, older }
+    /// The kinds that can be pending together; the two growth signals
+    /// exclude each other, so they come in separate passes. The sleep
+    /// reminders are not here: they are rebuilt in the new language instead.
+    private enum Scenario: CaseIterable { case awake, newborn, older }
 
     private func post(_ scenario: Scenario, babyName: String) {
         let manager = NotificationManager.shared
@@ -56,12 +54,9 @@ final class NotificationRewordingTests: XCTestCase {
         case .awake:
             manager.onFeedingSaved(ageMonths: 0, babyName: babyName, runningBreastfeedStart: now,
                                    feedingsNow: [now])
-            manager.onSleepEnded(ageMonths: 0, endedAt: now, dayPlanOn: false)
             manager.scheduleIdleReminder()
             UserDefaults.standard.set(3600, forKey: "BBWeeklyNotifyIn")
             manager.rescheduleWeeklySummary()
-        case .asleep:
-            manager.onSleepStarted(ageMonths: 0, babyName: babyName, isNight: false, dayPlanOn: false)
         case .newborn:
             let birth = calendar.date(byAdding: .day, value: -5, to: now)!
             manager.onGrowthDataChanged(
@@ -88,8 +83,6 @@ final class NotificationRewordingTests: XCTestCase {
         return switch id {
         case "bb.feeding.reminder": ("notification.feeding_title".l, "notification.feeding_body".l)
         case "bb.feeding.active.bf": ("notification.feeding_long_title".l, "notification.feeding_long_body".l)
-        case "bb.sleep.wake_window": ("notification.sleep_title".l, "notification.sleep_body".l)
-        case "bb.sleep.active": ("notification.sleep_active_title".l, "notification.sleep_active_body".l)
         case "bb.diaper.reminder": ("notification.diaper_title".l, format("notification.diaper_body"))
         case "bb.engage.measurements": (format("notification.measurements_title"), "notification.measurements_body".l)
         case "bb.engage.weekly_summary": ("notification.weekly_title".l, "notification.weekly_body".l)
