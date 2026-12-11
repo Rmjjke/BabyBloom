@@ -315,6 +315,9 @@ enum SeedScenario: String, CaseIterable {
         // its baby and move the offer rule's line for the next fixture.
         UserDefaults.standard.removeObject(forKey: OnboardingEnd.key)
         UserDefaults.standard.removeObject(forKey: lastSeededKey)
+        // Day-plan uses held for the next day's send would go out with the
+        // next fixture's and be read as its own.
+        UserDefaults.standard.removeObject(forKey: Analytics.dayPlanUsesKey)
         // The sleep plan's settings live on the device, not in the store; a
         // previous fixture's reminders and dismissed hints would carry over.
         let group = AppGroupDefaults.shared

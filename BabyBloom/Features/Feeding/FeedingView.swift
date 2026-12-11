@@ -21,7 +21,7 @@ struct FeedingView: View {
     private var baby: Baby? { babies.first }
 
     private var todayEntries: [FeedingEntry] {
-        entries.filter { Calendar.current.isDateInToday($0.startTime) }
+        AppClock.today(entries) { $0.startTime }
     }
 
     private var activeTimer: FeedingEntry? {

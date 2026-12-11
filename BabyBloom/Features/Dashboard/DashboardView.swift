@@ -73,15 +73,15 @@ struct DashboardView: View {
     private var baby: Baby? { babies.first }
 
     private var todayFeedings: [FeedingEntry] {
-        feedings.filter { Calendar.current.isDateInToday($0.startTime) }
+        AppClock.today(feedings) { $0.startTime }
     }
 
     private var todaySleeps: [SleepEntry] {
-        sleeps.filter { Calendar.current.isDateInToday($0.startTime) }
+        AppClock.today(sleeps) { $0.startTime }
     }
 
     private var todayDiapers: [DiaperEntry] {
-        diapers.filter { Calendar.current.isDateInToday($0.time) }
+        AppClock.today(diapers) { $0.time }
     }
 
     /// Today's sleep is today's sleep day: last night whole, filed on this

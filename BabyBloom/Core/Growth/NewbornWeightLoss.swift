@@ -67,7 +67,7 @@ enum NewbornWeightLoss {
     /// half of the gain gate; `gainDeferral` below is the whole of it.
     static func windowActive(birthWeightKg: Double?,
                              birthDate: Date,
-                             now: Date = Date()) -> Bool {
+                             now: Date = AppClock.now) -> Bool {
         guard let birthWeight = birthWeightKg, birthWeight > 0 else { return false }
         let dayOfLife = days(from: birthDate, to: now)
         return dayOfLife >= 0 && dayOfLife <= observationWindowDays
@@ -130,7 +130,7 @@ enum NewbornWeightLoss {
     static func gainDeferral(birthWeightKg: Double?,
                              birthDate: Date,
                              measurements: [WeightMeasurement],
-                             now: Date = Date()) -> GainDeferral? {
+                             now: Date = AppClock.now) -> GainDeferral? {
         guard let birthWeight = birthWeightKg, birthWeight > 0 else { return nil }
         if windowActive(birthWeightKg: birthWeight, birthDate: birthDate, now: now) {
             return .firstWeeksNow
@@ -174,7 +174,7 @@ enum NewbornWeightLoss {
         birthWeightKg: Double?,
         birthDate: Date,
         measurements: [WeightMeasurement],
-        now: Date = Date()
+        now: Date = AppClock.now
     ) -> Status? {
         // Applicability is `windowActive`'s to decide, so the card and the gate
         // can never disagree about whether these are the first weeks.

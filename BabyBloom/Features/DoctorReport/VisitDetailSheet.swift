@@ -11,7 +11,7 @@ struct VisitDetailSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \DoctorQuestion.createdAt) private var allQuestions: [DoctorQuestion]
     @State private var isEditing = false
-    @State private var editDate = Date()
+    @State private var editDate = AppClock.now
     @State private var editNote = ""
     @State private var showDeleteAlert = false
     @ScaledMetric(relativeTo: .callout) private var checkGlyph: CGFloat = 13

@@ -31,7 +31,7 @@ enum OnboardingGrowthPreview {
                       birthDate: Date,
                       gestationalWeeks: Int?,
                       isMale: Bool,
-                      now: Date = Date()) -> State {
+                      now: Date = AppClock.now) -> State {
         guard let birthWeightKg else { return .invitation }
         let corrected = Baby.correctedBirthDate(birthDate: birthDate,
                                                 gestationalWeeks: gestationalWeeks,

@@ -109,7 +109,7 @@ enum ReviewPromptPolicy {
         correctedBirthDate: Date,
         isMale: Bool,
         measurements: [WeightMeasurement],
-        now: Date = Date()
+        now: Date = AppClock.now
     ) -> Blockers {
         var blockers = Blockers()
         let deferral = NewbornWeightLoss.gainDeferral(birthWeightKg: birthWeightKg,

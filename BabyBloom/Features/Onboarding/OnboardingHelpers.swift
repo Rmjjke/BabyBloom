@@ -188,6 +188,7 @@ func backButton(action: @escaping () -> Void) -> some View {
             }
             .foregroundStyle(BBTheme.Colors.textSecondary)
         }
+        .accessibilityIdentifier("onboarding.back")
         .padding(.leading, BBTheme.Spacing.lg)
         .padding(.top, 12)
         Spacer()

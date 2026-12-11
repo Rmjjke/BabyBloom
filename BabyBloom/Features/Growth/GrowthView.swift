@@ -905,7 +905,7 @@ struct AddGrowthSheet: View {
     /// Off by default: most weighings at home have no length, and a required
     /// slider saved last time's height again as a new measurement.
     @State private var includeHeight: Bool = false
-    @State private var date = Date()
+    @State private var date = AppClock.now
 
     private var measurementDatePicker: some View {
         BBLabeledPicker("form.measurement_date".l) { label in
@@ -1023,7 +1023,7 @@ struct AddGrowthSheet: View {
     /// clock skew, a synced row from a device set wrong — from forming an
     /// inverted range, which traps at runtime rather than misbehaving.
     private var dateRange: ClosedRange<Date> {
-        let now = Date()
+        let now = AppClock.now
         let lower = babies.first.map { min($0.birthDate, now) } ?? .distantPast
         return lower...now
     }
