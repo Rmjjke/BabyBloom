@@ -71,15 +71,20 @@ final class HomeSleepModel {
     private let context: @MainActor () -> ModelContext
     private let storePutDown: @MainActor (SleepPutDown) -> Void
     private let mode: () -> SleepPlanMode
+    /// The week the hints of the history read, asked in the fitted mode
+    /// only. Home reads none yet: those hints have no words on its card.
+    private let week: @MainActor (SleepPlanReading) -> SleepWeek?
 
     init(settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
          context: @escaping @MainActor () -> ModelContext = { SharedStore.container.mainContext },
          storePutDown: @escaping @MainActor (SleepPutDown) -> Void = { SleepReminderSync.shared.putDownNow($0) },
-         mode: @escaping () -> SleepPlanMode = { SleepPlanModeSource.shared.mode }) {
+         mode: @escaping () -> SleepPlanMode = { SleepPlanModeSource.shared.mode },
+         week: @escaping @MainActor (SleepPlanReading) -> SleepWeek? = { _ in nil }) {
         self.settings = settings
         self.context = context
         self.storePutDown = storePutDown
         self.mode = mode
+        self.week = week
     }
 
     func refresh(now: Date = AppClock.now) {
@@ -91,7 +96,7 @@ final class HomeSleepModel {
         if keptFor != baby.id { (kept, keptFor) = (SleepNoticesKept(), baby.id) }
         let read = settings.readNow(today: plan.today, babyID: baby.id, correctedMonth: plan.month,
                                     schedule: { baby.sleepSchedule(correctedAgeMonths: $0) },
-                                    fit: plan.fit, kept: kept)
+                                    fit: plan.fit, kept: kept, week: plan.mode == .fitted ? week(plan) : nil)
         // Not `isPreterm`: the correction stops at two years.
         let corrected = Baby.correctedBirthDate(birthDate: baby.birthDate,
                                                 gestationalWeeks: baby.gestationalWeeks, now: now)
@@ -137,6 +142,9 @@ final class HomeSleepModel {
         case .newAge(let step):
             kept.newAgeReference = kept.newAgeReference ?? settings.newAgeReference(babyID: reading.babyID)
             settings.markNewAgeShown(babyID: reading.babyID, month: step.month)
+        case .hint(.bedtimeAdvice):
+            // Its 7 days run from the date it first showed.
+            settings.markBedtimeAdviceShown(on: reading.now.today.day, babyID: reading.babyID)
         case .scheduleMisfit, .addSleeps, .hint:
             break
         }
@@ -155,14 +163,29 @@ final class HomeSleepModel {
         case .addSleeps:
             settings.closeAccuracyNotice(day: reading.now.today.day)
         case .scheduleMisfit, .hint:
+            // A hint has no close of its own (its menu dismisses it), and this
+            // also runs after a notice's action: a "no" here would be one the
+            // parent never gave. Its "no" is `decline`.
             return
         }
+        refresh(now: now)
+    }
+
+    /// The "no" of a hint of the week ("Keep 8:00 PM"): it rests that hint
+    /// on this phone, apart from the dismissals, and is not counted as one.
+    func decline(_ hint: SleepHint, now: Date = AppClock.now) {
+        guard let reading else { return }
+        settings.declineWeekHint(hint, on: reading.now.today.day, babyID: reading.babyID)
         refresh(now: now)
     }
 
     func hideForToday(_ hint: SleepHint.Kind, now: Date = AppClock.now) {
         guard let reading else { return }
         settings.dismissUntilTomorrow(hint.rawValue, day: reading.now.today.day)
+        // "Until tomorrow" on the bedtime shift is also its "no".
+        if case .hint(let shown)? = reading.now.notice, shown.kind == .weekBedtime, hint == .weekBedtime {
+            settings.declineWeekHint(shown, on: reading.now.today.day, babyID: reading.babyID)
+        }
         DayPlanUsage.record(.hintDismissed(.init(hint), .today))
         refresh(now: now)
     }

@@ -137,6 +137,10 @@ extension AnalyticsEvent {
         case napCountChanged = "nap_count_changed"
         case sleepingLonger = "sleeping_longer"
         case bedtimeMoved = "bedtime_moved"
+        case fewerNaps = "fewer_naps"
+        case weekBedtime = "week_bedtime"
+        case weekWake = "week_wake"
+        case bedtimeAdvice = "bedtime_advice"
 
         init(_ kind: SleepHint.Kind) {
             switch kind {
@@ -148,6 +152,10 @@ extension AnalyticsEvent {
             case .napCountChanged: self = .napCountChanged
             case .sleepingLonger:  self = .sleepingLonger
             case .bedtimeMoved:    self = .bedtimeMoved
+            case .fewerNaps:       self = .fewerNaps
+            case .weekBedtime:     self = .weekBedtime
+            case .weekWake:        self = .weekWake
+            case .bedtimeAdvice:   self = .bedtimeAdvice
             }
         }
     }

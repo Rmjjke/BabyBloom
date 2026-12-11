@@ -157,6 +157,10 @@ struct SleepNoticeContent: Equatable {
             say("planhint.bedtime_moved_title", nil)
             rows = [Self.exact("dayplan.row_in_schedule", SleepPlanText.clock(plan.scheduleBedtimeMinutes)),
                     Self.planned("dayplan.row_in_plan", at: bedtime)]
+        case .fewerNaps, .weekBedtime, .weekWake, .bedtimeAdvice:
+            // Not read on Home yet (its model asks no week), so never drawn:
+            // their words, rows and the "no" come with their surfaces.
+            break
         }
     }
 

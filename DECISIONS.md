@@ -14,6 +14,33 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — The week's hints wait for a calm moment and rest after a "no"
+
+The four hints read from the history (fewer naps may suit, the week's bedtime,
+the week's wakes, the bedtime advice) come after the eight hints of the day,
+and only at a moment when none of the eight holds, whether or not the parent
+dismissed it. They are read in the fitted mode only. "Fewer naps may suit"
+reads the last 5 full days at most, needs 3, and holds when 60 % of them or
+more had fewer naps than the plan's count or a last nap under 15 minutes; the
+lower count has to be inside the age's range and carry the schedule's day.
+A "no" to a hint with an offer is kept per baby apart from the dismissals: the
+bedtime shift keeps its gap; the others rest for the date of the "no" and the
+6 after it; a "no" to the wake shift rests the wake's kind, spread included.
+
+**Why.** The eight answer the day the parent is living; the four are advice
+about the week, and advice given on a day that went off course reads as blame
+and is acted on at the worst moment. A dismissed hint of the day still means
+the day moved, so dismissing it does not open the way. The fitted mode is
+where the history is read; the table's plan, free or switched off, promises
+nothing about the baby's own days. Five days match the window the plan's own
+nap count reads, so the hint and the automatic count look at the same days;
+the lower count's fit keeps a tap from bringing the "doesn't fit" notice. A
+"no" is an answer, not a dismissal: it is not listed under the hidden hints,
+and it rests the hint long enough not to ask again tomorrow while the next
+week can bring it back. The spread is the same mornings told without an
+action, so showing it right after a "no" to the shift would repeat the
+question.
+
 ## 2026-12-11 — The week's shifts are offers inside the schedule's limits, read from each event on its own
 
 The bedtime shift, the wake shift or spread and the bedtime advice
