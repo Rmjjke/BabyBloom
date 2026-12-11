@@ -84,6 +84,9 @@ final class DayRhythmTests: XCTestCase {
         XCTAssertEqual(DayRhythm.figure(night: 100, day: 35, total: 100), 81)  // 80.5
         XCTAssertEqual(DayRhythm.figure(night: 100, day: 100, total: 22), 81)  // 80.5
         XCTAssertEqual(DayRhythm.figure(night: 100, day: 100, total: 21), 80)  // 80.25
+        // 63.5 exactly, summed in floating point as 63.4999…
+        XCTAssertEqual(DayRhythm.figure(night: DayRhythm.points(distance: 1), day: DayRhythm.points(distance: 81),
+                                        total: 20), 64)
     }
 
     func testTheThreeBands() {
@@ -181,6 +184,28 @@ final class DayRhythmTests: XCTestCase {
         XCTAssertNil(read(mixed).chronic, "under twice and over once is no run")
     }
 
+    /// Each date is judged by its own age: a night within the younger age's
+    /// range breaks the run even though it is under yesterday's.
+    func testTheChronicNoteJudgesEachDateByItsOwnAge() {
+        let younger = DayRhythm.row(month: 5), older = row6
+        XCTAssertLessThan(younger.night.lowerBound, older.night.lowerBound)
+        func night(_ back: Int, _ minutes: Int, month: Int) -> DayRhythm.Day {
+            day(back, night: minutes, day: DayRhythm.row(month: month).usualDay, month: month)
+        }
+        let under = older.night.lowerBound - 10
+        XCTAssertEqual(read([night(1, under, month: 6), night(2, under, month: 6), night(3, under, month: 6)]).chronic,
+                       .init(metric: .night, side: .below))
+        XCTAssertNil(read([night(1, under, month: 6), night(2, under, month: 6),
+                           night(3, younger.night.lowerBound, month: 5)]).chronic)
+        XCTAssertEqual(read([night(1, under, month: 6), night(2, under, month: 6),
+                             night(3, younger.night.lowerBound - 10, month: 5)]).chronic,
+                       .init(metric: .night, side: .below))
+        // Past the table, the last row.
+        let last = DayRhythm.row(month: SleepUsualTable.lastMonth)
+        XCTAssertEqual(read((1...3).map { night($0, last.night.lowerBound - 10, month: 40) }).chronic,
+                       .init(metric: .night, side: .below))
+    }
+
     func testEachChronicNoteHasItsKey() {
         let stems = [DayRhythm.Metric.night, .total, .day].flatMap { metric in
             [DayRhythm.Side.below, .above].map { DayRhythm.ChronicNote(metric: metric, side: $0).keyStem }
@@ -226,6 +251,20 @@ final class DayRhythmTests: XCTestCase {
         XCTAssertEqual(patterns(week(naps: { _ in self.row6.usualNaps }, day: low - 1)), ["day_less"])
         XCTAssertEqual(patterns(week(naps: { _ in self.row6.usualNaps }, day: high)), [])
         XCTAssertEqual(patterns(week(naps: { _ in self.row6.usualNaps }, day: high + 1)), ["day_more"])
+    }
+
+    /// 1.15 × 220 is 252.99999… in floating point: a mean of exactly 253 is
+    /// not over 115 %.
+    func testTheDaySleepEdgesHoldExactly() {
+        let row5 = DayRhythm.row(month: 5)
+        XCTAssertEqual(row5.usualDay, 220)
+        func cards(_ daySleep: Int) -> [String] {
+            patterns(week(naps: { _ in row5.usualNaps }, day: daySleep, month: 5)).filter { $0.hasPrefix("day") }
+        }
+        XCTAssertEqual(cards(253), [])
+        XCTAssertEqual(cards(254), ["day_more"])
+        XCTAssertEqual(cards(187), [])  // 0.85 × 220
+        XCTAssertEqual(cards(186), ["day_less"])
     }
 
     /// The bedtime card reads the median of each date's night start less its
@@ -324,7 +363,7 @@ final class DayRhythmTests: XCTestCase {
         XCTAssertEqual(Set(history.map(\.night)), [390])
     }
 
-    func testAnEarlierBedtimeNeverReadsLater() {
+    func testAnEarlierBedtimeFromTheRecordsReadsEarlier() {
         let baby = babyTerms(months: 12, bedtime: 19 * 60 + 30)
         let pieces = records(back: 8, nightStart: 18 * 60 + 40, window: 150)
         let reading = DayRhythm.read(pieces, baby: baby, from: date(1), through: date(1), now: now, calendar: calendar)
@@ -348,6 +387,34 @@ final class DayRhythmTests: XCTestCase {
         }
         XCTAssertEqual(try offset(19, 30, bedtime: 1170), 0)
         XCTAssertEqual(try offset(0, 30, dayAfter: true, bedtime: 1410), 60)
+    }
+
+    /// Where the clocks change at midnight (Santiago, 6 September 2026) the
+    /// date begins at 01:00; the dates after it are still read at midnight
+    /// and keep their nights.
+    func testDatesAfterAClockChangeAtMidnightKeepTheirRecords() throws {
+        var santiago = Calendar(identifier: .gregorian)
+        santiago.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Santiago"))
+        let first = try XCTUnwrap(santiago.date(from: DateComponents(year: 2026, month: 9, day: 3)))
+        func at(_ day: Int, _ hour: Int) -> Date {
+            santiago.date(bySettingHour: hour, minute: 0, second: 0,
+                          of: santiago.date(byAdding: .day, value: day, to: first)!)!
+        }
+        // Nights 20:00 to 07:00 into each of the eight dates from 3 September.
+        let pieces = (0...7).map { SleepPiece(start: at($0 - 1, 20), end: at($0, 7), type: .night) }
+        let days = SleepDays.make(pieces, from: first, through: at(7, 12), rule: SleepJoinRule(
+            minWakeWindow: 6300, scheduleWakeMinutes: 420), expectedNaps: 0, now: at(9, 12), calendar: santiago)
+        XCTAssertEqual(days.count, 8)
+        XCTAssertEqual(days.map(\.date), days.map { santiago.startOfDay(for: $0.date) })
+        XCTAssertEqual(days.map(\.nights.count), Array(repeating: 1, count: 8))
+        let history = days.map {
+            DayRhythm.Day(date: $0.date, isFull: true, month: 6, night: 660, day: 180, napCount: 3, bedtimeOffset: 0)
+        }
+        // From 4 September, across the change, to the 10th.
+        let reading = DayRhythm.read(history, from: at(1, 12), through: at(7, 12), today: at(9, 12), calendar: santiago)
+        XCTAssertEqual(reading.dates.map(\.date), (1...7).map { santiago.startOfDay(for: at($0, 12)) })
+        XCTAssertEqual(reading.dates.map(\.referenceDays), [1, 2, 3, 4, 5, 6, 7])
+        guard case .figure = reading.dates.last?.verdict else { return XCTFail("10 September has 7 reference days") }
     }
 
     /// A preterm baby's dates are read by the corrected age.

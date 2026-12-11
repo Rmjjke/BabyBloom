@@ -243,7 +243,7 @@ extension DayRhythm {
         let last = calendar.startOfDay(for: through)
         while date <= last {
             dates.append(reading(of: date, byDate: byDate, today: today, calendar: calendar))
-            guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { break }
+            guard let next = Self.date(1, after: date, calendar: calendar) else { break }
             date = next
         }
         let todayReferences = references(before: today, byDate: byDate, calendar: calendar).count
@@ -260,9 +260,16 @@ extension DayRhythm {
             .suffix(maxReferenceDays))
     }
 
+    /// Midnight `days` dates after `date`. Where the clocks change at
+    /// midnight a date begins at 01:00, and a plain step from it would land
+    /// at 01:00 on every date after.
+    static func date(_ days: Int, after date: Date, calendar: Calendar) -> Date? {
+        calendar.date(byAdding: .day, value: days, to: date).map(calendar.startOfDay)
+    }
+
     private static func fullDays(before date: Date, dates: Int, byDate: [Date: Day], calendar: Calendar) -> [Day] {
         (1...dates).reversed().compactMap { back in
-            calendar.date(byAdding: .day, value: -back, to: date).flatMap { byDate[$0] }.flatMap { $0.isFull ? $0 : nil }
+            Self.date(-back, after: date, calendar: calendar).flatMap { byDate[$0] }.flatMap { $0.isFull ? $0 : nil }
         }
     }
 
@@ -297,7 +304,7 @@ extension DayRhythm {
     /// its own age's range the same way; night first, then total, then day.
     static func chronic(byDate: [Date: Day], today: Date, calendar: Calendar) -> ChronicNote? {
         let run = (1...chronicRun).compactMap { back in
-            calendar.date(byAdding: .day, value: -back, to: today).flatMap { byDate[$0] }
+            Self.date(-back, after: today, calendar: calendar).flatMap { byDate[$0] }
         }
         guard run.count == chronicRun, run.allSatisfy(\.isFull) else { return nil }
         for metric in [Metric.night, .total, .day] {
@@ -314,11 +321,12 @@ extension DayRhythm {
     }
 
     /// The last `patternDays` full days among the `lookBackDates` dates
-    /// before today, against yesterday's age; none with fewer days.
+    /// before today, against yesterday's age (the latest full day's when the
+    /// history stops short of yesterday); none with fewer days.
     static func patterns(byDate: [Date: Day], today: Date, calendar: Calendar) -> [PatternCard] {
         let days = fullDays(before: today, dates: lookBackDates, byDate: byDate, calendar: calendar).suffix(patternDays)
         guard days.count == patternDays, let latest = days.last else { return [] }
-        let yesterday = calendar.date(byAdding: .day, value: -1, to: today).flatMap { byDate[$0] } ?? latest
+        let yesterday = Self.date(-1, after: today, calendar: calendar).flatMap { byDate[$0] } ?? latest
         let row = Self.row(month: yesterday.month)
         let count = Double(days.count)
         var cards: [PatternCard] = []
@@ -331,11 +339,12 @@ extension DayRhythm {
             cards.append(PatternCard(kind: .naps, side: .above))
         }
 
-        let daySleep = Double(days.reduce(0) { $0 + $1.day }) / count
-        let usual = Double(row.usualDay)
-        if usual > 0, daySleep < 0.85 * usual {
+        // 85 % and 115 % in whole numbers: 1.15 × 220 is 252.99999… in
+        // floating point, and a mean of exactly 253 is not over it.
+        let daySleep = days.reduce(0) { $0 + $1.day } * 20, usual = row.usualDay * days.count
+        if usual > 0, daySleep < 17 * usual {
             cards.append(PatternCard(kind: .daySleep, side: .below))
-        } else if usual > 0, daySleep > 1.15 * usual {
+        } else if usual > 0, daySleep > 23 * usual {
             cards.append(PatternCard(kind: .daySleep, side: .above))
         }
 

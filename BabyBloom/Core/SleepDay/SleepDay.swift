@@ -179,7 +179,9 @@ enum SleepDays {
         var date = calendar.startOfDay(for: first)
         let lastDate = calendar.startOfDay(for: last)
         while date <= lastDate {
-            guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { break }
+            // Back to midnight: where the clocks change at midnight that date
+            // begins at 01:00, and a plain step would keep 01:00 after it.
+            guard let next = calendar.date(byAdding: .day, value: 1, to: date).map(calendar.startOfDay) else { break }
             let dayNights = nightsByDate[date] ?? []
             let dayNaps = napsByDate[date] ?? []
             let morningWake = dayNights.contains { !$0.isRunning }
@@ -220,7 +222,7 @@ enum SleepDays {
     static func nightDate(start: Date, calendar: Calendar) -> Date {
         let day = calendar.startOfDay(for: start)
         guard calendar.component(.hour, from: start) >= nightDateCutHour else { return day }
-        return calendar.date(byAdding: .day, value: 1, to: day) ?? day
+        return calendar.date(byAdding: .day, value: 1, to: day).map(calendar.startOfDay) ?? day
     }
 
     /// A clock time on a date. Set by hour and minute rather than added to
