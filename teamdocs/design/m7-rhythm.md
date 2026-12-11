@@ -1,6 +1,6 @@
 # 1.6 "Rhythm": the look
 
-This file holds the look of release 1.6. It has four parts: § 1 is the fitted plan, and § 2 is the Rhythm screen with its days and trends. § 3 is Baby's energy, My schedule, the two settings and the widget's sleep button. Day rhythm will follow as § 4.
+This file holds the look of release 1.6. It has four parts: § 1 is the fitted plan, and § 2 is the Rhythm screen with its days and trends. § 3 is Baby's energy, My schedule, the two settings and the widget's sleep button. § 4 is Day rhythm.
 
 The base is the day plan of 1.5 (`m6-day-plan.md`). Every rule there stays unless a section here changes it by name. Home's next-sleep card keeps its fourteen states and its layout. Every planned time keeps "≈" in both modes and at every step. A fact stays exact.
 
@@ -857,3 +857,280 @@ Content width 256 inside the cards. The widget takes no Dynamic Type.
 | medium widget | changed: a row of two capsules, no name (§ 3.4) | as built |
 
 New glyphs: `moon.fill` and `sun.max.fill` on the capsule (both already in the app), `clock`, `calendar`. No new colour, type size, radius, spacing step, shadow or motion value.
+
+## 4. Day rhythm
+
+Day rhythm is the third part of the Rhythm screen (§ 2.4). It shows how close each day came to **this baby's own usual day**. It is a likeness, not a mark: no text grades the day, the baby or the parent.
+
+- **The figure** is a whole number from 0 to 100. The parent reads it only in the day review, after the day's label, and in smaller type. It is never called a score and never shown as "/100" or as points, in any language. It carries no colour of its own.
+- **The three labels** come from the figure: 80 and up, 60 and up, and lower. Working words: "Close to the usual day", "A little different", "Noticeably different" †. They describe the day, never the baby. A label is always shown with its own mark (§ 4.3).
+- **The reference days** for a date are the days logged in full among the 14 before it, at most the 7 latest. A date with under 3 has **no figure and no label**.
+- **Days logged in full only.** A day that is not full has no figure. Today is never full. Every date is read by the sleep day (§ 2) and by the corrected age.
+- **Two "usuals", never shortened:** the baby's own range ("usual for your baby": the day review) and the range for the age ("usual at this age": the chronic note, the pattern cards).
+
+### 4.1 Who sees what
+
+| part | Premium | free, or a lapsed subscriber | not yet known |
+|---|---|---|---|
+| chronic note | while a run holds | — | — |
+| key line, calendar, key | yes | — | — |
+| "Not enough full days yet" | in place of the calendar, when no date of the range has a figure | — | — |
+| pattern cards | each that applies | — | — |
+| "About Day Rhythm" | yes | — | — |
+| locked card | — | the whole part | — |
+| day review | from a calendar date with a figure | — | — |
+
+While Premium is not yet known (§ 1.1), the part draws nothing under the picker: no lock, no calendar, no empty frame, no spinner. The content comes in with the answer (§ 4.9).
+
+### 4.2 The part, in order
+
+1. **The chronic note** (§ 4.6), only while a run holds.
+2. **The key line**, md 16 below the note, or first: "How close each day came to your baby's usual day. Only days logged in full." (working). Label type, 13 regular rounded relative to `.footnote`, 15.3 pt line, letter-spacing 0, BBTextSecondary on BBBackground, leading, wrapping with no limit.
+3. **The calendar card** (§ 4.3), sm 8 below the key line. With no figure in its whole range, the "Not enough full days yet" card (§ 4.5) stands in its place.
+4. **The pattern cards** (§ 4.7), lg 24 below, under a `BBSectionHeader`, only when one applies.
+5. **"About Day Rhythm"**, lg 24 below: its own `bbCard()` with one whole-row button, as "How This Plan Works" on the plan screen (§ 12.7 of the 1.5 note). It opens the info sheet (§ 4.8).
+
+The part sits in the Rhythm screen's column: md 16 at the sides on a phone, the readable column on iPad (§ 2.3, § 4.10). Every gap is a spacing token; nothing here sets a gap of its own.
+
+### 4.3 The calendar
+
+One month at a time, in one `bbCard()` (md 16 padding, full column width: content 256 on a 320 pt phone, 311 on a 375 pt phone).
+
+```
+┌ card content 256 ─────────────────────────┐
+│ December 2026                    ‹     ›  │  month · two buttons
+│  M    T    W    T    F    S    S          │  weekdays, 11 pt
+│ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐ ┌──┐        │
+│ │1 │ │2 │ │3 │ │4 │ │5 │ │6 │ │7 │        │  a cell, 44 tall
+│ │● │ │◐ │ │  │ │○ │ │● │ │● │ │◐ │        │  number · mark
+│ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘ └──┘        │
+│  …                                        │
+│ [●] Close to the usual day                │  key, three rows
+│ [◐] A little different                    │
+│ [○] Noticeably different                  │
+└───────────────────────────────────────────┘
+```
+
+**Month row.** The month and the year from the app's date formatter, action type (15 semibold rounded relative to `.body`, 17.7 pt line, letter-spacing 0), BBTextPrimary, leading, wrapping; a VoiceOver header. Trailing, two buttons 44 × 44 with no gap between them: `chevron.backward` and `chevron.forward`, 17 semibold, BBPrimary. A button with nowhere to go is disabled and drawn in BBTextSecondary. The row is at least 44 tall, the month centred on the buttons' line.
+
+**Range.** The calendar opens on the current month every time; the month shown is not stored. It goes back to the month of the first sleep record, at most the month that holds the 120th day before today (the reach of Days, § 2.5). It never goes past the current month.
+
+**Weekday row**, sm 8 below the month row: the locale's very short weekday symbols, starting on the locale's first weekday. 11 pt rounded, fixed size, BBTextSecondary, centred on each column, 13 tall. VoiceOver skips it: each date says its weekday.
+
+**The grid**, xs 4 below the weekday row: seven equal columns, no spacing (36.6 each on a 320 pt phone, 44.4 on a 375 pt phone), as many week rows as the month needs (4 to 6). A date of the next or the previous month is an empty place. Each date is one **day cell**.
+
+**The day cell (`BBRhythmDayCell`).** The place is the column's width × 44. Inside it, inset 2 on every side, is the cell's box: a rounded rectangle, radius 8 (32.6 × 40 on a 320 pt phone), at most 56 wide and centred in a wider column.
+
+- **The date's number**: 15 semibold rounded, monospaced digits, **fixed size**, the SF line 17.7, letter-spacing 0, centred, its line 5 from the box's top.
+- **The mark**: an SF Symbol, 8 pt semibold, fixed size, centred, 4 below the number's line. It takes the number's colour.
+- **The box's fill and the mark by label**, one hue in three steps:
+
+| the date | fill | number | mark |
+|---|---|---|---|
+| "Close to the usual day" (80 and up) | BBPrimary | BBOnPrimary | `circle.fill` |
+| "A little different" (60 and up) | `primary@0.30` | BBTextPrimary | `circle.lefthalf.filled` in BBPrimary |
+| "Noticeably different" (lower) | `primary@0.12` | BBTextPrimary | `circle` in BBPrimary |
+| a day not logged in full, or under 3 reference days | none | BBTextSecondary | none |
+| today | none, and a 1.5 pt BBPrimary stroke around the box | BBPrimary | none |
+| a date after today | none | BBTextSecondary | none |
+
+- **The mark carries the label**, so the label never rests on the fill alone. The three marks read as full, half and open: shapes with no warning in them. No red, green, amber, triangle, arrow or exclamation mark, in any state (P1).
+- **A date with a figure is a button** that opens the day review (§ 4.4), `BBScaleButtonStyle`. Every other date is not a button: it has no highlight and no target.
+- **No number but the date's** stands in a cell. The figure lives in the day review only.
+- **From AX1** the grid gives way to the list form (§ 4.11). Below AX1 the cell keeps its size at every text size, as the strip does in Days.
+
+**Key**, md 16 below the grid: three rows xs 4 apart, in the order of the table. Each row: a swatch 20 × 20, radius 5, with the label's fill and its mark at 8 pt, then sm 8 from it the label's words, label type (13 regular rounded relative to `.footnote`, 15.3 pt line, letter-spacing 0), BBTextPrimary, wrapping. The swatch is centred on the words' first line. The key does not explain "—" or today: the key line says that only days logged in full count, and VoiceOver says each date's state.
+
+**Height at Large** on a 320 pt phone, a five-week month: 16 + 44 + 8 + 13 + 4 + 5 × 44 + 16 + 3 × 15.3 + 2 × 4 + 16 = 391.
+
+**Changing the month** replaces the grid with a 0.2 s `easeInOut` crossfade; under Reduce Motion it changes at once. There is no swipe between months: the two buttons are the one way, and they are the same for VoiceOver.
+
+### 4.4 The day review
+
+A tap on a date with a figure opens the **day review** as a sheet. Rows in Days open nothing (§ 2.5).
+
+| part | spec |
+|---|---|
+| sheet | `NavigationStack`, `.large` only on a phone, the system's form sheet on iPad, BBBackground. The title is the date ("Tuesday, December 9", the app's date formatter), inline. `BBBarButton(.close)` in the cancellation place |
+| body | `ScrollView` → `VStack(alignment: .leading, spacing: md 16)`, horizontal padding md 16, top md 16, bottom xl 32; on iPad the sheet's own width |
+| 1. label card | `bbCard()`. The label leads; the figure follows smaller (below) |
+| 2. the day's three rows | one `bbCard()`, a `Divider()` between rows (below) |
+| 3. "About Day Rhythm" | a whole-row button in its own `bbCard()`, as on the part; it pushes the info sheet's content inside this sheet's stack |
+
+**The label card.**
+
+```
+┌ card content 256 ─────────────────────────┐
+│ [◐]  A little different                   │  swatch 28 · label, title3
+│      Day rhythm 74                        │  name · figure, 13
+│      Compared with 7 days logged in full  │  basis, 13
+└───────────────────────────────────────────┘
+```
+
+- **Swatch**: 28 × 28, radius 7, the label's fill with its mark at 12 pt, leading, centred on the label's first line. Hidden from VoiceOver: the label says it.
+- **Label**: `BBSteppedText` (title3, 20 semibold rounded relative to `.title3`, 23.5 pt line at Large, letter-spacing 0), BBTextPrimary, sm 8 from the swatch, wrapping, never cut. It is the first thing read.
+- **Figure line**, xs 4 below the label, aligned to it: the name "Day rhythm" (13 regular rounded relative to `.footnote`, 15.3 pt line) and, xs 4 after it on the same baseline, the figure (13 semibold rounded, monospaced digits), both BBTextSecondary. The figure is never larger than the label, never in a colour of its own, and has nothing after it: no "/100", no "points", no "%".
+- **Basis line**, xs 4 below: "Compared with 7 days logged in full before it" (working; a plural family on the reference days, 3 to 7). 13 regular rounded, BBTextSecondary, wrapping.
+
+**The day's three rows**: night sleep, day sleep, total sleep, in this order (the order of their weight in the figure, which is not shown). Each row, sm 8 at top and bottom:
+
+| part | spec |
+|---|---|
+| line 1 | the name leading ("Night sleep", "Day sleep", "Total sleep"; the Trends cards' names), text type (15 regular rounded relative to `.body`, 17.7), BBTextPrimary. The day's value trailing on the same baseline, sm 8 apart at least: 17 semibold rounded, monospaced digits, relative to `.body`, 20.0 pt line, BBTextPrimary, from the duration formatter. When the two do not fit on one line, the value goes xs 4 under the name |
+| line 2 | xs 4 below: where the value stands, in words, one text per direction: "Within the usual for your baby", "Shorter than usual for your baby", "Longer than usual for your baby" (working). Label type, BBTextSecondary, wrapping |
+| line 3 | xs 4 below: the range, "Usual for your baby: 10 h 10 min – 11 h 30 min" (working), label type, BBTextSecondary, the durations from the duration formatter, wrapping between the two times |
+
+- **No points, no weights, no bar per row.** The rows say what the day was and what is usual for this baby. They do not say how much each row cost.
+- **No arrow or colour** marks "shorter" or "longer": the words do.
+
+**Closing** the sheet returns to the calendar on the same month.
+
+### 4.5 Not enough full days yet
+
+When no date in the calendar's range has a figure, one `bbCard()` stands in the calendar's place; the key line stays above it.
+
+- **Title:** "Not enough full days yet" (the Trends card's text), action type, BBTextPrimary, a header.
+- **Text**, xs 4 below: "Day rhythm compares each day with your baby's usual days. 2 more days logged in full to go." (working; a plural family on the days still needed). Text type, BBTextSecondary, wrapping.
+- **No number, no calendar, no empty grid, no greyed figure.** The count is how many more days logged in full the next date needs for a figure (3 less its reference days).
+- **Pattern cards** still show when one applies (§ 4.7). "About Day Rhythm" stays.
+- **Once one date has a figure**, the calendar takes the card's place. A date with a figure may then stand beside earlier dates with none: those are plain cells (§ 4.3).
+
+### 4.6 The chronic note
+
+When the last 3 days logged in full in a row were each under, or each over, what is usual at this age, the part opens with **one calm notice**. The engine checks night sleep, then total sleep, then day sleep, and gives one note: the first that holds. A day not logged in full breaks the run.
+
+| part | spec |
+|---|---|
+| look | the notice card (`BBNoticeCard`, design system § 7) as it is: `bbCard()`, a leading column sm 8 apart |
+| parts | a title and a text. Working words, night and shorter: title "Shorter nights lately", text "Night sleep has been shorter than is usual at this age on the last few days." † Six texts in all, each its own key pair: night, total and day sleep, each shorter and longer |
+| no | figure, count of days, cause, advice, doctor line, value rows, action, menu or close. The info sheet carries the line that the app does not replace the doctor's advice (§ 4.8) |
+| leaves | when the run ends. It is not stored and has no hidden state: it is there while the facts hold |
+| place | the top of Day rhythm only. Not on Home, not in Days, not in Trends, not in the day review |
+
+**Why no close:** the note is part of a page the parent chose to open, like a chart, and it goes when the days change. A × would need a stored "seen", and a note dismissed for one run would hide the next.
+
+### 4.7 The pattern cards
+
+The pattern cards read **the last 7 days logged in full** against what is usual at the baby's corrected age, and the bedtime against the schedule.
+
+- **Section header:** `BBSectionHeader` "Last 7 days" (the text of § 1.8), lg 24 below the calendar card.
+- **Kinds, in this order**, at most one card each: the number of naps (more or fewer than usual at this age), day sleep (less or more than usual at this age), bedtime (later or earlier than in the schedule). Each direction is its own title and body †; the copy joins no sentences and never takes "later" for "earlier".
+- **A card**: `bbCard()`, a leading column xs 4 apart. Title in action type, BBTextPrimary, a header; body in text type, BBTextSecondary; both wrapping with no limit, `wordFitTypesetting()`. Cards md 16 apart.
+- **No** figure, value row, action, menu, close, glyph or colour. The cards say what the week was; the plan's hints (§ 1.8) are where a change is offered.
+- **When none applies**, neither the header nor a card is drawn.
+
+### 4.8 "About Day Rhythm"
+
+- **The row**: in its own `bbCard()` (md 16): one whole-row button, min height 44, action type in BBPrimary, leading, `BBScaleButtonStyle`, no chevron. Working words "About Day Rhythm".
+- **The sheet** has the shape of "How This Plan Works" (§ 12.7 of the 1.5 note): `NavigationStack`, its title, `BBBarButton(.close)`, `.large` only, BBBackground; steps of a title in action type and a body in text type, lg 24 apart.
+- **What it says** (Content's words): what the figure compares (the baby's own last days logged in full, night, day and total sleep); when a day has none (not logged in full; under 3 days to compare with); what the three labels mean; what the chronic note and the pattern cards compare with (usual at this age, by the corrected age).
+- **The last step is always the doctor line**, the plan sheet's: the app is a guide and doesn't replace advice from the baby's doctor.
+- **From the day review** the same content is pushed inside the review's stack, with the system's back button.
+
+### 4.9 The locked card
+
+A free parent, or a lapsed subscriber, sees one `BBLockedCard` as the whole of Day rhythm, under the picker.
+
+| part | spec |
+|---|---|
+| title (working) | "Day rhythm" |
+| teaser (working) | "How close each day comes to your baby's usual day, with a note when several days in a row differ from what is usual at this age." |
+| hint | `premium.locked_hint`, as everywhere; no reason line |
+| tap | opens the paywall as a sheet; closing it returns to Day rhythm |
+| not there | the key line, a calendar, a label, a figure, a pattern card, "About Day Rhythm" |
+
+**No figure stands behind it**: no blurred calendar, no greyed cells, no sample label. After a purchase or a restore the card fades out and the part comes in with a 0.25 s crossfade and no relaunch; under Reduce Motion they change at once. Days keeps no lock of its own for Day rhythm, and no date of Days opens the paywall.
+
+### 4.10 iPad and landscape
+
+- **The readable column**, at most 672 pt wide and centred, content 640 (§ 2.7). The calendar card's content is 608: columns 86.9 wide, each box at its 56 maximum, centred in its column, so the grid reads as a calendar and not as a band of wide tiles.
+- **The day review** is a form sheet; its body takes the sheet's width.
+- **Phone landscape** takes the readable column too. Every form follows the text size as on a phone.
+
+### 4.11 AX1 and up: the list form
+
+From AX1 the calendar card keeps its month row and gives way to a **list of the month's dates**, newest first, up to today. A cell of 36.6 cannot hold a date's number at accessibility sizes, so the list is the larger form, not a smaller one.
+
+| part | spec |
+|---|---|
+| row | one `Button` (a date with a figure) or one element (a date without), min height 44, sm 8 at top and bottom, a `Divider()` between rows |
+| swatch | 28 × 28 as in the day review, leading, centred on the first line; for a date without a figure an empty place of the same size, so the dates line up |
+| date | sm 8 from the swatch: the weekday and the day, text type, BBTextPrimary, wrapping |
+| state | xs 4 below the date: the label's words (BBTextPrimary), or "Not logged in full" †, "Not enough days to compare yet" †, "Today" (the app's word), label type, wrapping |
+| chevron | `chevron.forward`, 13 semibold, BBTextSecondary, trailing, centred on the first line, only on a row that opens the day review |
+
+The key is not drawn in this form: each row says its label in words, and the swatch is the same mark. The weekday row is not drawn either.
+
+### 4.12 Light, dark and contrast
+
+No new colour. Pairs, light / dark, from the colorsets with the alpha laid over BBSurface:
+
+| part | pair | light | dark |
+|---|---|---|---|
+| "Close to the usual day": number and mark | BBOnPrimary on BBPrimary | 5.62 | 6.87 |
+| "A little different": number | BBTextPrimary on `primary@0.30` | 9.34 | 8.13 |
+| "A little different": mark (non-text, carries the label: 3:1) | BBPrimary on `primary@0.30` | 3.67 | 3.56 |
+| "Noticeably different": number | BBTextPrimary on `primary@0.12` | 12.15 | 11.50 |
+| "Noticeably different": mark | BBPrimary on `primary@0.12` | 4.78 | 5.04 |
+| a date without a figure, a later date, weekday letters | BBTextSecondary on BBSurface | 5.62 | 6.12 |
+| today: number and stroke | BBPrimary on BBSurface | 5.62 | 6.16 |
+| the three fills against the card | BBPrimary, `primary@0.30`, `primary@0.12` on BBSurface | 5.62, 1.53, 1.18 | 6.16, 1.73, 1.22 |
+| month, key words, label, row names and values | BBTextPrimary on BBSurface | 14.28 | 14.07 |
+| figure line, basis, row lines 2 and 3 | BBTextSecondary on BBSurface | 5.62 | 6.12 |
+| month buttons, "About Day Rhythm" | BBPrimary on BBSurface | 5.62 | 6.16 |
+| key line | BBTextSecondary on BBBackground | 5.12 | 6.82 |
+
+- **The fills are steps, not signals.** Two light steps are close to the card (1.18 and 1.53), so a fill never carries a label alone: the mark does, at 3:1 or more on its own fill, and the words in the key, the list form and VoiceOver.
+- **Why `primary@0.30` and not darker:** at 0.35 the BBPrimary mark falls to 3.40 / 3.22 and at 0.40 to 3.14 / 2.91. 0.30 keeps the mark at 3.5:1 or more in both modes with room for rendering.
+
+### 4.13 AX2 on a 320 pt phone
+
+Budgets as in § 2.9: room ÷ (k × size), k 0.50 / 0.55 / 1.00 for Latin / Cyrillic / CJK; the render check belongs to the UI review.
+
+| place (room) | one line at Large | per line at AX2 | over it |
+|---|---|---|---|
+| key line (288) | ≤ 44 / 40 / 22 | ≤ 24 / 22 / 12 | wraps; no limit |
+| month (256 − 88 = 168) | ≤ 22 / 20 / 11 | ≤ 12 / 11 / 6 | wraps; the buttons stay at the first line |
+| key words, below AX1 (256 − 28 = 228) | ≤ 35 / 32 / 17 | — (the list form) | wraps |
+| list form: date and state (256 − 28 − 8 − 13 − 8 = 199) | — | ≤ 15 / 13 / 7 | wraps |
+| day review label (256 − 36 = 220) | `BBSteppedText` | stepped as built | wraps; never cut |
+| day review row name and value (256) | value beside the name | the value under the name | wraps |
+| row lines 2 and 3, basis (256) | ≤ 39 / 35 / 19 | ≤ 21 / 19 / 10 | wraps |
+| chronic note | as `BBNoticeCard` | as built, with the full width (no corner control) | wraps |
+| locked card teaser (233) | as § 1.13 | — | wraps |
+
+- **At AX2 nothing is cut or scaled down.** The calendar's list form grows with the text; the screen scrolls.
+- **The grid's number and mark are fixed** below AX1, as the strip and its hour labels are in Days (§ 2.5): the place cannot grow, and from AX1 the list form takes over.
+
+### 4.14 VoiceOver and identifiers
+
+- **Month row:** the month is a header. The buttons read "Previous Month" and "Next Month" †, dimmed when disabled.
+- **A cell, or a list row:** one element. The label is the full date with its weekday. The value is the state: the label's words and then "Day rhythm 74"; or "not logged in full"; or "not enough days to compare yet"; or "today, so far". A date with a figure is a button with the hint "Opens the day review" †. A date after today is hidden. The mark and the swatch are hidden: the words say them.
+- **Key:** hidden in the grid form; each cell says its label.
+- **Day review:** the label card is one element, read label first, then "Day rhythm 74", then the basis. Each of the three rows is one element: the name, the value, where it stands and the range.
+- **Chronic note:** one element, title then text, as a notice. It posts no announcement when the part opens.
+- **Pattern cards:** one element each, title then body. The section header is a header.
+- **Not enough** and **locked** cards: as in Trends (§ 2.10).
+- **Order** is the order on screen.
+- **Identifiers:** `rhythm.day_rhythm`; `rhythm.day_rhythm.chronic`, `rhythm.day_rhythm.key_line`, `rhythm.day_rhythm.month`, `rhythm.day_rhythm.month.previous`, `rhythm.day_rhythm.month.next`, `rhythm.day_rhythm.day.<yyyy-MM-dd>` (cell or list row), `rhythm.day_rhythm.key`, `rhythm.day_rhythm.not_enough`, `rhythm.day_rhythm.patterns`, `rhythm.day_rhythm.pattern.<kind>` (`naps`, `day_sleep`, `bedtime`), `rhythm.day_rhythm.about`, `rhythm.day_rhythm.locked`; `rhythm.review`, `rhythm.review.label`, `rhythm.review.figure`, `rhythm.review.<metric>` (`night`, `day`, `total`), `rhythm.review.about`; `rhythm.about`.
+
+### 4.15 Texts
+
+- **No working text yet (†):** the three labels' final words; the six chronic notes beyond the first; the twelve pattern texts (a title and a body for each direction of the three kinds); the list form's states; the month buttons' VoiceOver labels and the cell's hint.
+- **Possible words, not final:** the key line, "Day rhythm" before the figure, the basis line, the row names, the three "usual for your baby" positions, "Usual for your baby: …", "About Day Rhythm" and its sheet, the locked card's title and teaser.
+- **Reused as they are:** "Not enough full days yet" (§ 2.6), "Last 7 days" (§ 1.8), "Today", the app's date and duration formats, `premium.locked_hint`, `premium.opens_a11y_hint`, the doctor line of "How This Plan Works".
+- **A count is a plural family:** "Compared with 7 days logged in full before it", "2 more to go", and every duration.
+- **Never** "score", "/100", "points", "rating", "grade", a rank or a word that praises or blames the day, the baby or the parent, in any language. The labels describe the day.
+
+### 4.16 Components
+
+| component | new or changed | built from |
+|---|---|---|
+| `BBRhythmDayCell` | new (§ 4.3) | a rounded box, the date's number, the label's mark; its swatch form for the key, the list and the day review |
+| Day rhythm calendar | new (§ 4.3, § 4.11) | `bbCard()`, the month row, a `LazyVGrid` of seven columns; the list form from AX1 |
+| day review | new (§ 4.4) | a sheet: `BBSteppedText`, `bbCard()`, the duration formatter |
+| `BBNoticeCard` | new place: Day rhythm's chronic note, with no corner control (§ 4.6) | as built |
+| `BBLockedCard` | new place: Day rhythm (§ 4.9) | as built |
+| "About Day Rhythm" sheet | new (§ 4.8) | the shape of "How This Plan Works" |
+
+New glyphs: `circle.fill`, `circle.lefthalf.filled`, `circle` (the three marks), `chevron.backward`. The two tints, `primary@0.12` and `primary@0.30`, are alpha steps the app already uses. No new colour, type size, radius, spacing step, shadow or motion value.
