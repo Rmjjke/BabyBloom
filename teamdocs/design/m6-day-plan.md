@@ -122,7 +122,7 @@ The plan names the state; the card draws it. "Planned" means "≈" and rounded t
 | 8 | soon | next | Sleep soon | Planned nap (or Planned bedtime) → planned time | yes | "In ≈ 15 min"; under 5 min no line, because the title already says "soon" | — |
 | 9 | next sleep | next | Next sleep | Planned nap, or Planned bedtime when no nap is left → planned time | yes | "In ≈ 1 h 40 min"; under 5 min "Soon" | — |
 | 10 | the first day | next | The first day with the plan | Next sleep → planned time | — | "Counted from the last sleep and the usual time awake at this age."†; once the next sleep's planned time (a nap's or the bedtime's) is 5 min or more past and no sleep runs, state 6's "≈ 20 min after the planned time" in its place. Under 5 min past it, as before | — (no Put Down Now on a first day, even past the time) |
-| 11 | empty | empty | Next sleep | Planned nap (or Planned bedtime) → the schedule's next slot, planned time | — | "Log the last wake to make the plan more accurate." | Add Sleep |
+| 11 | empty | empty | Next sleep | Planned nap (or Planned bedtime) → the schedule's next slot, planned time; from 5 min past that time the hero label reads "In the plan" over the same time | — | "Log the last wake to make the plan more accurate." | Add Sleep |
 | 12 | day not started | settle | The day hasn't started yet | — | — | "The last sleep is logged as a nap. Was it the night?"† · "Last sleep"†: its exact start–end | Change to Night Sleep |
 | 13 | night not logged | settle | Last night isn't logged | — | — | "Add it, and the day is counted from the morning."† | Add Sleep |
 | 14 | night only: above the table's range, or the nap count set to 0 | next | Night Sleep | Planned bedtime → planned time | — | "The plan shows only the night."† One text, true of both causes | — |
@@ -639,7 +639,7 @@ The screen reads the plan and the card's state, and **computes nothing**. Its st
 | 2 topping up the night | "Now": the card's title · "Fell asleep"†, exact · the card's line, if it has one | none | as the plan gives it |
 | 3, 4, 5, 12, 13 something to settle | "Now": the card's title, line and value rows | **none**: the card shows no time, so neither does the list | as the plan gives it |
 | 6 time to sleep | header **"Time to sleep"** in place of "Now": the sleep's type (title) · value row with the card's hero label and planned time · for a nap, its planned length · the card's line | the sleeps after it | yes |
-| 7, 8, 9 awake | "Now": "Woke up"†, exact · "Planned time awake"†, "≈" | all that is left | yes |
+| 7, 8, 9 awake | "Now": "Woke up"†, exact · "Planned time awake"†, "≈"; on an abandoned day the Now block has no "Planned time awake" row | all that is left | yes |
 | 10 the first day | "Now": "Woke up"†, exact · the card's line (past the next sleep's time by 5 min or more, the same "≈ … after the planned time" as the card; softer, the explanation) | **the next sleep only**, as a start time with no end: that is all this state forecasts, also once that time has passed | yes |
 | 11 empty | no "Now". The card's line is the screen note, with its action under it | what is left of the base plan | none |
 | 14 night only | no "Now". The card's line is the screen note | "Night Sleep" only | logged sleeps, if any, with no time-awake rows |
@@ -948,7 +948,7 @@ Schedule comes right after Birth because its defaults need the birth date and th
 ```
 
 - **The times, durations and counts in the drawings of §§ 12–15 are examples** that show the layout. They are not results from the engine. A "day" in the fit check is the time from wake to bedtime.
-- **Frame:** as on Birth, with the progress bar, Back, a scroll view, and Next below it, not over it. The content is `onboardingHeroIcon("bed.double.fill")` in the sleep colour, title and hint in Birth's types, then the cards, xl 32 apart. Cards are full width with lg 24 at the sides.
+- **Frame:** as on Birth, with the progress bar, Back, a scroll view, and Next below it, not over it. The scroll area starts 8 pt below the Back label, so scrolled text never touches it (from 1.6 the same on Name, Birth, Feeding and Growth; design-system § 4.1). The content is `onboardingHeroIcon("bed.double.fill")` in the sleep colour, title and hint in Birth's types, then the cards, xl 32 apart. Cards are full width with lg 24 at the sides.
 - **Times:** one `bbCard()` with § 13.3's two rows, picker limits (the same ranges from the same one place as the schedule screen, a default time included: it does not limit the other picker), stacking and limits line (text, BBTextSecondary, sm 8 below the card). The defaults come from the age, so a parent who agrees only taps Next.
 - **The nap count is not asked.** It stays on Auto and can be changed in settings (§ 13.5).
 - **Fit check:** § 13.4's parts, words and three cases, in a `bbCard()` md 16 below the limits line. There is no "Not saved until it fits.", as nothing is saved yet. In the last case the line says what to change. There is no "Open Schedule" here.
