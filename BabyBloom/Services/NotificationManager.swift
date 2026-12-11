@@ -111,10 +111,11 @@ final class NotificationManager: @unchecked Sendable {
             .requestAuthorization(options: [.alert, .sound, .badge]) { [weak self] granted, _ in
                 Task { @MainActor in
                     await NotificationPermission.shared.refresh()
+                    // Either answer: a refusal leaves no sleep request pending.
+                    SleepReminderSync.shared.rebuild()
                     guard granted else { return }
                     self?.rescheduleWeeklySummary()
                     MedicationReminderSync.shared.reconcile()
-                    SleepReminderSync.shared.rebuild()
                 }
                 guard let completion else { return }
                 Task { @MainActor in completion(granted) }

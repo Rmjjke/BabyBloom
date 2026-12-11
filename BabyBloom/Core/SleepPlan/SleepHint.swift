@@ -158,4 +158,7 @@ struct SleepCardMemory: Codable, Equatable, Sendable {
     var accuracyClosed = false
     /// How many sleeps had ended that day when that notice was last due.
     var accuracySleepCount: Int?
+    /// The sleep past midnight the parent kept as a nap: the card no longer
+    /// reads it as a night logged as a nap.
+    var keptAsNap: UUID?
 }

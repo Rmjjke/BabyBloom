@@ -103,11 +103,14 @@ final class SleepReminderSyncTests: XCTestCase {
         return entry
     }
 
-    private func makeSync() -> SleepReminderSync {
+    /// Notifications allowed unless a test says otherwise: the test host's
+    /// own answer is not this suite's business.
+    private func makeSync(permission: NotificationPermission.State = .allowed) -> SleepReminderSync {
         let context = self.context!
         return SleepReminderSync(center: center, context: { context }, settings: settings,
                                  medicationDefaults: suite,
-                                 calendar: { Self.calendar })
+                                 calendar: { Self.calendar },
+                                 permission: { permission })
     }
 
     private func sleepIDs() -> Set<String> {
@@ -480,6 +483,44 @@ final class SleepReminderSyncTests: XCTestCase {
         XCTAssertFalse(center.ids.contains("bb.sleep.active"))
         XCTAssertFalse(center.ids.contains("bb.sleep.plan.today.nap.7"), "a stale plan id goes")
         XCTAssertTrue(center.ids.isSuperset(of: ["bb.feeding.reminder", "bb.med.x"]))
+    }
+
+    // MARK: Time passing
+
+    /// Yesterday's naps were five minutes each and none is logged today
+    /// since the 07:00 wake: the day is read as abandoned after a while, and
+    /// its plain plan ends at the carry-over's earlier bedtime. The pass waits
+    /// for that moment, the first time alone moves the plan.
+    func testAPassWaitsForThePlansNextChange() async throws {
+        for entry in try context.fetch(FetchDescriptor<SleepEntry>())
+        where entry.type == .nap && entry.startTime >= moment(-1, 0) && entry.startTime < moment(0, 0) {
+            entry.endTime = entry.startTime.addingTimeInterval(300)
+        }
+        try context.save()
+        let sync = makeSync()
+        let now = moment(0, 480)
+        await sync.rebuild(now: now).value
+        let input = try XCTUnwrap(SleepReminderSync.input(in: context, settings: settings, now: now,
+                                                          calendar: Self.calendar))
+        let next = try XCTUnwrap(sync.nextChange)
+        XCTAssertEqual(next, SleepReminderPlan.nextChange(input))
+        XCTAssertGreaterThan(next, now)
+    }
+
+    /// Refused: no sleep request is left to fail, other kinds stay, and no
+    /// pass waits for the plan to change.
+    func testWithNotificationsRefusedNoSleepRequestStaysPending() async {
+        center.seed(["bb.sleep.plan.today.bedtime", "bb.sleep.plan.today.nap.0", "bb.sleep.active",
+                     "bb.feeding.reminder", "bb.med.x"])
+        let sync = makeSync(permission: .denied)
+        await sync.rebuild(now: moment(0, 480)).value
+        XCTAssertEqual(sleepIDs(), [])
+        XCTAssertTrue(center.ids.isSuperset(of: ["bb.feeding.reminder", "bb.med.x"]))
+        XCTAssertNil(sync.nextChange)
+
+        let allowed = makeSync()
+        await allowed.rebuild(now: moment(0, 480)).value
+        XCTAssertTrue(center.ids.contains("bb.sleep.plan.today.bedtime"), "an allow plans them again")
     }
 
     // MARK: Requests

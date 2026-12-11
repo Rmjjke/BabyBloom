@@ -351,11 +351,13 @@ final class SleepDayEdgesTests: XCTestCase {
         XCTAssertEqual(littlePlan.earlyBedtime, .init(reason: .littleDaySleep, bedtimeMinutes: 1245, applied: false))
 
         // 360 min of good naps, then a 195-min window: over the cap by more
-        // than an hour, yet no long-window rule before 4 months.
+        // than an hour, yet no long-window rule before 4 months. The last
+        // nap, 42 minutes late, no longer fits before 21:45: the day ends.
         let good = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 480, end: 570), .init(start: 660, end: 750),
                                                          .init(start: 840, end: 930), .init(start: 1020, end: 1110)])
         let goodPlan = SleepDayPlan.make(row: row, schedule: schedule, facts: good, now: 1230)
-        XCTAssertEqual(goodPlan.overdueMinutes, 42)
+        XCTAssertNil(goodPlan.overdueMinutes)
+        XCTAssertEqual(goodPlan.nextSleep, .night(bedtimeMinutes: goodPlan.bedtimeMinutes))
         XCTAssertNil(goodPlan.earlyBedtime)
     }
 
@@ -462,6 +464,34 @@ final class SleepDayEdgesTests: XCTestCase {
     }
 
     // MARK: - A new age
+
+    /// An age crossed with the plan unchanged still has a bedtime to move
+    /// when the parent's bedtime is past the new age's limits (24 months,
+    /// three naps set by hand, 07:00 to 23:00): its message is shown, and
+    /// titled "the plan stays the same" in every language, never a raw key.
+    func testAnUnchangedAgeStepWithABedtimeToMoveIsTitledThePlanStaysTheSame() throws {
+        let schedule = { (month: Int) in
+            SleepSchedule.resolve(wakeMinutes: 420, bedtimeMinutes: 1380, napCountManual: 3,
+                                  hintsOn: true, correctedAgeMonths: month)
+        }
+        let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 23, currentMonth: 24, schedule: schedule))
+        XCTAssertFalse(step.changed)
+        XCTAssertNotNil(step.moveBedtimeTo, "a step with no move is moved past quietly")
+
+        let plan = SleepDayPlan.make(row: SleepUsualTable.row(month: 24), schedule: schedule(24),
+                                     facts: .init(wakeMinutes: 420), now: 480)
+        let content = SleepNoticeContent(notice: .newAge(step), plan: plan, schedule: schedule(24),
+                                         age: .init(month: 24, isCorrected: false), weakEvidence: false)
+        XCTAssertNotEqual(content.title, "newage.same_title", "the key is missing from the table")
+        XCTAssertEqual(content.title, "newage.same_title".l)
+        XCTAssertEqual(content.action, .moveBedtime(try XCTUnwrap(step.moveBedtimeTo)))
+
+        for language in SupportedLanguage.available {
+            let url = try XCTUnwrap(Bundle.main.url(forResource: language.rawValue, withExtension: "json"))
+            let table = try JSONDecoder().decode([String: String].self, from: Data(contentsOf: url))
+            XCTAssertFalse(table["newage.same_title", default: ""].isEmpty, "\(language.rawValue).json")
+        }
+    }
 
     func testNewAgeAtEachFixedAge() throws {
         let schedule = schedule(420, 1215)

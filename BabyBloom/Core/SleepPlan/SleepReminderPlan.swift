@@ -206,6 +206,55 @@ enum SleepReminderPlan {
                                  matchingPolicy: .nextTime)
     }
 
+    // MARK: Time passing
+
+    /// The first moment after `input.now` at which time alone, with nothing
+    /// logged, moves a time today's chain is built from: an overdue nap
+    /// dropped, a day read as abandoned, a bedtime moved earlier. `nil` when
+    /// no such moment comes before the schedule's bedtime (midnight is the
+    /// clock's own change) or while a sleep runs, whose chain does not move.
+    /// Before the morning edge of a night waking: the edge, where the day's
+    /// plan takes over from the schedule's.
+    static func nextChange(_ input: Input) -> Date? {
+        nextChange(today: input.today, row: input.row, schedule: input.schedule, calendar: input.calendar)
+    }
+
+    static func nextChange(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule,
+                           calendar: Calendar) -> Date? {
+        guard today.running == nil else { return nil }
+        if today.isNightWaking {
+            // A night begun in the evening is filed on tomorrow: a waking
+            // after today's edge waits for tomorrow's.
+            let day = today.nowMinutes < today.edgeMinutes ? 0 : 1
+            return SleepBasePlan.Slot.date(today.edgeMinutes + day * 1440, on: today.day, calendar: calendar)
+        }
+        guard let minute = nextChangeMinute(row: row, schedule: schedule, facts: today.facts,
+                                            now: today.nowMinutes) else { return nil }
+        return SleepBasePlan.Slot.date(minute, on: today.day, calendar: calendar)
+    }
+
+    /// The first minute after `now` at which the plan read a minute later
+    /// differs from the one before it in a planned nap's start or the
+    /// bedtime still ahead. A time already past has no reminder left, so its
+    /// change is not one.
+    static func nextChangeMinute(row: SleepUsualRow?, schedule: SleepSchedule, facts: SleepDayFacts,
+                                 now: Int) -> Int? {
+        func ahead(_ plan: SleepDayPlan, of minute: Int) -> [Int] {
+            plan.naps.filter { $0.state == .planned && $0.start > minute }.map(\.start)
+                + (plan.bedtimeMinutes > minute ? [plan.bedtimeMinutes] : [])
+        }
+        // No plan time is later than the schedule's bedtime while no sleep runs.
+        let until = min(schedule.bedtimeMinutes, 24 * 60 - 1)
+        guard now < until else { return nil }
+        var before = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: now)
+        for minute in (now + 1)...until {
+            let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: minute)
+            if ahead(plan, of: minute) != ahead(before, of: minute) { return minute }
+            before = plan
+        }
+        return nil
+    }
+
     // MARK: Budget
 
     /// Keeps at most `room` reminders. Today's bedtime, the parent's own and

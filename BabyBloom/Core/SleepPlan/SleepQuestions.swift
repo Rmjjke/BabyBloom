@@ -16,6 +16,9 @@ enum SleepQuestions {
     enum LongNap: Equatable, Sendable {
         case overPlan
         case overLongest
+        /// Over any usual nap on a day with no nap in its plan: nothing of
+        /// the plan starts from the wake.
+        case overLongestNightOnly
     }
 
     enum Question: Equatable, Sendable {
@@ -91,14 +94,15 @@ enum SleepQuestions {
     /// - Parameters:
     ///   - minutes: its length, as `minutes(of:)` counts it.
     ///   - plannedMinutes: the nap's planned length, `nil` for a nap the plan had not.
+    ///   - nightOnly: the day's plan has no nap.
     static func atStop(minutes: Int, crossedMidnight: Bool, plannedMinutes: Int?,
-                       row: SleepUsualRow?) -> [Question] {
+                       row: SleepUsualRow?, nightOnly: Bool = false) -> [Question] {
         var questions: [Question] = []
         if let row {
             if let plannedMinutes, minutes - plannedMinutes >= longerByMinutes {
                 questions.append(.confirmWake(.overPlan))
             } else if minutes > row.longestNap {
-                questions.append(.confirmWake(.overLongest))
+                questions.append(.confirmWake(nightOnly ? .overLongestNightOnly : .overLongest))
             } else if minutes < row.shortNap
                         || plannedMinutes.map({ Double(minutes) < shorterShare * Double($0) }) == true {
                 questions.append(.wokeEarly)

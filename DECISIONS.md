@@ -451,6 +451,14 @@ schedule", the new age, "add the sleeps you missed" and the entry's
 questions are about the record being right or the plan being possible; a
 parent who turned the tips off still needs them.
 
+**A new age with the plan unchanged is still told when the bedtime must
+move (2026-12-11).** The step is skipped quietly only when nothing changed
+and the parent's bedtime fits the new age; with a bedtime past the new age's
+limits (say 24 months, three naps set by hand, 07:00 to 23:00) the message
+is shown titled "The plan stays the same" with the move. The title's key
+was once removed as unreachable and the raw key reached the screen; a test
+from that schedule now fails when any table lacks it.
+
 **Threshold hints keep their side in a per-day memory, carried by the
 reading.** The readings stay pure and testable minute by minute; the phone
 stores the memory in the App Group so the widget and Home agree, and a new
@@ -487,7 +495,11 @@ morning window would throw away the afternoon.
 **An overdue last nap is kept while a short nap and the shortest window
 still fit before the latest bedtime.** Testing against the early bedtime
 instead would drop a nap that still fits and leave a window far over the
-cap; once it no longer fits, the early bedtime wins and is applied.
+cap; once it no longer fits, the early bedtime wins and is applied. With no
+rule holding, as often before 4 months, the day ends at its planned bedtime
+all the same (2026-12-11): an overdue nap kept hours past the point where it
+could come made "Time to sleep" point at a nap after bedtime. A day with more
+than one nap missed is left to the abandoned-day rule.
 
 **An early bedtime that would leave a window over the cap is offered, not
 applied.** At the 60-minute limit the evening can still be longer than the
@@ -501,7 +513,10 @@ before it passing its start never brings the later bedtime back.
 **The engine does not guess a first day or an empty record.** An empty
 morning looks the same whether nothing was logged yet or there is nothing
 to log; the caller knows the record, so it names the history. An abandoned
-day shows the morning plan as planned; its naps stay in the record.
+day shows the morning plan as planned; its naps stay in the record. Its
+bedtime is the latest one yesterday's carry-over leaves, not the schedule's
+(2026-12-11): the plain plan otherwise promised a later bedtime than the
+same day shows once a sleep is logged.
 
 **The new-age message names the highest age crossed and compares with the
 plan at the last message's month.** Several ages crossed at once (a phone
