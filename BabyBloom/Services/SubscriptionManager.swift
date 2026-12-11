@@ -360,6 +360,9 @@ final class SubscriptionManager {
         guard let active = await Self.scanEntitlement() else { return }
         isEntitled = active
         hasResolvedEntitlements = true
+        // Every answer, a transaction's included, settles the plan's mode and
+        // its mirror; a lapse plans the reminders again by the table.
+        SleepPlanModeSync.apply(SleepPlanModeSource.shared.noteEntitlement(isPremium))
         await refreshIntroOfferEligibility()
     }
 

@@ -400,6 +400,35 @@ final class SleepReminderSyncTests: XCTestCase {
         try await waitForPasses(sync, atLeast: afterSave + 1)
     }
 
+    /// A lapse plans the chain again, by the table's plan; the same answer
+    /// again plans nothing.
+    func testALapsePlansTheChainAgainByTheTable() async {
+        let source = SleepPlanModeSource(defaults: suite, releaseOn: { true })
+        source.noteEntitlement(true)
+        let context = self.context!
+        let sync = SleepReminderSync(center: center, context: { context }, settings: settings,
+                                     medicationDefaults: suite, calendar: { Self.calendar },
+                                     mode: { source.mode })
+        let now = moment(0, 480)
+        await sync.rebuild(now: now).value
+        XCTAssertEqual(source.mode, .fitted)
+        let before = sync.passes
+
+        XCTAssertNil(SleepPlanModeSync.apply(source.noteEntitlement(true), sync: sync, now: now))
+        let change = source.noteEntitlement(false)
+        XCTAssertEqual(change, .lapsed)
+        await SleepPlanModeSync.apply(change, sync: sync, now: now)?.value
+        XCTAssertEqual(sync.passes, before + 1)
+        XCTAssertEqual(source.mode, .table)
+
+        let table = SleepReminderPlan.make(
+            SleepReminderSync.input(in: context, settings: settings, mode: .table, now: now,
+                                    calendar: Self.calendar)!) { _ in "" }
+        let wanted = SleepReminderPlan.fit(table, room: await sync.room(now: now)).map(\.id)
+        XCTAssertFalse(wanted.isEmpty)
+        XCTAssertEqual(sleepIDs(), Set(wanted))
+    }
+
     private func waitForPasses(_ sync: SleepReminderSync, atLeast count: Int) async throws {
         for _ in 0 ..< 60 where sync.passes < count {
             try await Task.sleep(for: .milliseconds(50))

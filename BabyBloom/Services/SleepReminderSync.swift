@@ -35,6 +35,7 @@ final class SleepReminderSync {
     /// Where the medication switches live, for the budget.
     private let medicationDefaults: UserDefaults
     private let calendar: () -> Calendar
+    private let mode: () -> SleepPlanMode
 
     private var isStarted = false
     private var observers: [NSObjectProtocol] = []
@@ -52,12 +53,14 @@ final class SleepReminderSync {
          context: @escaping @MainActor () -> ModelContext = { SharedStore.container.mainContext },
          settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
          medicationDefaults: UserDefaults = .standard,
-         calendar: @escaping () -> Calendar = { .current }) {
+         calendar: @escaping () -> Calendar = { .current },
+         mode: @escaping () -> SleepPlanMode = { SleepPlanModeSource.shared.mode }) {
         self.center = center
         self.context = context
         self.settings = settings
         self.medicationDefaults = medicationDefaults
         self.calendar = calendar
+        self.mode = mode
     }
 
     /// Subscribes once: the root `.onAppear` fires again on a language change.
@@ -155,20 +158,23 @@ final class SleepReminderSync {
 
     /// What the plan wants pending now, before the budget.
     func wanted(now: Date) -> [SleepReminderPlan.Reminder] {
-        guard let input = Self.input(in: context(), settings: settings, now: now, calendar: calendar()) else {
+        guard let input = Self.input(in: context(), settings: settings, mode: mode(), now: now,
+                                     calendar: calendar()) else {
             return []
         }
         return SleepReminderPlan.make(input) { String(format: "dayplan.approx_fmt".l, $0.appTimeOfDay) }
     }
 
     /// Today's plan for the first baby, as the screens read it.
-    static func input(in context: ModelContext, settings: SleepPlanDeviceSettings, now: Date,
+    static func input(in context: ModelContext, settings: SleepPlanDeviceSettings,
+                      mode: SleepPlanMode = SleepPlanModeSource.shared.mode, now: Date,
                       calendar: Calendar) -> SleepReminderPlan.Input? {
-        guard let reading = SleepPlanReading(in: context, settings: settings, now: now,
+        guard let reading = SleepPlanReading(in: context, settings: settings, mode: mode, now: now,
                                              calendar: calendar) else { return nil }
         let baby = reading.baby
         // Tomorrow may be a month birthday: its chain takes both its row and
-        // its schedule at tomorrow's age.
+        // its schedule at tomorrow's age. Tomorrow follows the reading's mode;
+        // the fitted mode has no plan of its own yet, so both build the table's.
         let tomorrowNoon = calendar.date(byAdding: .hour, value: 36, to: calendar.startOfDay(for: now)) ?? now
         let month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
                                                        gestationalWeeks: baby.gestationalWeeks, now: tomorrowNoon)

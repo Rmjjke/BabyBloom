@@ -3060,6 +3060,31 @@ flags (`retiredMirrorKeys`: 1.5's `bb.dayPlan.enabled`). The flag in force is
 compiled off: with it off the app is 1.5.0. The day plan's switch was retired
 once 1.5.0 shipped with it on.
 
+**The plan's mode** (`Core/SleepPlan/SleepPlanMode.swift`): the day follows
+the usual table's plan or, in Premium, the plan fitted to the baby. One rule,
+`SleepPlanMode.resolve`, gives it: fitted only with `rhythm` on, the fit
+switch on (`SleepPlanDeviceSettings.fitsPlan`, a device setting, on until
+moved) and an entitlement — the store's answer in this process, or before it
+the mode last resolved from an answer; a first launch is the table's.
+`SleepPlanModeSource.shared` holds the answer in memory and writes each
+resolved mode to the App Group (`bb.sleepPlan.mode`) on every answer, and on
+the switch once an answer has come. A source that is never given an answer
+reads that mirror through the same rule: a launch in the background before
+the store answers, and the widget, which compiles the source but never asks
+the store (it reads no plan yet). Every `SubscriptionManager.refreshEntitlements`
+(launch, foregrounding, purchase, restore, each transaction update) gives it
+`isPremium`; on the simulator `-BBForcePremium` therefore resolves fitted, and
+the mirror it leaves lasts until the next launch's answer. A change goes to
+`SleepPlanModeSync.apply`, which reloads the widget and plans the reminder
+chain again, so a lapse returns the chain to the table's. A lapse while the
+app was closed shows at the next launch's first answer, as the mirror still
+says fitted. `SleepPlanReading` carries the mode it was read in
+(`SleepPlanModeSource.shared.mode` by default), and `SleepReminderSync` plans
+today in it; tomorrow's base is still built from the table beside it. Until
+the fitted plan is built both modes give the table's plan. `FreePlan150Tests` holds the free plan to 1.5.0's: every day-plan seed
+but `remindersFull`, at nine moments of a day, against lines recorded off the
+v1.5.0+33 tree.
+
 **`AppClock` is the sleep path's clock.** It moved to `Core/Runtime/`, which
 the widget compiles with `Core/SleepSchedule/`, `Core/SleepDay/` and `Core/SleepPlan/`. Timers (`TimerActions`), the
 Sleep tab, `SleepEntry.duration`, the elapsed timer and the history window
