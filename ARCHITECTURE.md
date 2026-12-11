@@ -823,6 +823,18 @@ goes language → English → the key itself. A language file may therefore hold
 only part of the keys. Debug builds log each missing key once per language
 (subsystem `com.nenita.app`, category `Localization`).
 
+**A girl's form is a second key.** A language whose words agree with the
+baby's gender (ru «уснула», uk «заснула») writes the girl's form as
+`<key>_fem` beside `<key>`; `L.gendered(key, girl:)` reads it for a girl
+from the current language's own file only, and `<key>` the usual way
+otherwise (a boy, no baby known, or a language with no form). It never reads
+another language's `_fem`: a form is checked against the key of the
+language that wrote it, so a key the language lacks reads English's plain
+`<key>`, as for every baby. `LocalizationLintTests` asks
+an English `<key>` for every `_fem`, never requires one, and holds its
+arguments to the same language's `<key>` (English's while the language
+lacks it).
+
 **The app's name is filled in at load.** A sentence that names the app
 writes `{brand}`; `LocalizationManager.branded` replaces it with the
 language's `brand.name` in the language's table and in the English fallback,

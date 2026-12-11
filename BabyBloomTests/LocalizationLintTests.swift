@@ -17,6 +17,9 @@ import XCTest
 ///   positional and plain mixed, no stray `%`, and every argument numbered
 ///   (`%1$@`) when there are two or more, so a translation may reorder them;
 /// - `{brand}` is the only `{…}` token, with no stray brace; no value is empty;
+/// - a girl's form `<key>_fem` stands beside an English `<key>`, is never
+///   required, and takes the arguments of the same language's `<key>`
+///   (English's while the language lacks it);
 /// - ja and zh-Hant write no space between a number and a counter or between
 ///   Han/Kana and Latin text; ko none between a number and its counter;
 /// - the widget's copies are byte-equal to the app's, and each language's
@@ -349,6 +352,51 @@ final class LocalizationLintTests: XCTestCase {
         XCTAssertEqual(problems(table), ["plain: empty"])
     }
 
+    // MARK: A girl's form
+
+    func testAGirlsFormBesideAnEnglishKeyPasses() {
+        var table = russian
+        table["plain_fem"] = "Она весит на 10% меньше"
+        table["pair_fmt_fem"] = "%2$@ — %1$@"
+        XCTAssertEqual(problems(table, language: .ru), [])
+        // Never required: English holding one asks nothing of the others.
+        var withForm = english
+        withForm["count_fmt_fem"] = "%d feeds"
+        XCTAssertEqual(LocalizationLint.problems(in: russian, english: withForm, complete: true, language: .ru), [])
+        XCTAssertEqual(LocalizationLint.missingKeys(in: russian, english: withForm), [])
+    }
+
+    func testAGirlsFormWithoutAnEnglishKeyFails() {
+        var table = russian
+        table["slept_fem"] = "Уснула"
+        XCTAssertEqual(problems(table, language: .ru), ["slept_fem: no English slept"])
+        table["slept_fem"] = nil
+        table["_fem"] = "Уснула"
+        XCTAssertEqual(problems(table, language: .ru), ["_fem: not in English"])
+    }
+
+    func testAnEmptyGirlsFormFails() {
+        var table = russian
+        table["plain_fem"] = " "
+        XCTAssertEqual(problems(table, language: .ru), ["plain_fem: empty"])
+    }
+
+    /// Compared with the same language's key, which may reorder English's.
+    func testAGirlsFormTakesTheArgumentsOfItsOwnLanguagesKey() {
+        var table = russian
+        table["count_fmt_fem"] = "%@ кормлений"
+        XCTAssertEqual(problems(table, language: .ru), ["count_fmt_fem: arguments [1@], count_fmt [1d]"])
+        table["count_fmt_fem"] = "%1$d кормлений, %2$@"
+        XCTAssertEqual(problems(table, language: .ru), ["count_fmt_fem: arguments [1d, 2@], count_fmt [1d]"])
+        table["count_fmt_fem"] = "%d% кормлений"
+        XCTAssertEqual(problems(table, language: .ru), ["count_fmt_fem: a stray %"])
+        // A language still being translated compares with English's key.
+        var partial = russian
+        partial["pair_fmt"] = nil
+        partial["pair_fmt_fem"] = "%@"
+        XCTAssertEqual(problems(partial, complete: false, language: .ru), ["pair_fmt_fem: arguments [1@], pair_fmt [1@, 2@]"])
+    }
+
     // MARK: Number and counter in ja, ko, zh-Hant
 
     func testJapaneseAndChineseWriteNoSpaceAroundANumberOrLatinText() {
@@ -456,7 +504,7 @@ enum LocalizationLint {
             guard let member = member(key) else { return key }
             return member.category == .other ? base(of: key) : nil
         })
-        return Set(english.keys.map(base)).subtracting(present)
+        return Set(english.keys.filter { feminineBase(of: $0) == nil }.map(base)).subtracting(present)
             .map { $0.hasSuffix(".#") ? String($0.dropLast(2)) + ".other" : $0 }
             .sorted()
     }
@@ -466,6 +514,10 @@ enum LocalizationLint {
         var found: [String] = complete ? missingKeys(in: table, english: english).map { "\($0): missing" } : []
         let englishBases = Dictionary(grouping: english.keys, by: base)
         for (key, value) in table {
+            if let base = feminineBase(of: key) {
+                found += feminineProblems(key: key, value: value, base: base, in: table, english: english)
+                continue
+            }
             if PluralFamily(rawValue: key) != nil {
                 found.append("\(key): collides with the family \(key)")
                 continue
@@ -492,7 +544,24 @@ enum LocalizationLint {
         return found.sorted()
     }
 
-    private static func problems(key: String, value: String, english: [String]) -> [String] {
+    /// `slept_fem` → `slept`; nil for any other key, a bare `_fem` included.
+    static func feminineBase(of key: String) -> String? {
+        let suffix = LocalizationManager.feminineSuffix
+        guard key.hasSuffix(suffix), key.count > suffix.count else { return nil }
+        return String(key.dropLast(suffix.count))
+    }
+
+    /// A girl's form replaces its key in the same sentence, so it reads the
+    /// same arguments as the language's own key: the language may reorder
+    /// English's, and the form must follow the language.
+    private static func feminineProblems(key: String, value: String, base: String,
+                                         in table: [String: String], english: [String: String]) -> [String] {
+        guard let englishValue = english[base] else { return ["\(key): no English \(base)"] }
+        return problems(key: key, value: value, english: [table[base] ?? englishValue], referenceName: base)
+    }
+
+    private static func problems(key: String, value: String, english: [String],
+                                 referenceName: String = "English") -> [String] {
         var found: [String] = []
         if value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { found.append("\(key): empty") }
         let tokens = tokens(value)
@@ -522,7 +591,7 @@ enum LocalizationLint {
                 found.append("\(key): arguments \(list(own.arguments)), the family takes \(list(expected))")
             }
         } else if let first = reference.first, own.arguments != first.arguments {
-            found.append("\(key): arguments \(list(own.arguments)), English \(list(first.arguments))")
+            found.append("\(key): arguments \(list(own.arguments)), \(referenceName) \(list(first.arguments))")
         }
         return found
     }
