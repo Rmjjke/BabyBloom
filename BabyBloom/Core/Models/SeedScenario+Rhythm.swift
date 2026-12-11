@@ -93,8 +93,8 @@ extension SeedScenario {
             // 07:30 to 19:00: a night of 12 h 30 min, over the usual range at 6 months.
             return DayFixture(ageMonths: 6, pieces: [], wakeMinutes: 450, bedtimeMinutes: 1140)
         case .bedtimeAdviceBreaks:
-            // The same night with one nap set by the parent: the windows
-            // already stand near the cap, so a later bedtime breaks one.
+            // The same night with one nap set by the parent: one nap cannot
+            // hold the longer day of the later bedtime, so the trial misfits.
             return DayFixture(ageMonths: 6, pieces: [], wakeMinutes: 450, bedtimeMinutes: 1140, napCountManual: 1)
         case .history120: return DayFixture(ageMonths: 8, pieces: [], addedDaysAgo: 130)
         case .history120Preterm: return DayFixture(ageMonths: 8, pieces: [], addedDaysAgo: 130, gestationalWeeks: 32)
