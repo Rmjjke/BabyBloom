@@ -362,7 +362,7 @@ enum FeedingAdequacy {
         measurements: [WeightMeasurement],
         feeds: [Feed],
         wetNappies: [Date],
-        now: Date = Date()
+        now: Date = AppClock.now
     ) -> Assessment? {
         let calendar = Calendar.current
         let correctedAgeDays = calendar.dateComponents([.day], from: correctedBirthDate, to: now).day ?? 0

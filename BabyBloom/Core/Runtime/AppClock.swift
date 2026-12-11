@@ -58,6 +58,13 @@ enum AppClock {
         return tick
     }
 
+    /// The items whose date falls on the day of `now`. `Calendar.isDateInToday`
+    /// reads the real clock, so a list filtered with it is empty under `-BBNow`.
+    static func today<Item>(_ items: [Item], date: (Item) -> Date, now: Date = AppClock.now,
+                            calendar: Calendar = .current) -> [Item] {
+        items.filter { calendar.isDate(date($0), inSameDayAs: now) }
+    }
+
     /// The key of the App Group copy the widget reads.
     static let mirrorKey = "bb.clock.pinned"
     /// The launch instant a ticking pin runs from, seconds since 1970.

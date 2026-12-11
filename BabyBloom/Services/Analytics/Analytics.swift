@@ -400,7 +400,7 @@ extension Analytics {
             backend = NoopAnalyticsBackend()
         }
         let offset = dayOffset
-        return Analytics(backend: backend, clock: { Date().addingTimeInterval(offset * 86_400) })
+        return Analytics(backend: backend, clock: { AppClock.now.addingTimeInterval(offset * 86_400) })
     }
 
     private static var isSimulatorBuild: Bool {

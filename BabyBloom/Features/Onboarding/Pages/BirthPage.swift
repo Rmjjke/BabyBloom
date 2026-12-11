@@ -134,7 +134,7 @@ struct BirthCalendar: View {
     var body: some View {
         DatePicker("onboarding.birth_label".l,
                    selection: $date,
-                   in: ...Date(),
+                   in: ...AppClock.now,
                    displayedComponents: .date)
             .datePickerStyle(.graphical)
             .tint(BBTheme.Colors.primary)
@@ -212,7 +212,7 @@ struct BirthCalendar: View {
     /// The largest text size at which every month of this year and the last
     /// keeps the header's buttons apart; the smallest measured when none does.
     static func textSizeCap(width: CGFloat, locale: Locale, calendar: Calendar, bold: Bool = false,
-                            now: Date = Date()) -> DynamicTypeSize {
+                            now: Date = AppClock.now) -> DynamicTypeSize {
         let year = calendar.component(.year, from: now)
         let titles = monthTitles(locale: locale, calendar: calendar, year: year)
             + monthTitles(locale: locale, calendar: calendar, year: year - 1)
@@ -228,7 +228,7 @@ struct BirthCalendar: View {
 
     @MainActor private static func cachedCap(width: CGFloat, locale: Locale, calendar: Calendar,
                                              bold: Bool) -> DynamicTypeSize {
-        let year = calendar.component(.year, from: Date())
+        let year = calendar.component(.year, from: AppClock.now)
         let key = "\(width)|\(locale.identifier)|\(year)|\(bold)"
         if let cap = caps[key] { return cap }
         let cap = textSizeCap(width: width, locale: locale, calendar: calendar, bold: bold)

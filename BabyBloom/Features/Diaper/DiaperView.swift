@@ -19,7 +19,7 @@ struct DiaperView: View {
     private var baby: Baby? { babies.first }
 
     private var todayEntries: [DiaperEntry] {
-        entries.filter { Calendar.current.isDateInToday($0.time) }
+        AppClock.today(entries) { $0.time }
     }
 
     var body: some View {
@@ -246,7 +246,7 @@ struct DiaperView: View {
     }
 
     private func quickAdd(_ type: DiaperEntry.DiaperType) {
-        let entry = DiaperEntry(time: Date(), type: type)
+        let entry = DiaperEntry(time: AppClock.now, type: type)
         entry.baby = baby
         modelContext.insert(entry)
         try? modelContext.save()
@@ -457,7 +457,7 @@ struct AddDiaperSheet: View {
     @State private var selectedType: DiaperEntry.DiaperType = .wet
     @State private var selectedColor: DiaperEntry.StoolColor? = nil
     @State private var notes = ""
-    @State private var time = Date()
+    @State private var time = AppClock.now
 
     private var typeTiles: some View {
         ForEach(DiaperEntry.DiaperType.allCases, id: \.self) { type in

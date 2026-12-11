@@ -12,6 +12,9 @@ import UIKit
 /// size, only where a word misses; the card is held on the growth showcase
 /// and as the Growth screen sets it.
 ///
+/// The day plan's texts on the welcome page (the promise's title, body and
+/// note) and the widget page's finishing button are held to whole words too.
+///
 /// Every shipped language runs, and both pseudo-languages. The shapes are
 /// pinned for en, ru and es; the other languages are held to whole words,
 /// the screen's edges and the hint's computed size.
@@ -232,6 +235,10 @@ final class OnboardingWordFitTests: XCTestCase {
                     // The page's 24 a side and the card's 24.
                     assertBullets(bullets, column: width - 96, bold: bold, language, qualifier)
 
+                    let widget = try page(WidgetShowcasePage(babyName: "Mia", isFinishing: false, onFinish: {}),
+                                          screen, language, "widget edges \(qualifier)", weight: weight)
+                    try assertFinishButton(in: widget, size: size, bold: bold, language, qualifier)
+
                     // The page's 24 a side, the card's 16, the ring and its gap.
                     let showcase = try page(showcasePage(), screen, language, "showcase edges \(qualifier)",
                                             weight: weight)
@@ -281,6 +288,10 @@ final class OnboardingWordFitTests: XCTestCase {
     private var welcomeFont: Font { BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded) }
     private var bulletFont: Font { BBTheme.Typography.scaled(14, relativeTo: .body, weight: .medium, design: .rounded) }
     private var promiseFont: Font { BBTheme.Typography.scaled(18, relativeTo: .body, weight: .medium, design: .rounded) }
+    private var promiseBodyFont: Font { BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded) }
+    private var promiseNoteFont: Font {
+        BBTheme.Typography.scaled(13, relativeTo: .footnote, weight: .medium, design: .rounded)
+    }
     private var switchTitleFont: Font { BBTheme.Typography.scaled(16, relativeTo: .body, weight: .semibold, design: .rounded) }
     private var switchHintFont: Font { BBTheme.Typography.scaled(12, relativeTo: .body, weight: .regular, design: .rounded) }
     private var feedingNameFont: Font { BBTheme.Typography.scaled(17, relativeTo: .body, weight: .semibold, design: .rounded) }
@@ -621,20 +632,44 @@ final class OnboardingWordFitTests: XCTestCase {
 
     private static var faceWidths: [String: CGFloat] = [:]
 
-    /// The promise's title under the brand name keeps every line it needs: as
-    /// tall as the same text needs at its own width, and no word broken. The
-    /// hero once had a fixed 320-pt height, and at AX2 its text lost its last
-    /// lines.
+    /// The promise under the brand name, its title, body and age note, keeps
+    /// every line it needs: as tall as the same text needs at its own width,
+    /// and no word broken. The hero once had a fixed 320-pt height, and at AX2
+    /// its text lost its last lines.
     private func assertPromiseWhole(in elements: [HostedAccessibility.Element], bold: Bool = false,
                                     _ language: FitLanguage, _ qualifier: String,
                                     file: StaticString = #filePath, line: UInt = #line) throws {
-        let title = try texts(["onboarding.plan.promise_title"], in: elements, "\(language) \(qualifier)")
-        assertWordsWhole(title, promiseFont, bold: bold, language, qualifier, file: file, line: line)
-        let text = title[0].element
-        let needed = height(of: Text(text.label).font(promiseFont).multilineTextAlignment(.center),
-                            in: text.frame.width + 0.5, bold: bold)
-        check(language, "onboarding.plan.promise_title lines \(qualifier)",
-              text.frame.height + 1 < needed ? "cut: \(points(text.frame.height)) tall of \(points(needed))" : nil,
+        let parts = [("onboarding.plan.promise_title", promiseFont), ("onboarding.plan.promise_body", promiseBodyFont),
+                     ("onboarding.plan.promise_note", promiseNoteFont)]
+        for (key, font) in parts {
+            let found = try texts([key], in: elements, "\(language) \(qualifier)")
+            assertWordsWhole(found, font, bold: bold, language, qualifier, file: file, line: line)
+            let text = found[0].element
+            let needed = height(of: Text(text.label).font(font).multilineTextAlignment(.center),
+                                in: text.frame.width + 0.5, bold: bold)
+            check(language, "\(key) lines \(qualifier)",
+                  text.frame.height + 1 < needed ? "cut: \(points(text.frame.height)) tall of \(points(needed))" : nil,
+                  file: file, line: line)
+        }
+    }
+
+    /// The widget page's button: its label steps down to xxxLarge's size before
+    /// a word breaks, so the widest word at that size fits the button's room
+    /// (the button less md 16 a side), and the button stays on the screen.
+    private func assertFinishButton(in elements: [HostedAccessibility.Element], size: UIContentSizeCategory,
+                                    bold: Bool, _ language: FitLanguage, _ qualifier: String,
+                                    file: StaticString = #filePath, line: UInt = #line) throws {
+        let key = "onboarding.plan.widget_cta"
+        let button = try texts([key], in: elements, "\(language) \(qualifier)")[0].element
+        let room = button.frame.width - 2 * BBTheme.Spacing.md
+        let smallest = min(BBTheme.Typography.scaledPointSize(17, relativeTo: .body, for: size),
+                           BBTheme.Typography.scaledPointSize(17, relativeTo: .body, for: .extraExtraExtraLarge))
+        let font = Font.system(size: smallest, weight: .semibold, design: .rounded)
+        let widest = key.l.lineBreakUnits
+            .map { ($0, FitMeasure.wordWidth($0, font: font, bold: bold)) }
+            .max { $0.1 < $1.1 } ?? ("", 0)
+        check(language, "\(key) \(qualifier)",
+              room + 0.5 < widest.1 ? "widest unit «\(widest.0)» \(points(widest.1)) in \(points(room))" : nil,
               file: file, line: line)
     }
 

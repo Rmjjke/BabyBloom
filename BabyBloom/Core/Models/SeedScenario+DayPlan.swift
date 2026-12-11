@@ -63,6 +63,9 @@ extension SeedScenario {
         var fillsReminders = false
         /// Leaves every open piece running, as 1.4.0 could.
         var keepsEveryTimer = false
+        /// Writes only the pieces finished by `now`: a seed meant to be kept
+        /// into the next day leaves no timer to run for 24 hours there.
+        var finishedOnly = false
         var gestationalWeeks: Int?
         /// The parent's nap count; nil is "Auto".
         var napCountManual: Int?
@@ -162,7 +165,7 @@ extension SeedScenario {
             // and `-BBNow` a day later is the day of it.
             let months = Self.newAgeMonths[self] ?? 6
             let pieces = Self.history(ageMonths: months - 1) + Self.naps(on: 0, ageMonths: months - 1)
-            return DayFixture(ageMonths: months, extraDays: -1, pieces: pieces)
+            return DayFixture(ageMonths: months, extraDays: -1, pieces: pieces, finishedOnly: true)
         case .age37m:
             return DayFixture(ageMonths: 37, pieces: Self.history(ageMonths: 37) + Self.naps(on: 0, ageMonths: 37))
         case .napOrNightAsk: return DayFixture(ageMonths: 6, pieces: usual + Array(today.prefix(2)))
@@ -239,10 +242,10 @@ extension SeedScenario {
         for piece in fixture.pieces {
             let start = moment(piece.day, piece.start)
             guard start <= now else { continue }
+            let end = piece.end.map { moment(piece.day, $0) }.flatMap { $0 <= now ? $0 : nil }
+            if fixture.finishedOnly && end == nil { continue }
             let entry = SleepEntry(startTime: start, type: piece.type)
-            if let end = piece.end.map({ moment(piece.day, $0) }), end <= now {
-                entry.endTime = end
-            }
+            entry.endTime = end
             if entry.endTime == nil { running.append(entry) }
             entry.createdAt = entry.endTime ?? start
             entry.baby = baby
@@ -259,6 +262,16 @@ extension SeedScenario {
         }
 
         if fixture.fillsReminders { fillReminders(for: baby, in: context, now: now) }
+        if fixture.extraDays < 0 && fixture.ageDays == nil {
+            // The age seeds stand on the eve of the new month: name both ages,
+            // so the capture of a kept run reads which day it stands on.
+            let fmt = ISO8601DateFormatter()
+            fmt.formatOptions = [.withFullDate]
+            fmt.timeZone = cal.timeZone
+            let todayMonths = Baby.months(from: birthDate, to: now)
+            let birthday = fmt.string(from: midnight(1))
+            Self.log.notice("\(rawValue, privacy: .public): \(todayMonths, privacy: .public) months today, \(fixture.ageMonths, privacy: .public) months from \(birthday, privacy: .public).")
+        }
     }
 
     /// The fullest notification load the plan has to fit beside: eight

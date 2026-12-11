@@ -271,7 +271,7 @@ struct EventsView: View {
     }
 
     private func quickAdd(_ type: CustomEvent.EventType) {
-        let event = CustomEvent(time: Date(), type: type)
+        let event = CustomEvent(time: AppClock.now, type: type)
         event.baby = babies.first
         modelContext.insert(event)
         try? modelContext.save()

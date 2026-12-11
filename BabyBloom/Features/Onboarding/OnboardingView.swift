@@ -9,7 +9,7 @@ struct OnboardingView: View {
     @Environment(\.modelContext) private var modelContext
     @State private var step: OnboardingStep = .welcome
     @State private var babyName = ""
-    @State private var birthDate = Date()
+    @State private var birthDate = AppClock.now
     @State private var gender: Baby.Gender = .female
     @State private var feedingType: Baby.FeedingType = .breast
     @State private var growthWeightKg: Double = 3.5
