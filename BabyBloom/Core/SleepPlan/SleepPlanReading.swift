@@ -20,9 +20,13 @@ struct SleepPlanReading {
     let continuable: SleepPiece?
     /// The day that ended, while its night lasts.
     let summary: SleepDaySummary?
-    /// Which plan the day follows. The fitted plan is not built yet: both
-    /// modes give the table's.
+    /// Which plan the day follows.
     let mode: SleepPlanMode
+    /// The baby's fit, which every plan of the reading is laid with: nil in
+    /// the table's mode and before the first full day.
+    let fit: SleepFit?
+    /// What the parent is told about the fit; nil in the table's mode.
+    let fitStatus: SleepFitStatus?
 
     /// nil before there is a baby.
     /// - Parameter ignored: a sleep read as if it were not logged.
@@ -59,15 +63,21 @@ struct SleepPlanReading {
                                                    gestationalWeeks: baby.gestationalWeeks, now: now)
         row = SleepUsualTable.row(month: month)
         schedule = baby.sleepSchedule(correctedAgeMonths: month)
-        let base = SleepBasePlan.make(row: row, schedule: schedule)
+        fit = SleepFitSource.fit(mode: mode, in: context, baby: baby, recent: (entries, since), ignoring: ignored,
+                                 now: now, calendar: calendar)
+        let base = SleepBasePlan.make(row: row, schedule: schedule, fit: fit)
+        fitStatus = mode == .fitted
+            ? SleepFitStatus(fullDays: fit?.fullDays ?? 0,
+                             differsFromTable: base != SleepBasePlan.make(row: row, schedule: schedule))
+            : nil
         let pieces = entries.map(SleepPiece.init)
         let rule = SleepJoinRule(schedule: schedule, correctedAgeMonths: month)
         today = SleepToday.read(pieces: pieces, earliest: earliest, rule: rule, expectedNaps: base.napCount,
                                 putDown: settings.putDown(at: now, calendar: calendar),
                                 now: now, calendar: calendar)
-        plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
-        summary = SleepDaySummary.read(pieces: pieces, earliest: earliest, row: row, schedule: schedule, rule: rule,
-                                       expectedNaps: base.napCount, now: now, calendar: calendar)
+        plan = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: today.facts, now: today.nowMinutes)
+        summary = SleepDaySummary.read(pieces: pieces, earliest: earliest, row: row, schedule: schedule, fit: fit,
+                                       rule: rule, expectedNaps: base.napCount, now: now, calendar: calendar)
     }
 
     /// What a sleep that begins at `start` is logged as. The plan is read as

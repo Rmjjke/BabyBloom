@@ -115,10 +115,10 @@ final class SleepRemindersEditTests: XCTestCase {
         let row = try XCTUnwrap(SleepUsualTable.row(month: 6))
         let baby = Baby(name: "Mia", birthDate: Date(), gender: .female, feedingType: .breast)
         let usual = baby.sleepSchedule(correctedAgeMonths: 6)
-        XCTAssertTrue(SleepRemindersEdit.hasNaps(row: row, schedule: usual))
+        XCTAssertTrue(SleepRemindersEdit.hasNaps(row: row, schedule: usual, fit: nil))
         var noNaps = usual
         noNaps.napCount = 0
-        XCTAssertFalse(SleepRemindersEdit.hasNaps(row: row, schedule: noNaps))
-        XCTAssertFalse(SleepRemindersEdit.hasNaps(row: nil, schedule: usual), "past the table's range")
+        XCTAssertFalse(SleepRemindersEdit.hasNaps(row: row, schedule: noNaps, fit: nil))
+        XCTAssertFalse(SleepRemindersEdit.hasNaps(row: nil, schedule: usual, fit: nil), "past the table's range")
     }
 }

@@ -113,7 +113,7 @@ final class SleepFullDayTests: XCTestCase {
         XCTAssertFalse(isFull(sleeps(on: day, awake: [60, 60, 120]), baby: four), "2 of 4")
     }
 
-    /// The parent's count is the plan's (R4); without it, the table's.
+    /// The parent's count is the plan's; without it, the table's.
     func testThePlansNapsAreTheParentsCountWhenSet() {
         XCTAssertEqual(terms(months: 6, napCount: 2).terms(on: day).planNaps, 2)
         let auto = terms(months: 6).terms(on: day)
@@ -221,5 +221,22 @@ final class SleepFullDayTests: XCTestCase {
         // A later record is not there yet: read the day before, the window moves back one day.
         let earlier = SleepHistory.window(pieces, baby: baby, now: next(today, -1), calendar: calendar)
         XCTAssertEqual(earlier.last?.day.date, next(today, -2))
+    }
+
+    // MARK: The day's shape
+
+    /// The fit reads a day as its windows from the wake to the night start
+    /// and its naps, two touching naps as one; a day with no night start has none.
+    func testADaysShapeIsItsWindowsAndItsJoinedNaps() {
+        var pieces = sleeps(on: day, awake: [120, 150, 180])
+        // A second record that starts as the first nap ends: one nap of 90 minutes.
+        pieces.append(SleepPiece(start: at(day, 10 * 60), end: at(day, 10 * 60 + 30), type: .nap))
+        let read = SleepFullDay.days(pieces, from: day, through: day, baby: terms(months: 6), now: next(day, 2),
+                                     calendar: calendar).first!
+        XCTAssertEqual(read.shape, SleepDayShape(windows: [120, 120, 180], naps: [90, 60]))
+
+        pieces.removeAll { $0.type == .night && $0.start > at(day, 12 * 60) }
+        XCTAssertNil(SleepFullDay.days(pieces, from: day, through: day, baby: terms(months: 6), now: next(day, 2),
+                                       calendar: calendar).first!.shape)
     }
 }

@@ -47,20 +47,40 @@ struct SleepBasePlan: Equatable, Sendable {
     var isNightOnly: Bool { naps.isEmpty }
 
     /// The plan for a schedule; `row == nil` is a baby past the table's range.
-    static func make(row: SleepUsualRow?, schedule: SleepSchedule) -> SleepBasePlan {
+    /// With a fit the plan is the baby's; without one, the table's.
+    static func make(row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit? = nil) -> SleepBasePlan {
         make(row: row, wakeMinutes: schedule.wakeMinutes, bedtimeMinutes: schedule.bedtimeMinutes,
-             napCount: schedule.napCount)
+             napCount: schedule.napCount, fit: fit)
     }
 
     /// - Parameter napCount: the parent's count, `nil` for "Auto". A 0 means
     ///   "No naps" and gives the same plan as a baby past the table.
-    static func make(row: SleepUsualRow?, wakeMinutes: Int, bedtimeMinutes: Int, napCount: Int?) -> SleepBasePlan {
+    /// - Parameter fit: the baby's own figures. The parent's count wins over
+    ///   the fitted one; the fitted count is taken only when the day
+    ///   holds it, so a fit never brings the too-many-naps notice on by itself.
+    static func make(row: SleepUsualRow?, wakeMinutes: Int, bedtimeMinutes: Int, napCount: Int?,
+                     fit: SleepFit? = nil) -> SleepBasePlan {
         let day = bedtimeMinutes - wakeMinutes
         guard let row, napCount != 0, day > 0 else {
             return SleepBasePlan(wakeMinutes: wakeMinutes, bedtimeMinutes: bedtimeMinutes,
                                  windows: [], naps: [], daySleepMinutes: 0, napCountFits: true)
         }
-        let naps = max(1, napCount ?? autoNapCount(row: row, dayMinutes: day))
+        let count = napCount ?? {
+            let auto = autoNapCount(row: row, dayMinutes: day)
+            return fit?.napCount(row: row, dayMinutes: day, tableCount: auto) ?? auto
+        }()
+        let table = layout(row: row, wakeMinutes: wakeMinutes, bedtimeMinutes: bedtimeMinutes, napCount: count)
+        // No full day, or a count the day cannot hold (a parent's), is the
+        // table's plan itself, not a blend that equals it.
+        guard let fit, fit.fullDays > 0, table.napCountFits else { return table }
+        return fitted(SleepFittedRow(row: row, fit: fit), over: table)
+    }
+
+    /// The 1.5 plan at a given count: the table's row alone.
+    private static func layout(row: SleepUsualRow, wakeMinutes: Int, bedtimeMinutes: Int,
+                               napCount: Int) -> SleepBasePlan {
+        let day = bedtimeMinutes - wakeMinutes
+        let naps = max(1, napCount)
         let fits = row.dayRange(napCount: naps)?.contains(day) ?? false
 
         // Day sleep takes what the usual windows leave, kept inside its range;
@@ -77,19 +97,80 @@ struct SleepBasePlan: Equatable, Sendable {
         let windows = windowLengths(row: row, awakeMinutes: day - daySleep, napCount: naps)
         let napLengths = napLengths(row: row, wakeMinutes: wakeMinutes, windows: windows,
                                     daySleepMinutes: daySleep)
+        return laid(wakeMinutes: wakeMinutes, bedtimeMinutes: bedtimeMinutes, windows: windows,
+                    naps: napLengths, napCountFits: fits)
+    }
 
+    /// The fitted plan over the table's at the same count. The first
+    /// window stays the table's; the day sleep is held so that the later
+    /// windows fit between the shortest and the cap, so no window of a day
+    /// that holds its count is over the cap after the fit.
+    private static func fitted(_ fitted: SleepFittedRow, over table: SleepBasePlan) -> SleepBasePlan {
+        let row = fitted.row, n = table.napCount, day = table.bedtimeMinutes - table.wakeMinutes
+        guard n > 0, let range = row.daySleepRange(napCount: n) else { return table }
+        let targets = fitted.targets(over: table)
+        let first = targets.windows[0]
+        // Only the n later windows take what the first leaves of the time awake.
+        let low = max(range.lowerBound, day - first - n * row.windowCap)
+        let high = min(range.upperBound, day - first - n * row.shortestWindow)
+        guard low <= high else { return table }
+        let daySleep = min(max(fitted.daySleepTarget(over: table), low), high)
+        let naps = fillNaps(targets.naps.map { min(max($0, row.shortNap), row.longestNap) }, total: daySleep,
+                            low: row.shortNap, high: row.longestNap)
+        let later = targets.windows.dropFirst().map { min(max($0, row.shortestWindow), row.windowCap) }
+        let windows = [first] + shiftWindows(later, total: day - first - naps.reduce(0, +),
+                                             low: row.shortestWindow, high: row.windowCap)
+        return laid(wakeMinutes: table.wakeMinutes, bedtimeMinutes: table.bedtimeMinutes, windows: windows,
+                    naps: naps, napCountFits: table.napCountFits)
+    }
+
+    /// The slots of a day: wake → window → nap → … → window → bedtime.
+    private static func laid(wakeMinutes: Int, bedtimeMinutes: Int, windows: [Int], naps: [Int],
+                             napCountFits: Bool) -> SleepBasePlan {
         var windowSlots: [Slot] = [], napSlots: [Slot] = []
         var clock = wakeMinutes
         for i in 0..<windows.count {
             windowSlots.append(Slot(start: clock, end: clock + windows[i]))
             clock += windows[i]
-            if i < napLengths.count {
-                napSlots.append(Slot(start: clock, end: clock + napLengths[i]))
-                clock += napLengths[i]
+            if i < naps.count {
+                napSlots.append(Slot(start: clock, end: clock + naps[i]))
+                clock += naps[i]
             }
         }
-        return SleepBasePlan(wakeMinutes: wakeMinutes, bedtimeMinutes: bedtimeMinutes,
-                             windows: windowSlots, naps: napSlots, daySleepMinutes: daySleep, napCountFits: fits)
+        return SleepBasePlan(wakeMinutes: wakeMinutes, bedtimeMinutes: bedtimeMinutes, windows: windowSlots,
+                             naps: napSlots, daySleepMinutes: naps.reduce(0, +), napCountFits: napCountFits)
+    }
+
+    /// The naps scaled by one factor to `total`, each kept inside
+    /// [low, high] (or its own length when that is outside); unchanged when
+    /// they already sum to it.
+    static func fillNaps(_ lengths: [Int], total: Int, low: Int, high: Int) -> [Int] {
+        guard !lengths.isEmpty, lengths.reduce(0, +) != total else { return lengths }
+        let low = Double(min(low, lengths.min()!)), high = Double(max(high, lengths.max()!))
+        func scaled(_ factor: Double) -> [Double] { lengths.map { min(max(Double($0) * factor, low), high) } }
+        var lower = 0.0, upper = high / Double(max(1, lengths.min()!)) + 1
+        for _ in 0..<100 {
+            let mid = (lower + upper) / 2
+            if scaled(mid).reduce(0, +) < Double(total) { lower = mid } else { upper = mid }
+        }
+        let values = scaled(upper)
+        return apportion(values, total: Int(values.reduce(0, +).rounded()))
+    }
+
+    /// The windows moved by one even shift to `total`, each kept inside
+    /// [low, high] while the total allows; unchanged when they already sum to it.
+    static func shiftWindows(_ lengths: [Int], total: Int, low: Int, high: Int) -> [Int] {
+        guard !lengths.isEmpty, lengths.reduce(0, +) != total else { return lengths }
+        let n = lengths.count
+        let low = Double(total < n * low ? 0 : low)
+        let high = total > n * high ? Double.greatestFiniteMagnitude : Double(high)
+        func shifted(_ delta: Double) -> [Double] { lengths.map { min(max(Double($0) + delta, low), high) } }
+        var lower = -Double(lengths.max()! + 1), upper = Double(total + 1)
+        for _ in 0..<100 {
+            let mid = (lower + upper) / 2
+            if shifted(mid).reduce(0, +) < Double(total) { lower = mid } else { upper = mid }
+        }
+        return apportion(shifted(upper), total: total)
     }
 
     /// "Auto": the count of the age's band whose average window, with the

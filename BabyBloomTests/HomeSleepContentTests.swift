@@ -31,7 +31,7 @@ final class HomeSleepContentTests: XCTestCase {
                                     rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: 6), expectedNaps: 3,
                                     now: moment(0, minute), calendar: Self.calendar)
         return SleepNow(today: today,
-                        plan: SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes),
+                        plan: SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: today.facts, now: today.nowMinutes),
                         card: card, notice: nil, memory: SleepCardMemory())
     }
 
@@ -229,7 +229,7 @@ final class HomeSleepContentTests: XCTestCase {
         let today = SleepToday.read(pieces: [SleepPiece(start: moment(0, 570), end: moment(0, 645), type: .nap)],
                                     rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
                                     expectedNaps: naps, now: moment(0, minute), calendar: Self.calendar)
-        return SleepNow.read(today: today, row: row, schedule: schedule, scheduleCheckDue: false, newAge: nil,
+        return SleepNow.read(today: today, row: row, schedule: schedule, fit: nil, scheduleCheckDue: false, newAge: nil,
                              dismissed: [], memory: SleepCardMemory())
     }
 
@@ -274,7 +274,7 @@ final class HomeSleepContentTests: XCTestCase {
         var schedule = schedule
         schedule.napCount = naps
         let plan = SleepDayPlan.make(row: SleepUsualTable.row(month: 6), schedule: schedule,
-                                     facts: .init(wakeMinutes: 427), now: 480)
+                                     fit: nil, facts: .init(wakeMinutes: 427), now: 480)
         return SleepNoticeContent(notice: notice, plan: plan, schedule: schedule, age: age ?? self.age,
                                   weakEvidence: soft)
     }

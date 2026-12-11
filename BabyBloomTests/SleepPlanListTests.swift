@@ -68,11 +68,11 @@ final class SleepPlanListTests: XCTestCase {
             let earliest = all.min { $0.start < $1.start }
             let today = SleepToday.read(pieces: all, earliest: earliest, rule: rule, expectedNaps: naps,
                                         now: at, calendar: calendar)
-            let now = SleepNow.read(today: today, row: row, schedule: schedule, scheduleCheckDue: false,
+            let now = SleepNow.read(today: today, row: row, schedule: schedule, fit: nil, scheduleCheckDue: false,
                                     newAge: nil, dismissed: [], memory: memory)
             memory = now.memory
             let summary = SleepDaySummary.read(pieces: all, earliest: earliest, row: row, schedule: schedule,
-                                               rule: rule, expectedNaps: naps, now: at, calendar: calendar)
+                                               fit: nil, rule: rule, expectedNaps: naps, now: at, calendar: calendar)
             let day = calendar.startOfDay(for: at)
             let sleepDay = SleepDays.make(SleepToday.hold(all, at: at), from: day, through: day, rule: rule,
                                           expectedNaps: naps, now: at, calendar: calendar)[0]

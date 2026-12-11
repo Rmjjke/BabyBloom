@@ -85,7 +85,7 @@ final class SleepCardTests: XCTestCase {
                       memory: SleepCardMemory = SleepCardMemory()) -> SleepNow {
         SleepNow.read(today: today(day, at: minute, putDown: putDown, before: before),
                       row: day.row, schedule: day.schedule,
-                      scheduleCheckDue: scheduleCheckDue, newAge: newAge, dismissed: dismissed, memory: memory)
+                      fit: nil, scheduleCheckDue: scheduleCheckDue, newAge: newAge, dismissed: dismissed, memory: memory)
     }
 
     /// Every minute of the day, the memory carried from one to the next as
@@ -552,13 +552,13 @@ final class SleepCardTests: XCTestCase {
                 let schedule = day([], bedtime: bedtime).schedule
                 let plan = SleepDayPlan.make(
                     row: row, schedule: schedule,
-                    facts: .init(wakeMinutes: 420, nightMinutes: row.night.lowerBound - 120), now: 480)
+                    fit: nil, facts: .init(wakeMinutes: 420, nightMinutes: row.night.lowerBound - 120), now: 480)
                 guard !plan.base.isNightOnly else { continue }
                 let added = plan.addedDaySleepMinutes
                 seen.insert(added)
                 var memory = SleepCardMemory()
                 let hint = SleepHint.read(state: .nextSleep, today: today, plan: plan, row: row, schedule: schedule,
-                                          dismissed: others, memory: &memory)
+                                          fit: nil, dismissed: others, memory: &memory)
                 XCTAssertEqual(hint, added > 2 ? .shortNight(addedMinutes: added) : nil, "\(month), \(bedtime)")
             }
         }
@@ -611,7 +611,7 @@ final class SleepCardTests: XCTestCase {
         let id = UUID()
         func now(_ minute: Int) -> SleepNow {
             settings.readNow(today: today(overlong, at: minute), babyID: id, correctedMonth: 6,
-                             schedule: { _ in overlong.schedule }, calendar: Self.calendar)
+                             schedule: { _ in overlong.schedule }, fit: nil, calendar: Self.calendar)
         }
         XCTAssertNotNil(hint(now(700)))
         XCTAssertTrue(settings.cardMemory(on: Self.today, calendar: Self.calendar).sleepingLonger)

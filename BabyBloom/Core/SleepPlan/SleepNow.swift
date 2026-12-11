@@ -40,13 +40,15 @@ struct SleepNow: Equatable, Sendable {
     ]
 
     /// - Parameters:
+    ///   - fit: the reading's fit, so the card follows the plan in use.
     ///   - scheduleCheckDue: the caller's "check your schedule" ask is due.
     ///   - newAge: the step from the phone's new-age reference, if any.
     ///   - dismissed: the hint kinds dismissed for today or for good.
     ///   - memory: what the card kept today (`SleepCardMemory()` on a new day).
-    static func read(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule, scheduleCheckDue: Bool,
+    static func read(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?,
+                     scheduleCheckDue: Bool,
                      newAge: SleepNewAge?, dismissed: Set<SleepHint.Kind>, memory: SleepCardMemory) -> SleepNow {
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: today.facts, now: today.nowMinutes)
         let card = SleepCard.read(today: today, plan: plan, row: row, schedule: schedule, keptAsNap: memory.keptAsNap)
         var memory = memory
         // A sleep added since the accuracy notice became due closes it for the
@@ -59,7 +61,7 @@ struct SleepNow: Equatable, Sendable {
         if addSleepsDue { memory.accuracySleepCount = today.endedTodayCount }
         // Read every time, so the hints' sides follow the values under any notice.
         let hint = SleepHint.read(state: card.state, today: today, plan: plan, row: row, schedule: schedule,
-                                  dismissed: dismissed, memory: &memory)
+                                  fit: fit, dismissed: dismissed, memory: &memory)
 
         var notice: SleepNotice?
         if let misfit = SleepScheduleFit.check(row: row, schedule: schedule) {

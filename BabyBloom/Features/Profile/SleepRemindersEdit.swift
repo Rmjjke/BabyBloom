@@ -21,10 +21,11 @@ enum SleepRemindersEdit {
         return list.contains(saved) ? list : (list + [saved]).sorted()
     }
 
-    /// The plan has naps today: with none (no naps in the schedule, or an age
-    /// past the table), only the bedtime reminder can come.
-    static func hasNaps(row: SleepUsualRow?, schedule: SleepSchedule) -> Bool {
-        row != nil && SleepBasePlan.make(row: row, schedule: schedule).napCount > 0
+    /// The plan in use has naps today: with none (no naps in the schedule, a
+    /// fit with none, or an age past the table), only the bedtime reminder
+    /// can come.
+    static func hasNaps(row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?) -> Bool {
+        row != nil && SleepBasePlan.make(row: row, schedule: schedule, fit: fit).napCount > 0
     }
 
     // MARK: Permission

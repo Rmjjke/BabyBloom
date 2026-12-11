@@ -86,7 +86,7 @@ final class HomeSleepModel {
         if keptFor != baby.id { (kept, keptFor) = (SleepNoticesKept(), baby.id) }
         let read = settings.readNow(today: plan.today, babyID: baby.id, correctedMonth: plan.month,
                                     schedule: { baby.sleepSchedule(correctedAgeMonths: $0) },
-                                    kept: kept)
+                                    fit: plan.fit, kept: kept)
         // Not `isPreterm`: the correction stops at two years.
         let corrected = Baby.correctedBirthDate(birthDate: baby.birthDate,
                                                 gestationalWeeks: baby.gestationalWeeks, now: now)

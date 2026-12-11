@@ -52,12 +52,12 @@ final class SleepNoLengthTests: XCTestCase {
     }
 
     private func card(_ today: SleepToday) -> SleepCard {
-        SleepNow.read(today: today, row: row, schedule: schedule, scheduleCheckDue: false, newAge: nil,
+        SleepNow.read(today: today, row: row, schedule: schedule, fit: nil, scheduleCheckDue: false, newAge: nil,
                       dismissed: [], memory: SleepCardMemory()).card
     }
 
     private func summary(_ pieces: [SleepPiece], at now: Date) -> SleepDaySummary? {
-        SleepDaySummary.read(pieces: pieces, earliest: nil, row: row, schedule: schedule, rule: rule,
+        SleepDaySummary.read(pieces: pieces, earliest: nil, row: row, schedule: schedule, fit: nil, rule: rule,
                              expectedNaps: expectedNaps, now: now, calendar: Self.calendar)
     }
 

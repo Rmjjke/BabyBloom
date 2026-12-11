@@ -141,10 +141,11 @@ final class SleepPlanModeTests: XCTestCase {
 
     // MARK: The one reading
 
-    /// The reading carries the mode it was read in; the fitted plan is not
-    /// built yet, so both modes give the table's plan.
+    /// The reading carries the mode it was read in. The table's mode reads no
+    /// fit; the fitted mode reads the seed's four usual days and lays its
+    /// plan over the table's, so the two plans differ and the status says so.
     @MainActor
-    func testTheReadingCarriesItsModeAndBothGiveTheTablesPlan() throws {
+    func testTheReadingCarriesItsModeAndOnlyTheFittedOneReadsTheFit() throws {
         let container = try ModelContainer(
             for: AppSchema.schema,
             configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true,
@@ -158,6 +159,12 @@ final class SleepPlanModeTests: XCTestCase {
         let fitted = try XCTUnwrap(SleepPlanReading(in: context, settings: settings, mode: .fitted, now: now))
         XCTAssertEqual(table.mode, .table)
         XCTAssertEqual(fitted.mode, .fitted)
-        XCTAssertEqual(fitted.plan, table.plan)
+        XCTAssertNil(table.fit)
+        XCTAssertNil(table.fitStatus)
+        XCTAssertEqual(fitted.fitStatus, SleepFitStatus(fullDays: 4, differsFromTable: true))
+        XCTAssertNotEqual(fitted.plan, table.plan)
+        // Morning wake and bedtime are the schedule's in both modes.
+        XCTAssertEqual(fitted.plan.wakeMinutes, table.plan.wakeMinutes)
+        XCTAssertEqual(fitted.plan.bedtimeMinutes, table.plan.bedtimeMinutes)
     }
 }

@@ -14,6 +14,31 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-11 — The fitted plan is laid over the table's, and every reader states its fit
+
+**What.** The plan fitted to the baby is the table's plan at the chosen
+count with targets moved toward the baby's medians, then scaled to the
+schedule's day by the same fill and shift as the re-plan; the first window
+after the wake stays the table's. A position's weight counts only the full
+days with the same nap count. The day-sleep target moves by that weight
+times an age trust, held so the n later windows can absorb the rest of the
+day without passing the cap. The plan's makers take the fit with no default
+argument, except `SleepBasePlan.make`, whose default keeps the table for the
+rules about the schedule or the age. The fit lives in a process cache keyed
+by what it reads; it is never stored.
+
+**Why.** Laying over the table's plan makes "no fit, or weight 0, gives the
+1.5 plan" true by construction, which the free plan's guard relies on.
+Days of another count have another shape, so mixing them would move a
+position by a day unlike it. Holding the day sleep against `(n + 1)` capped
+windows let a short day sleep through on a long day, and the n later
+windows then went over the cap (4 months, 06:30–23:30, four 45-minute
+naps): the first window is fixed, so only the n later ones absorb the rest. A default `fit: nil` let a caller silently read the table
+while the card read the fit, which is how reminders and the card would
+disagree. A stored fit would outlive the records it came from.
+
+---
+
 ## 2026-12-11 — A figure keeps the precision its screen is read for; platform patterns stay
 
 **What.** «… ago» on Home keeps its minutes under 48 hours («2 h 55 min

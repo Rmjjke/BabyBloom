@@ -12,7 +12,7 @@ final class SeedRhythmTests: XCTestCase {
     private let noon = "2026-11-30T12:35:00"
     /// The models read their values through their container; it lives as
     /// long as the test.
-    private var containers: [ModelContainer] = []
+    private var stores: [SeededStore] = []
 
     private struct Seeded {
         let baby: Baby
@@ -22,16 +22,9 @@ final class SeedRhythmTests: XCTestCase {
     }
 
     private func seeded(_ scenario: SeedScenario, at time: String? = nil) throws -> Seeded {
-        let now = try XCTUnwrap(AppClock.parse(time ?? noon))
-        let container = try ModelContainer(
-            for: AppSchema.schema,
-            configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
-        let context = container.mainContext
-        scenario.seedDayPlan(into: context, now: now)
-        let baby = try XCTUnwrap(context.fetch(FetchDescriptor<Baby>()).first)
-        let sleeps = try context.fetch(FetchDescriptor<SleepEntry>(sortBy: [SortDescriptor(\.startTime)]))
-        containers.append(container)
-        return Seeded(baby: baby, pieces: sleeps.map(SleepPiece.init), now: now)
+        let store = try SeededStore(scenario, at: time ?? noon)
+        stores.append(store)
+        return Seeded(baby: store.baby, pieces: try store.entries().map(SleepPiece.init), now: store.now)
     }
 
     private func date(_ day: Int, of seeded: Seeded) -> Date {
@@ -102,7 +95,7 @@ final class SeedRhythmTests: XCTestCase {
                     XCTAssertLessThanOrEqual(piece.start, piece.end ?? seeded.now, "\(scenario) @ \(hour)")
                 }
                 XCTAssertLessThanOrEqual(seeded.pieces.filter(\.isRunning).count, 1, "\(scenario) @ \(hour)")
-                containers.removeAll()
+                stores.removeAll()
             }
         }
     }

@@ -318,7 +318,7 @@ final class HomeSleepModelTests: XCTestCase {
                     let fresh = UUID()
                     settings.startNewAgeReference(babyID: fresh, month: reference)
                     let read = settings.readNow(today: today, babyID: fresh, correctedMonth: month,
-                                                schedule: { baby.sleepSchedule(correctedAgeMonths: $0) })
+                                                schedule: { baby.sleepSchedule(correctedAgeMonths: $0) }, fit: nil)
                     guard case .newAge(let step)? = read.notice else { continue }
                     seen += 1
                     XCTAssertTrue(step.changed, "\(reference) to \(month), \(bedtime)")
