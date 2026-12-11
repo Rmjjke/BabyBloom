@@ -43,7 +43,7 @@ final class SleepDayEdgesTests: XCTestCase {
                             }
                             var facts = SleepDayFacts(wakeMinutes: schedule.wakeMinutes, naps: logged)
                             facts.yesterday = yesterday
-                            let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: now)
+                            let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: now)
                             let label = "month \(month), \(count)×\(length), yesterday \(yesterday != nil), now \(now)"
                             checked += 1
                             if let early = plan.earlyBedtime {
@@ -75,17 +75,17 @@ final class SleepDayEdgesTests: XCTestCase {
         let row = try row(6), schedule = schedule(420, 1215)
         let facts = SleepDayFacts(wakeMinutes: 420, naps: twoNaps)
 
-        let offered = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1000)
+        let offered = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1000)
         XCTAssertEqual(offered.overdueMinutes, 5)
         XCTAssertEqual(offered.earlyBedtime, .init(reason: .longWindow, bedtimeMinutes: 1155, applied: false))
         XCTAssertEqual(offered.bedtimeMinutes, 1215)
         XCTAssertEqual(offered.nextSleep, .nap(startMinutes: 995, overdue: true))
 
-        let stillFits = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1070)
+        let stillFits = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1070)
         XCTAssertEqual(stillFits.overdueMinutes, 75, "1070 + 40 + 105 = 1215: the bridge still fits")
         XCTAssertEqual(stillFits.earlyBedtime?.applied, false)
 
-        let atSix = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1080)
+        let atSix = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1080)
         XCTAssertNil(atSix.overdueMinutes)
         XCTAssertEqual(atSix.earlyBedtime, .init(reason: .longWindow, bedtimeMinutes: 1155, applied: true))
         XCTAssertEqual(atSix.bedtimeMinutes, 1155)
@@ -101,11 +101,11 @@ final class SleepDayEdgesTests: XCTestCase {
         let row = try row(6), schedule = schedule(420, 1215)
         let facts = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 540, end: 675), .init(start: 800, end: 935)])
 
-        let offered = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1060)
+        let offered = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1060)
         XCTAssertEqual(offered.overdueMinutes, 16)
         XCTAssertEqual(offered.earlyBedtime, .init(reason: .daySleepDone, bedtimeMinutes: 1155, applied: false))
 
-        let applied = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1080)
+        let applied = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1080)
         XCTAssertEqual(applied.earlyBedtime, .init(reason: .daySleepDone, bedtimeMinutes: 1155, applied: true))
         XCTAssertEqual(applied.bedtimeMinutes, 1155)
         XCTAssertEqual(applied.windows.map(\.minutes), [120, 125, 220])
@@ -120,7 +120,7 @@ final class SleepDayEdgesTests: XCTestCase {
         let row = try row(6), schedule = schedule(420, 1215)
         let facts = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 540, end: 565), .init(start: 640, end: 665),
                                                            .init(start: 760, end: 785)])
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 800)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 800)
         XCTAssertEqual(plan.earlyBedtime, .init(reason: .shortNaps, bedtimeMinutes: 1155, applied: false))
         XCTAssertEqual(plan.bedtimeMinutes, 1215)
         XCTAssertEqual(plan.naps.count, 5)
@@ -129,7 +129,7 @@ final class SleepDayEdgesTests: XCTestCase {
         XCTAssertNil(plan.overdueMinutes)
         XCTAssertEqual(layoutProblems(plan), [])
 
-        let late = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1080)
+        let late = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1080)
         XCTAssertEqual(late.earlyBedtime, .init(reason: .shortNaps, bedtimeMinutes: 1155, applied: true))
         XCTAssertEqual(late.bedtimeMinutes, 1155)
         XCTAssertEqual(late.naps.count, 3)
@@ -151,7 +151,7 @@ final class SleepDayEdgesTests: XCTestCase {
             let facts = SleepDayFacts(wakeMinutes: 420, naps: day.naps)
             var applied: Int?
             for now in stride(from: day.naps.last!.end! + 1, to: day.schedule.bedtimeMinutes, by: 1) {
-                let plan = SleepDayPlan.make(row: row, schedule: day.schedule, facts: facts, now: now)
+                let plan = SleepDayPlan.make(row: row, schedule: day.schedule, fit: nil, facts: facts, now: now)
                 XCTAssertEqual(layoutProblems(plan), [], "month \(day.month) at \(now)")
                 if let before = applied {
                     XCTAssertEqual(plan.earlyBedtime?.applied, true, "month \(day.month) at \(now)")
@@ -169,11 +169,11 @@ final class SleepDayEdgesTests: XCTestCase {
         let row = try row(6), schedule = schedule(420, 1215)
         let facts = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 540, end: 580), .init(start: 720, end: 760)])
 
-        let offered = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1000)
+        let offered = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1000)
         XCTAssertEqual(offered.earlyBedtime, .init(reason: .littleDaySleep, bedtimeMinutes: 1155, applied: false))
         XCTAssertEqual(offered.overdueMinutes, 80)
 
-        let applied = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1080)
+        let applied = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1080)
         XCTAssertEqual(applied.earlyBedtime, .init(reason: .littleDaySleep, bedtimeMinutes: 1155, applied: true))
         XCTAssertEqual(applied.bedtimeMinutes, 1155)
     }
@@ -183,7 +183,7 @@ final class SleepDayEdgesTests: XCTestCase {
     func testNoEarlyBedtimeWhileRealNapsAreLeft() throws {
         let row = try row(6), schedule = schedule(420, 1215)
         let facts = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 540, end: 580)])
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 700)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 700)
         XCTAssertNil(plan.earlyBedtime)
         XCTAssertEqual(plan.bedtimeMinutes, 1215)
     }
@@ -192,13 +192,13 @@ final class SleepDayEdgesTests: XCTestCase {
     func testPutDownAndRunningNapKeepTheRulesOut() throws {
         let row = try row(6), schedule = schedule(420, 1215)
         let putDown = SleepDayPlan.make(row: row, schedule: schedule,
-                                        facts: .init(wakeMinutes: 420, naps: twoNaps, putDownMinutes: 1060), now: 1060)
+                                        fit: nil, facts: .init(wakeMinutes: 420, naps: twoNaps, putDownMinutes: 1060), now: 1060)
         XCTAssertNil(putDown.earlyBedtime)
         XCTAssertEqual(putDown.naps[2].start, 1060)
         XCTAssertEqual(putDown.bedtimeMinutes, 1215)
 
         let running = SleepDayPlan.make(row: row, schedule: schedule,
-                                        facts: .init(wakeMinutes: 420, naps: twoNaps + [.init(start: 1060, end: nil)]), now: 1080)
+                                        fit: nil, facts: .init(wakeMinutes: 420, naps: twoNaps + [.init(start: 1060, end: nil)]), now: 1080)
         XCTAssertNil(running.earlyBedtime)
         XCTAssertNil(running.nextSleep)
     }
@@ -208,7 +208,7 @@ final class SleepDayEdgesTests: XCTestCase {
     func testRunningNapPastBedtime() throws {
         let row = try row(6), schedule = schedule(420, 1215)
         let facts = SleepDayFacts(wakeMinutes: 420, naps: twoNaps + [.init(start: 1180, end: nil)])
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1230)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1230)
         XCTAssertEqual(plan.naps.last?.state, .running)
         XCTAssertEqual(plan.naps.last?.end, 1230)
         XCTAssertEqual(plan.bedtimeMinutes, 1230)
@@ -223,7 +223,7 @@ final class SleepDayEdgesTests: XCTestCase {
         let row = try row(0), schedule = schedule(420, 1350)
         let facts = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 1100, end: 1125), .init(start: 1170, end: 1195),
                                                            .init(start: 1230, end: 1255)])
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1260)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1260)
         XCTAssertEqual(plan.earlyBedtime, .init(reason: .shortNaps, bedtimeMinutes: 1295, applied: true))
         XCTAssertEqual(plan.bedtimeMinutes, 1295, "1255 + the shortest window 40")
     }
@@ -247,17 +247,17 @@ final class SleepDayEdgesTests: XCTestCase {
 
         var facts = SleepDayFacts(wakeMinutes: 420)
         facts.yesterday = .init(daySleepMinutes: 60, isFull: true)
-        let plan = SleepDayPlan.make(row: six, schedule: schedule(420, 1215), facts: facts, now: 430)
+        let plan = SleepDayPlan.make(row: six, schedule: schedule(420, 1215), fit: nil, facts: facts, now: 430)
         XCTAssertEqual(plan.carryOverMinutes, 19)
         XCTAssertEqual(plan.bedtimeMinutes, 1196)
         XCTAssertEqual(plan.scheduleBedtimeMinutes, 1215)
         XCTAssertEqual(layoutProblems(plan), [])
 
         facts.yesterday = .init(daySleepMinutes: 0, isFull: true)
-        let early = SleepDayPlan.make(row: three, schedule: schedule(420, 1215), facts: facts, now: 430)
+        let early = SleepDayPlan.make(row: three, schedule: schedule(420, 1215), fit: nil, facts: facts, now: 430)
         XCTAssertEqual(early.carryOverMinutes, 0)
         XCTAssertEqual(early.bedtimeMinutes, SleepDayPlan.make(row: three, schedule: schedule(420, 1215),
-                                                               facts: .init(wakeMinutes: 420), now: 430).bedtimeMinutes)
+                                                               fit: nil, facts: .init(wakeMinutes: 420), now: 430).bedtimeMinutes)
     }
 
     /// The carry-over moves the latest bedtime; the early limit stays the
@@ -267,12 +267,12 @@ final class SleepDayEdgesTests: XCTestCase {
         var facts = SleepDayFacts(wakeMinutes: 420, naps: twoNaps)
         facts.yesterday = .init(daySleepMinutes: 0, isFull: true)
 
-        let offered = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1000)
+        let offered = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1000)
         XCTAssertEqual(offered.bedtimeMinutes, 1185)
         XCTAssertEqual(offered.overdueMinutes, 28)
         XCTAssertEqual(offered.earlyBedtime, .init(reason: .longWindow, bedtimeMinutes: 1155, applied: false))
 
-        let applied = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 1050)
+        let applied = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 1050)
         XCTAssertEqual(applied.earlyBedtime, .init(reason: .longWindow, bedtimeMinutes: 1155, applied: true))
         XCTAssertEqual(applied.bedtimeMinutes, 1155)
     }
@@ -291,7 +291,7 @@ final class SleepDayEdgesTests: XCTestCase {
 
         var facts = SleepDayFacts(wakeMinutes: 420)
         facts.nightMinutes = 500
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 430)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 430)
         XCTAssertEqual(plan.addedDaySleepMinutes, 20)
         XCTAssertEqual(plan.daySleepTargetMinutes, 215)
         XCTAssertEqual(plan.naps.map(\.plannedMinutes).compactMap { $0 }.reduce(0, +), 215)
@@ -312,7 +312,7 @@ final class SleepDayEdgesTests: XCTestCase {
             guard !base.isNightOnly else { continue }
             var facts = SleepDayFacts(wakeMinutes: schedule.wakeMinutes)
             facts.nightMinutes = row.night.lowerBound - 100
-            let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: schedule.wakeMinutes)
+            let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: schedule.wakeMinutes)
             let upper = try XCTUnwrap(row.daySleepRange(napCount: base.napCount)).upperBound
             let expected = min(20, upper - base.daySleepMinutes)
             XCTAssertEqual(plan.addedDaySleepMinutes, max(0, expected), "month \(month)")
@@ -334,20 +334,20 @@ final class SleepDayEdgesTests: XCTestCase {
 
         var night = SleepDayFacts(wakeMinutes: 420)
         night.nightMinutes = 400
-        let shortNight = SleepDayPlan.make(row: row, schedule: schedule, facts: night, now: 430)
+        let shortNight = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: night, now: 430)
         XCTAssertEqual(shortNight.addedDaySleepMinutes, 20)
         XCTAssertEqual(shortNight.daySleepTargetMinutes, 365)
         XCTAssertEqual(shortNight.naps.compactMap(\.plannedMinutes).reduce(0, +), 365)
 
         let five = (0..<5).map { SleepDayFacts.Nap(start: 490 + $0 * 95, end: 515 + $0 * 95) }
-        let shortNaps = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(wakeMinutes: 420, naps: five), now: 905)
+        let shortNaps = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: .init(wakeMinutes: 420, naps: five), now: 905)
         XCTAssertEqual(shortNaps.earlyBedtime, .init(reason: .shortNaps, bedtimeMinutes: 1245, applied: true))
         XCTAssertEqual(shortNaps.bedtimeMinutes, 1245)
         XCTAssertEqual(layoutProblems(shortNaps), [])
 
         let little = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 480, end: 520), .init(start: 600, end: 640),
                                                            .init(start: 720, end: 760), .init(start: 840, end: 880)])
-        let littlePlan = SleepDayPlan.make(row: row, schedule: schedule, facts: little, now: 1010)
+        let littlePlan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: little, now: 1010)
         XCTAssertEqual(littlePlan.earlyBedtime, .init(reason: .littleDaySleep, bedtimeMinutes: 1245, applied: false))
 
         // 360 min of good naps, then a 195-min window: over the cap by more
@@ -355,7 +355,7 @@ final class SleepDayEdgesTests: XCTestCase {
         // nap, 42 minutes late, no longer fits before 21:45: the day ends.
         let good = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 480, end: 570), .init(start: 660, end: 750),
                                                          .init(start: 840, end: 930), .init(start: 1020, end: 1110)])
-        let goodPlan = SleepDayPlan.make(row: row, schedule: schedule, facts: good, now: 1230)
+        let goodPlan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: good, now: 1230)
         XCTAssertNil(goodPlan.overdueMinutes)
         XCTAssertEqual(goodPlan.nextSleep, .night(bedtimeMinutes: goodPlan.bedtimeMinutes))
         XCTAssertNil(goodPlan.earlyBedtime)
@@ -369,7 +369,7 @@ final class SleepDayEdgesTests: XCTestCase {
         let row = try row(6), schedule = schedule(420, 1215)   // usual window 150
         var morning = SleepDayFacts(wakeMinutes: 420)
         morning.history = .firstDay
-        let fresh = SleepDayPlan.make(row: row, schedule: schedule, facts: morning, now: 430)
+        let fresh = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: morning, now: 430)
         XCTAssertEqual(fresh.windows.first?.minutes, 150)
         XCTAssertEqual(fresh.naps.first?.start, 570)
         XCTAssertEqual(fresh.nextSleep, .nap(startMinutes: 570, overdue: false))
@@ -378,7 +378,7 @@ final class SleepDayEdgesTests: XCTestCase {
 
         var afterNap = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 540, end: 580)])
         afterNap.history = .firstDay
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: afterNap, now: 600)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: afterNap, now: 600)
         XCTAssertEqual(plan.windows[1].minutes, 150)
         XCTAssertEqual(plan.naps[1].start, 730)
         XCTAssertEqual(layoutProblems(plan), [])
@@ -388,7 +388,7 @@ final class SleepDayEdgesTests: XCTestCase {
         func withNap(_ end: Int?, history: SleepDayFacts.History, now: Int) -> SleepDayPlan {
             var facts = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 570, end: end)])
             facts.history = history
-            return SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: now)
+            return SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: now)
         }
         let running = withNap(nil, history: .firstDay, now: 590)
         let expected = running.naps[0].end
@@ -406,7 +406,7 @@ final class SleepDayEdgesTests: XCTestCase {
         let row = try row(6), schedule = schedule(420, 1215)
         var facts = SleepDayFacts(wakeMinutes: 500, naps: [.init(start: 540, end: 560)])
         facts.history = .noRecord
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: 600)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: 600)
         let base = SleepBasePlan.make(row: row, schedule: schedule)
         XCTAssertEqual(plan.wakeMinutes, 420)
         XCTAssertEqual(plan.windows, base.windows)
@@ -425,24 +425,24 @@ final class SleepDayEdgesTests: XCTestCase {
     func testAbandonedDayShowsTheMorningPlan() throws {
         let row = try row(6), schedule = schedule(420, 1215)
 
-        let wakeOnly = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(wakeMinutes: 420), now: 700)
+        let wakeOnly = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: .init(wakeMinutes: 420), now: 700)
         XCTAssertTrue(wakeOnly.abandoned, "700 − 420 = 280 > 210 + 60")
         XCTAssertEqual(wakeOnly.naps.map(\.state), [.planned, .planned, .planned])
         XCTAssertNil(wakeOnly.overdueMinutes)
         XCTAssertEqual(wakeOnly.changes, [])
         XCTAssertEqual(wakeOnly.nextSleep, .nap(startMinutes: 742, overdue: false))
 
-        let notYet = SleepDayPlan.make(row: row, schedule: schedule, facts: .init(wakeMinutes: 420), now: 690)
+        let notYet = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: .init(wakeMinutes: 420), now: 690)
         XCTAssertFalse(notYet.abandoned)
         XCTAssertEqual(notYet.overdueMinutes, 150)
 
         let oneNap = SleepDayFacts(wakeMinutes: 420, naps: [.init(start: 540, end: 602)])
-        XCTAssertTrue(SleepDayPlan.make(row: row, schedule: schedule, facts: oneNap, now: 873).abandoned)
-        XCTAssertFalse(SleepDayPlan.make(row: row, schedule: schedule, facts: oneNap, now: 872).abandoned)
+        XCTAssertTrue(SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: oneNap, now: 873).abandoned)
+        XCTAssertFalse(SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: oneNap, now: 872).abandoned)
 
-        XCTAssertFalse(SleepDayPlan.make(row: row, schedule: schedule, facts: .init(naps: []), now: 900).abandoned,
+        XCTAssertFalse(SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: .init(naps: []), now: 900).abandoned,
                        "no logged wake: nothing was started, so nothing was abandoned")
-        XCTAssertFalse(SleepDayPlan.make(row: row, schedule: schedule, facts: .init(wakeMinutes: 420, naps: twoNaps),
+        XCTAssertFalse(SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: .init(wakeMinutes: 420, naps: twoNaps),
                                          now: 1150).abandoned, "half the naps logged")
     }
 
@@ -479,7 +479,7 @@ final class SleepDayEdgesTests: XCTestCase {
         XCTAssertNotNil(step.moveBedtimeTo, "a step with no move is moved past quietly")
 
         let plan = SleepDayPlan.make(row: SleepUsualTable.row(month: 24), schedule: schedule(24),
-                                     facts: .init(wakeMinutes: 420), now: 480)
+                                     fit: nil, facts: .init(wakeMinutes: 420), now: 480)
         let content = SleepNoticeContent(notice: .newAge(step), plan: plan, schedule: schedule(24),
                                          age: .init(month: 24, isCorrected: false), weakEvidence: false)
         XCTAssertNotEqual(content.title, "newage.same_title", "the key is missing from the table")
@@ -570,15 +570,15 @@ final class SleepDayEdgesTests: XCTestCase {
 
     func testNextSleep() throws {
         let row = try row(6), schedule = schedule(420, 1215)
-        XCTAssertEqual(SleepDayPlan.make(row: row, schedule: schedule, facts: .init(wakeMinutes: 420), now: 430).nextSleep,
+        XCTAssertEqual(SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: .init(wakeMinutes: 420), now: 430).nextSleep,
                        .nap(startMinutes: 540, overdue: false))
-        XCTAssertEqual(SleepDayPlan.make(row: row, schedule: schedule, facts: .init(wakeMinutes: 420, naps: twoNaps),
+        XCTAssertEqual(SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: .init(wakeMinutes: 420, naps: twoNaps),
                                          now: 900).nextSleep, .nap(startMinutes: 995, overdue: false))
         let afterThree = twoNaps + [.init(start: 995, end: 1035)]
-        XCTAssertEqual(SleepDayPlan.make(row: row, schedule: schedule, facts: .init(wakeMinutes: 420, naps: afterThree),
+        XCTAssertEqual(SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: .init(wakeMinutes: 420, naps: afterThree),
                                          now: 1040).nextSleep, .night(bedtimeMinutes: 1215))
         XCTAssertNil(SleepDayPlan.make(row: row, schedule: schedule,
-                                       facts: .init(wakeMinutes: 420, naps: [.init(start: 540, end: nil)]), now: 560).nextSleep)
+                                       fit: nil, facts: .init(wakeMinutes: 420, naps: [.init(start: 540, end: nil)]), now: 560).nextSleep)
     }
 
     // MARK: - Helpers

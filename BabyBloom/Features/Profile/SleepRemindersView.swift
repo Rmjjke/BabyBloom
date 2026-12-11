@@ -39,6 +39,7 @@ private struct SleepRemindersForm: View {
 
     let baby: Baby
 
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
@@ -239,8 +240,11 @@ private struct SleepRemindersForm: View {
     private var hasNaps: Bool {
         let months = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
                                                         gestationalWeeks: baby.gestationalWeeks, now: now)
+        // The chain follows the plan in use, so the footer reads the same fit.
+        let fit = SleepFitSource.fit(mode: SleepPlanModeSource.shared.mode, in: modelContext, baby: baby,
+                                     now: now, calendar: .current)
         return SleepRemindersEdit.hasNaps(row: SleepUsualTable.row(month: months),
-                                          schedule: baby.sleepSchedule(correctedAgeMonths: months))
+                                          schedule: baby.sleepSchedule(correctedAgeMonths: months), fit: fit)
     }
 
     // MARK: Own reminders

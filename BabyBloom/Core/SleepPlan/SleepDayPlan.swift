@@ -215,17 +215,20 @@ struct SleepDayPlan: Equatable, Sendable {
 
     /// - Parameters:
     ///   - row: the age's row; `nil` past the table's range (a night-only day).
+    ///   - fit: the baby's fit in the fitted mode; nil lays the table's plan.
+    ///     No default, so every caller says which plan it reads.
     ///   - now: minutes from the facts' midnight.
-    static func make(row: SleepUsualRow?, schedule: SleepSchedule, facts: SleepDayFacts, now: Int) -> SleepDayPlan {
+    static func make(row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?, facts: SleepDayFacts,
+                     now: Int) -> SleepDayPlan {
         let scheduleBedtime = schedule.bedtimeMinutes
         // With nothing logged at all the facts say nothing: the schedule's plan.
         if facts.history == .noRecord {
-            return plain(base: SleepBasePlan.make(row: row, schedule: schedule), wakeMinutes: schedule.wakeMinutes,
+            return plain(base: SleepBasePlan.make(row: row, schedule: schedule, fit: fit), wakeMinutes: schedule.wakeMinutes,
                          lastRealSleepEnd: schedule.wakeMinutes, scheduleBedtime: scheduleBedtime, now: now,
                          abandoned: false, seemsNotLogged: false)
         }
         let wake = facts.wakeMinutes ?? schedule.wakeMinutes
-        let base = morningPlan(row: row, schedule: schedule, wakeMinutes: wake)
+        let base = morningPlan(row: row, schedule: schedule, fit: fit, wakeMinutes: wake)
         let naps = facts.naps.sorted { $0.start < $1.start }
         let isRunning = naps.contains { $0.end == nil }
 
@@ -255,7 +258,7 @@ struct SleepDayPlan: Equatable, Sendable {
         let untapped = { () -> SleepDayPlan in
             var without = facts
             without.putDownMinutes = nil
-            return make(row: row, schedule: schedule, facts: without, now: now)
+            return make(row: row, schedule: schedule, fit: fit, facts: without, now: now)
         }
         // A tap counts for nothing once a sleep has ended after it, and while
         // its nap does not fit: it did at the tap, but the schedule or the
@@ -271,7 +274,7 @@ struct SleepDayPlan: Equatable, Sendable {
             // day's latest bedtime, so a sleep logged later does not pull
             // bedtime earlier than the one shown.
             let layout = latest < scheduleBedtime
-                ? SleepBasePlan.make(row: row, wakeMinutes: wake, bedtimeMinutes: latest, napCount: base.napCount)
+                ? SleepBasePlan.make(row: row, wakeMinutes: wake, bedtimeMinutes: latest, napCount: base.napCount, fit: fit)
                 : base
             return plain(base: base, layout: layout, wakeMinutes: wake, lastRealSleepEnd: lastFinished,
                          scheduleBedtime: scheduleBedtime, now: now, abandoned: true,
@@ -520,12 +523,13 @@ struct SleepDayPlan: Equatable, Sendable {
     /// A shorter day loses naps from the end while the count does not fit (the
     /// bridge goes first, so the last window keeps the shortest); a longer day
     /// gains one while it is too long for the count.
-    static func morningPlan(row: SleepUsualRow?, schedule: SleepSchedule, wakeMinutes wake: Int) -> SleepBasePlan {
-        let planned = SleepBasePlan.make(row: row, schedule: schedule)
+    static func morningPlan(row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?,
+                            wakeMinutes wake: Int) -> SleepBasePlan {
+        let planned = SleepBasePlan.make(row: row, schedule: schedule, fit: fit)
         guard wake != schedule.wakeMinutes else { return planned }
         guard let row, !planned.isNightOnly else {
             return SleepBasePlan.make(row: row, wakeMinutes: wake, bedtimeMinutes: schedule.bedtimeMinutes,
-                                      napCount: planned.isNightOnly ? 0 : schedule.napCount)
+                                      napCount: planned.isNightOnly ? 0 : schedule.napCount, fit: fit)
         }
         let day = schedule.bedtimeMinutes - wake
         var count = planned.napCount
@@ -533,7 +537,8 @@ struct SleepDayPlan: Equatable, Sendable {
         while let range = row.dayRange(napCount: count), day > range.upperBound,
               count + 1 <= max(row.naps.upperBound, planned.napCount),
               row.dayRange(napCount: count + 1) != nil { count += 1 }
-        return SleepBasePlan.make(row: row, wakeMinutes: wake, bedtimeMinutes: schedule.bedtimeMinutes, napCount: count)
+        return SleepBasePlan.make(row: row, wakeMinutes: wake, bedtimeMinutes: schedule.bedtimeMinutes, napCount: count,
+                                  fit: fit)
     }
 }
 

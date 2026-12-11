@@ -135,9 +135,11 @@ final class SleepReminderSync {
             var change: Date?
             if !refused, let input {
                 // Up to a plan per minute until bedtime: off the main actor.
-                let (today, row, schedule, calendar) = (input.today, input.row, input.schedule, input.calendar)
+                let (today, row, schedule, fit, calendar) = (input.today, input.row, input.schedule, input.fit,
+                                                             input.calendar)
                 change = await Task.detached(priority: .utility) {
-                    SleepReminderPlan.nextChange(today: today, row: row, schedule: schedule, calendar: calendar)
+                    SleepReminderPlan.nextChange(today: today, row: row, schedule: schedule, fit: fit,
+                                                 calendar: calendar)
                 }.value
             }
             waitForChange(change, from: moment)
@@ -217,17 +219,17 @@ final class SleepReminderSync {
                                              calendar: calendar) else { return nil }
         let baby = reading.baby
         // Tomorrow may be a month birthday: its chain takes both its row and
-        // its schedule at tomorrow's age. Tomorrow follows the reading's mode;
-        // the fitted mode has no plan of its own yet, so both build the table's.
+        // its schedule at tomorrow's age. Tomorrow takes the fit as it stands
+        // today: the fit reads only days before today.
         let tomorrowNoon = calendar.date(byAdding: .hour, value: 36, to: calendar.startOfDay(for: now)) ?? now
         let month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
                                                        gestationalWeeks: baby.gestationalWeeks, now: tomorrowNoon)
         let tomorrow = SleepBasePlan.make(row: SleepUsualTable.row(month: month),
-                                          schedule: baby.sleepSchedule(correctedAgeMonths: month))
+                                          schedule: baby.sleepSchedule(correctedAgeMonths: month), fit: reading.fit)
         var kinds: [SleepPlanDeviceSettings.ReminderKind: SleepPlanDeviceSettings.Reminder] = [:]
         for kind in SleepPlanDeviceSettings.ReminderKind.allCases { kinds[kind] = settings.reminder(kind) }
         return SleepReminderPlan.Input(today: reading.today, plan: reading.plan, tomorrow: tomorrow,
-                                       row: reading.row, schedule: reading.schedule,
+                                       row: reading.row, schedule: reading.schedule, fit: reading.fit,
                                        settings: kinds, own: settings.ownReminders, now: now, calendar: calendar)
     }
 

@@ -79,9 +79,10 @@ extension SleepPlanDeviceSettings {
     ///   - correctedMonth: the baby's corrected age in months today; the
     ///     row and the schedule are taken at it here, so they cannot differ.
     ///   - schedule: the baby's schedule at an age.
+    ///   - fit: the reading's fit; nil in the table's mode.
     ///   - kept: the notices marked as seen that are still to be shown.
     func readNow(today: SleepToday, babyID: UUID, correctedMonth: Int, schedule: (_ month: Int) -> SleepSchedule,
-                 kept: SleepNoticesKept = SleepNoticesKept(), calendar: Calendar = .current) -> SleepNow {
+                 fit: SleepFit?, kept: SleepNoticesKept = SleepNoticesKept(), calendar: Calendar = .current) -> SleepNow {
         let current = schedule(correctedMonth)
         // A time the parent set is a schedule they have looked at.
         let scheduleCheckDue = !current.wakeIsSet && !current.bedtimeIsSet
@@ -99,7 +100,7 @@ extension SleepPlanDeviceSettings {
         let dismissed = Set(SleepHint.Kind.allCases.filter { isDismissed($0.rawValue, on: today.day, calendar: calendar) })
         let memory = cardMemory(on: today.day, calendar: calendar)
         let now = SleepNow.read(today: today, row: SleepUsualTable.row(month: correctedMonth),
-                                schedule: current, scheduleCheckDue: scheduleCheckDue,
+                                schedule: current, fit: fit, scheduleCheckDue: scheduleCheckDue,
                                 newAge: newAge, dismissed: dismissed, memory: memory)
         if now.memory != memory { setCardMemory(now.memory, day: today.day, calendar: calendar) }
         return now

@@ -58,8 +58,8 @@ final class SleepReminderPlanTests: XCTestCase {
         let today = SleepToday.read(pieces: pieces, earliest: pieces.min { $0.start < $1.start },
                                     rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
                                     expectedNaps: base.napCount, now: now, calendar: Self.calendar)
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
-        return Plan.Input(today: today, plan: plan, tomorrow: base, row: row, schedule: schedule,
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: today.facts, now: today.nowMinutes)
+        return Plan.Input(today: today, plan: plan, tomorrow: base, row: row, schedule: schedule, fit: nil,
                           settings: settings, own: own, now: now, calendar: Self.calendar)
     }
 
@@ -427,9 +427,9 @@ final class SleepReminderPlanTests: XCTestCase {
                                      hintsOn: true, wakeIsSet: true, bedtimeIsSet: true)
         let facts = SleepDayFacts(wakeMinutes: 420, yesterday: .init(daySleepMinutes: 10, isFull: true))
         let started = Date()
-        let minute = try XCTUnwrap(Plan.nextChangeMinute(row: row, schedule: schedule, facts: facts, now: 600))
+        let minute = try XCTUnwrap(Plan.nextChangeMinute(row: row, schedule: schedule, fit: nil, facts: facts, now: 600))
         let elapsed = Date().timeIntervalSince(started)
-        let plan = { (now: Int) in SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: now) }
+        let plan = { (now: Int) in SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: now) }
         XCTAssertFalse(plan(minute - 1).abandoned)
         XCTAssertTrue(plan(minute).abandoned)
         XCTAssertEqual(plan(minute).bedtimeMinutes, 1185)

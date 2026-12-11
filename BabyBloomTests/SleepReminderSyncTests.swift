@@ -205,7 +205,7 @@ final class SleepReminderSyncTests: XCTestCase {
             // The plan, made by hand from the morning's facts and the tap.
             var facts = morning.today.facts
             facts.putDownMinutes = tap
-            let plan = SleepDayPlan.make(row: morning.row, schedule: morning.schedule, facts: facts, now: tap)
+            let plan = SleepDayPlan.make(row: morning.row, schedule: morning.schedule, fit: nil, facts: facts, now: tap)
             XCTAssertEqual(plan.nextSleep, .nap(startMinutes: tap, overdue: true))
             XCTAssertEqual(try reading(at: tap).plan, plan, "what the card reads")
 

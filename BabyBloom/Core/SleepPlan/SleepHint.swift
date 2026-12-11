@@ -69,7 +69,8 @@ enum SleepHint: Equatable, Sendable {
     ///     whether or not a hint shows, so the side follows the value even
     ///     while another notice is on screen.
     static func read(state: SleepCard.State, today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow?,
-                     schedule: SleepSchedule, dismissed: Set<Kind>, memory: inout SleepCardMemory) -> SleepHint? {
+                     schedule: SleepSchedule, fit: SleepFit?, dismissed: Set<Kind>,
+                     memory: inout SleepCardMemory) -> SleepHint? {
         let overBy = plan.overByMinutes
         memory.sleepingLonger = latched(overBy, show: sleepingLongerShow, clear: sleepingLongerClear,
                                         wasShown: memory.sleepingLonger)
@@ -107,7 +108,7 @@ enum SleepHint: Equatable, Sendable {
             {
                 plan.changes.contains(.shortNap)
                     ? .shortNap(nextEarlierAndLonger: nextIsEarlierAndLonger(today: today, plan: plan, row: row,
-                                                                             schedule: schedule)) : nil
+                                                                             schedule: schedule, fit: fit)) : nil
             },
             {
                 if plan.changes.contains(.napAdded) { return .napAdded }
@@ -129,7 +130,7 @@ enum SleepHint: Equatable, Sendable {
     /// longer, as the plan shows them. Read against the same day with that nap
     /// as long as planned: the morning's plan may have moved before it.
     private static func nextIsEarlierAndLonger(today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow,
-                                               schedule: SleepSchedule) -> Bool {
+                                               schedule: SleepSchedule, fit: SleepFit?) -> Bool {
         var facts = today.facts
         facts.naps.sort { $0.start < $1.start }
         guard let last = facts.naps.last, last.end != nil,
@@ -140,7 +141,7 @@ enum SleepHint: Equatable, Sendable {
         facts.naps[facts.naps.count - 1] = .init(start: last.start, end: end)
         facts.putDownMinutes = nil
         // At that nap's end, so nothing is overdue yet.
-        let asPlanned = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: end)
+        let asPlanned = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: facts, now: end)
         guard let usual = asPlanned.naps.first(where: { $0.state == .planned }) else { return false }
         return SleepPlanRounding.rounded(next.start) < SleepPlanRounding.rounded(usual.start)
             && SleepPlanRounding.rounded(next.minutes) > SleepPlanRounding.rounded(usual.minutes)

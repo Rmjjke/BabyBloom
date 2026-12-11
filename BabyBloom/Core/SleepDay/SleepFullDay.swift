@@ -4,7 +4,7 @@ import Foundation
 /// date is read by the corrected age it had then, with the schedule's set
 /// times as they are now: a schedule is not versioned, and nothing derived is
 /// stored.
-struct SleepBabyTerms: Equatable, Sendable {
+struct SleepBabyTerms: Hashable, Sendable {
     var birthDate: Date
     var gestationalWeeks: Int?
     var wakeMinutes: Int?
