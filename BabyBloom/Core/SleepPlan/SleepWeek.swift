@@ -76,6 +76,11 @@ struct SleepWeek: Equatable, Sendable {
             hasher.combine(piece.type)
         }
         let terms = baby.sleepTerms
+        // A sleep still running, or one ending later, reads differently as
+        // the clock moves while its stored end stays the same: no key holds it.
+        guard pieces.allSatisfy({ $0.end.map { $0 <= now } ?? false }) else {
+            return read(pieces, baby: terms, now: now, calendar: calendar)
+        }
         let key = SleepFitCache.Key(baby: baby.id, day: calendar.startOfDay(for: now), terms: terms,
                                     fingerprint: hasher.finalize())
         return SleepWeekCache.shared.week(for: key) { read(pieces, baby: terms, now: now, calendar: calendar) }

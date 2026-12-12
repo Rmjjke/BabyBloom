@@ -10,6 +10,8 @@ enum SleepPlanStep: String, CaseIterable, Sendable {
     case times
     case age
     case naps
+    /// The fit to the baby's last full days: only while the plan is fitted.
+    case fitted
     case daySleep = "day_sleep"
     case records
     case bedtime
@@ -23,7 +25,9 @@ enum SleepPlanStep: String, CaseIterable, Sendable {
 
     /// The steps the sleep plan's engine takes; the feeding estimate and the
     /// guide line are not among them.
-    static let engineSteps: Set<SleepPlanStep> = Set(allCases).subtracting([.feeding, .guide])
+    /// The fit is one too, but only in the fitted mode, which `trace` (a
+    /// reading of the table's engine) never sees.
+    static let engineSteps: Set<SleepPlanStep> = Set(allCases).subtracting([.feeding, .guide, .fitted])
 
     var titleKey: String { "dayplan.how.\(rawValue)_title" }
 

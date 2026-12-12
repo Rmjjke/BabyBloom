@@ -255,7 +255,7 @@ final class RowAndHeadingWordFitTests: XCTestCase {
             configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
         container.mainContext.insert(Baby(name: "Mia", birthDate: Date(), gender: .female, feedingType: .breast))
         try container.mainContext.save()
-        let subscriptions = SubscriptionManager()
+        let subscriptions = SubscriptionManager.forTests()
         func screen(_ view: some View) -> AnyView {
             AnyView(view.environment(subscriptions).modelContainer(container).appLanguageEnvironment(language.base))
         }

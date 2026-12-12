@@ -288,6 +288,7 @@
 		75842B664B14C6F574C98559 /* WeightMeasurement.swift in Sources */ = {isa = PBXBuildFile; fileRef = 001B74168BA0F3186B5E3422 /* WeightMeasurement.swift */; };
 		75974301AF7B556A96522B8C /* SleepNewAge.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3CD2C937A2D0E8AA78726EE /* SleepNewAge.swift */; };
 		75C41D3D01824F354289EA1E /* OfferRuleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6694045DC3F8B50B65347EE9 /* OfferRuleTests.swift */; };
+		75CAA7BF1E64A85CF31505C0 /* BBPlanMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8883B7B48F6AF1A73EAAA00A /* BBPlanMark.swift */; };
 		7709B3B3003B7B391E98A254 /* SpyAnalyticsBackend.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63D3CD12A6DFCBD5134EF1B6 /* SpyAnalyticsBackend.swift */; };
 		779FA8512E3329CA46D6313D /* SleepPlanStep.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF9947D3B4512520BC3440B8 /* SleepPlanStep.swift */; };
 		7911A7953E1A93FA9E10AD72 /* SleepScheduleModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E1E4329C4EABD53DF0188DE /* SleepScheduleModelTests.swift */; };
@@ -378,6 +379,7 @@
 		A120A0AD3B491D58AEBF0FD3 /* SleepPlanDeviceSettings+Week.swift in Sources */ = {isa = PBXBuildFile; fileRef = C79DBA78135ED9F96E4ADCCD /* SleepPlanDeviceSettings+Week.swift */; };
 		A155BD619592AA035B1DDB47 /* AppLanguageEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0990F722EFC78E17500E6421 /* AppLanguageEnvironment.swift */; };
 		A407F3798D9B0C9BE27C095A /* EndBeforeStartTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 526D5DD7B224C300E3C96135 /* EndBeforeStartTests.swift */; };
+		A41468530B4DCCF4C75C225E /* BBPlanStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BA79E443292F999F9A6D9B1 /* BBPlanStrip.swift */; };
 		A562933A5E643F81B1F28050 /* FeedingRhythmTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAB739E0E857BDB2519FE7E6 /* FeedingRhythmTests.swift */; };
 		A5BDB524E8C8CCCC208BCDC2 /* SleepBasePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90BF6DC7EEDBDB4665A15DB /* SleepBasePlan.swift */; };
 		A5DBC483D11DD0BF4ACB66B7 /* SeedScenario+Weekly.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A12F9DE413A81B2C7F0C6E6 /* SeedScenario+Weekly.swift */; };
@@ -406,6 +408,7 @@
 		B0440F746B0373BDDF645606 /* StoreFromOlderVersionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 504E0F822AF49E0A345783FD /* StoreFromOlderVersionsTests.swift */; };
 		B0665440D5A8869D8578C103 /* SleepPlanList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D31A4D07085B1D88B4BA83C /* SleepPlanList.swift */; };
 		B165299493B47B5CEADF33AF /* OfferActionRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E29E548A780CC202DA19B191 /* OfferActionRowTests.swift */; };
+		B187BCB2D670738AA9CF8C2A /* DayPlanFitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80FAA43E8E200C7F5A1EBB82 /* DayPlanFitTests.swift */; };
 		B1C004FA67AF9253C5A64460 /* WidgetShowcasePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = FEB2DBBA9EBC220B6DB2BCB1 /* WidgetShowcasePage.swift */; };
 		B217A9715DAACD6BA6C10F24 /* ProgressCardScaleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05D2859DB3616E11498B8A60 /* ProgressCardScaleTests.swift */; };
 		B28042D41A02D9688B0C0D12 /* OfferCardModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 108AE2FD5B292F4A241D8FBF /* OfferCardModelTests.swift */; };
@@ -828,6 +831,7 @@
 		5B40F49A33B61B3BF475CBD5 /* MedicationCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationCopyTests.swift; sourceTree = "<group>"; };
 		5B706374C142AA60C96371AF /* MedicationStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationStoreTests.swift; sourceTree = "<group>"; };
 		5B9F7E2748F8AA36EA2F4025 /* SleepPlanReading+Questions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SleepPlanReading+Questions.swift"; sourceTree = "<group>"; };
+		5BA79E443292F999F9A6D9B1 /* BBPlanStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BBPlanStrip.swift; sourceTree = "<group>"; };
 		5BD0111D8F5C56F0AC37C8A5 /* OfferCardModel+Store.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OfferCardModel+Store.swift"; sourceTree = "<group>"; };
 		5CD6E745A092A7FCE57D553A /* SleepWeek.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepWeek.swift; sourceTree = "<group>"; };
 		5E0516E7308094CC3973C77A /* Colors.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Colors.xcassets; sourceTree = "<group>"; };
@@ -910,6 +914,7 @@
 		7FEFAA479C2747536CEF1B61 /* SleepPlanModeSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepPlanModeSync.swift; sourceTree = "<group>"; };
 		8009FB6D35AF3CE9A36A48B4 /* PseudoLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PseudoLanguage.swift; sourceTree = "<group>"; };
 		80CD9E9FC340B4479EAAF3F4 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		80FAA43E8E200C7F5A1EBB82 /* DayPlanFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DayPlanFitTests.swift; sourceTree = "<group>"; };
 		810BD1DFD0414BBC19437480 /* AnalyticsFacadeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalyticsFacadeTests.swift; sourceTree = "<group>"; };
 		81EBDB06F0A203F086BCC22F /* BabyBloomWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BabyBloomWidget.entitlements; sourceTree = "<group>"; };
 		82422A5254915B1796A78F89 /* BBCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BBCard.swift; sourceTree = "<group>"; };
@@ -924,6 +929,7 @@
 		8848A60B812E23969302C7BF /* DoctorReportSummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DoctorReportSummaryTests.swift; sourceTree = "<group>"; };
 		8869CE8AA0B86D56D6A30D3F /* pt-BR.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "pt-BR.json"; sourceTree = "<group>"; };
 		887D938F6670A32C329A2F96 /* MedicationReminderCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationReminderCard.swift; sourceTree = "<group>"; };
+		8883B7B48F6AF1A73EAAA00A /* BBPlanMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BBPlanMark.swift; sourceTree = "<group>"; };
 		88EE5FB27A1B76A59729D244 /* BBSteppedText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BBSteppedText.swift; sourceTree = "<group>"; };
 		891D6C5DA948532B4FFB5DB3 /* AutomationIdentifierTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutomationIdentifierTests.swift; sourceTree = "<group>"; };
 		8A07049E9D30F01EB4916982 /* RecentActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecentActivityView.swift; sourceTree = "<group>"; };
@@ -1321,7 +1327,9 @@
 				7083D1ABF23AD48FC2C4827F /* BBMeasureSlider.swift */,
 				090CE52A2A3280E5F7320EC7 /* BBNapCountRow.swift */,
 				757F373220730F8ED36A07B2 /* BBOfferCard.swift */,
+				8883B7B48F6AF1A73EAAA00A /* BBPlanMark.swift */,
 				8A24F3D55877EBE5453ADAD0 /* BBPlanRow.swift */,
+				5BA79E443292F999F9A6D9B1 /* BBPlanStrip.swift */,
 				8EF41A4F1DE01A5EEA2A333A /* BBRowToggleStyle.swift */,
 				0916D55B1914BE35D6E3931E /* BBScheduleFit.swift */,
 				B161760FDE63433DA55AAED6 /* BBScheduleTimes.swift */,
@@ -1446,6 +1454,7 @@
 				32FFE47A731EC428AFBF9100 /* DashboardGrowthSummaryTests.swift */,
 				E20695F09E09928450CDCEC8 /* DateAppLocaleTests.swift */,
 				74FBF5736514D58968A533F6 /* DatePickerWeekTests.swift */,
+				80FAA43E8E200C7F5A1EBB82 /* DayPlanFitTests.swift */,
 				702F173D44747E26863D5F24 /* DayPlanHowTests.swift */,
 				FE225930C136ECA6A67CE2A2 /* DayPlanTestHooksTests.swift */,
 				A30EDE86B2943E3EB46E3412 /* DayRhythmTests.swift */,
@@ -2518,7 +2527,9 @@
 				0E1B165EF2CDDC2B8A9C6AE7 /* BBNextSleepCard.swift in Sources */,
 				2B3D019EDF71A7ADA2402CD5 /* BBNoticeCard.swift in Sources */,
 				9938E1B35B6178D3D51D7550 /* BBOfferCard.swift in Sources */,
+				75CAA7BF1E64A85CF31505C0 /* BBPlanMark.swift in Sources */,
 				ED1ACFB1701A77B6D68A0386 /* BBPlanRow.swift in Sources */,
+				A41468530B4DCCF4C75C225E /* BBPlanStrip.swift in Sources */,
 				B3414DAAB9A222809D1D3B17 /* BBRowToggleStyle.swift in Sources */,
 				D0FA19FDE50EDBB9336A105A /* BBScheduleFit.swift in Sources */,
 				5ED14DAEF790C6BECFD5343D /* BBScheduleTimes.swift in Sources */,
@@ -2803,6 +2814,7 @@
 				1A344BC33279ABD22C6B9E90 /* DashboardGrowthSummaryTests.swift in Sources */,
 				19712AA4FA93D6A64A2671FA /* DateAppLocaleTests.swift in Sources */,
 				D7066DA578002404D329CD2E /* DatePickerWeekTests.swift in Sources */,
+				B187BCB2D670738AA9CF8C2A /* DayPlanFitTests.swift in Sources */,
 				8E51E3D8608B8A8C8EF18E96 /* DayPlanHowTests.swift in Sources */,
 				67357004ED879F7207B320D6 /* DayPlanTestHooksTests.swift in Sources */,
 				9B338CA83A41FF44B2415C01 /* DayRhythmTests.swift in Sources */,

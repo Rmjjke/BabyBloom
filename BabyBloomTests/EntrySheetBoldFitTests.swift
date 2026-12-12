@@ -99,7 +99,7 @@ final class EntrySheetBoldFitTests: XCTestCase {
         // Tall, so the rows under the fold are drawn too.
         let root = try accessibility.host(sheet(container).environment(\.locale, language.environmentLocale)
                                             .environment(\.colorScheme, .light)
-                                            .modelContainer(container).environment(SubscriptionManager()),
+                                            .modelContainer(container).environment(SubscriptionManager.forTests()),
                                           size: CGSize(width: screen.width, height: 1400), bold: true)
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
         let elements = accessibility.elements(root, automation: true)
@@ -182,7 +182,7 @@ final class EntrySheetBoldFitTests: XCTestCase {
         // after its store, and the heap broke there.
         let (elements, scrolls) = try autoreleasepool {
             // The app root hands every screen the subscription state.
-            let root = try accessibility.host(sheet(baby).modelContainer(container).environment(SubscriptionManager()),
+            let root = try accessibility.host(sheet(baby).modelContainer(container).environment(SubscriptionManager.forTests()),
                                               size: screen, bold: bold)
             RunLoop.main.run(until: Date().addingTimeInterval(0.5))
             let read = (accessibility.elements(root, automation: true), scrollViews(in: root))

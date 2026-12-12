@@ -39,7 +39,7 @@ final class SubscriptionPurchaseTests: XCTestCase {
     /// whatever the previous case left behind.
     @MainActor
     private func makeLoadedManager() async -> SubscriptionManager {
-        let manager = SubscriptionManager()
+        let manager = SubscriptionManager.forTests()
         await manager.loadProducts()
         return manager
     }
@@ -158,7 +158,7 @@ final class SubscriptionPurchaseTests: XCTestCase {
         let session = try makeSession()
         defer { session.clearTransactions() }
 
-        let manager = SubscriptionManager()
+        let manager = SubscriptionManager.forTests()
         XCTAssertFalse(manager.hasResolvedEntitlements)
         XCTAssertFalse(manager.isEntitled)
 
@@ -177,7 +177,7 @@ final class SubscriptionPurchaseTests: XCTestCase {
         try await requireLocalStore(session)
         try await session.buyProduct(identifier: SubscriptionManager.yearlyID)
 
-        let manager = SubscriptionManager()
+        let manager = SubscriptionManager.forTests()
         await manager.refreshEntitlements()
 
         XCTAssertTrue(manager.hasResolvedEntitlements)
@@ -277,7 +277,7 @@ final class SubscriptionPurchaseTests: XCTestCase {
 
         // Fresh manager: `isEntitled` is false because nobody has asked, which
         // is precisely the state onboarding reached the paywall in.
-        let manager = SubscriptionManager()
+        let manager = SubscriptionManager.forTests()
         await manager.loadProducts()
         XCTAssertFalse(manager.hasResolvedEntitlements, "nothing has asked StoreKit yet")
         XCTAssertFalse(manager.isEntitled)

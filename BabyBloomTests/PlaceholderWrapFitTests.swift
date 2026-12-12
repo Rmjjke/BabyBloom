@@ -71,7 +71,7 @@ final class PlaceholderWrapFitTests: XCTestCase {
             for: AppSchema.schema,
             configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true, cloudKitDatabase: .none)])
         // Tall, so every field is laid out without a scroll.
-        let root = try accessibility.host(sheet().modelContainer(container).environment(SubscriptionManager()),
+        let root = try accessibility.host(sheet().modelContainer(container).environment(SubscriptionManager.forTests()),
                                           size: CGSize(width: width, height: 1800))
         defer { accessibility.close() }
         settle()

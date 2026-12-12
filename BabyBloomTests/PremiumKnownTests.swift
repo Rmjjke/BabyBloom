@@ -52,3 +52,15 @@ final class PremiumKnownTests: XCTestCase {
         XCTAssertFalse(SubscriptionManager(answers: answers).showsRhythmPremium)
     }
 }
+
+extension SubscriptionManager {
+    /// A store whose last answer lives in a suite of the tests' own, emptied
+    /// on each call: a purchase in one test must not leave the host's
+    /// standard defaults saying Premium to the next.
+    static func forTests() -> SubscriptionManager {
+        let name = "BabyBloomTests.storeAnswers"
+        let answers = UserDefaults(suiteName: name)!
+        answers.removePersistentDomain(forName: name)
+        return SubscriptionManager(answers: answers)
+    }
+}

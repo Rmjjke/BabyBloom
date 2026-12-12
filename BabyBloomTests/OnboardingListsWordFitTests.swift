@@ -92,7 +92,7 @@ final class OnboardingListsWordFitTests: XCTestCase {
                  font: BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded),
                  inCombined: true),
             List(name: "paywall features",
-                 view: AnyView(PaywallView(source: .settings).environment(SubscriptionManager())),
+                 view: AnyView(PaywallView(source: .settings).environment(SubscriptionManager.forTests())),
                  texts: { PremiumFeatureList.features.map { $0.key.l } },
                  font: BBTheme.Typography.scaled(15, relativeTo: .body, weight: .medium, design: .rounded),
                  steps: PercentileLabel.steps.map {

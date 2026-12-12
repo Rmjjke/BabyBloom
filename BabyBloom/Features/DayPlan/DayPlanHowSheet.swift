@@ -4,13 +4,15 @@ import SwiftUI
 /// with no numbers, icons or folding. The steps are not a sequence, and
 /// folded text is easy to miss at the largest sizes. The guide line is last.
 struct DayPlanHowSheet: View {
+    /// The plan's mode when the sheet opened.
+    let mode: SleepPlanMode
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: BBTheme.Spacing.lg) {
-                    ForEach(DayPlanContent.howSteps, id: \.id) { step in
+                    ForEach(DayPlanContent.howSteps(mode: mode), id: \.id) { step in
                         VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
                             Text(step.title)
                                 .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold,

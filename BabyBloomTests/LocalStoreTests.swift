@@ -51,7 +51,7 @@ final class LocalStoreTests: XCTestCase {
         for language in [SupportedLanguage.en, .ru, .es] {
             LocalizationManager.shared.setLanguage(language)
             let view = NavigationStack { ProfileView() }
-                .environment(SubscriptionManager())
+                .environment(SubscriptionManager.forTests())
                 .modelContainer(container)
             let root = try accessibility.host(view, size: CGSize(width: 402, height: 2000))
             RunLoop.main.run(until: Date().addingTimeInterval(0.5))
