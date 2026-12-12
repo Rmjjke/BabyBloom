@@ -143,6 +143,15 @@ final class AgeDescriptionTests: XCTestCase {
                        "day 30 of a 31-day month is not yet a month")
     }
 
+    func testMonthsAndDaysStartsAtTheFirstMonthlyBirthday() {
+        // February has 28 days: the first monthly birthday comes on day 28.
+        XCTAssertEqual(age(day(2026, 2, 1), day(2026, 2, 28), .monthsDays), PluralFamily.ageDays.text(27))
+        XCTAssertEqual(age(day(2026, 2, 1), day(2026, 3, 1), .monthsDays), PluralFamily.ageMonths.text(1))
+        XCTAssertEqual(age(day(2026, 2, 1), day(2026, 3, 2), .monthsDays),
+                       String(format: "age.months_days_fmt".l, PluralFamily.ageMonths.text(1), PluralFamily.ageDays.text(1)))
+        XCTAssertEqual(age(day(2026, 2, 1), day(2026, 3, 1), .monthsDecimal), PluralFamily.ageMonthsDecimal.text(1.0))
+    }
+
     func testMonthsWithADecimalCountsTenthsOfTheRunningMonth() {
         // 12 of April's 30 days.
         XCTAssertEqual(age(day(2026, 1, 1), day(2026, 4, 13), .monthsDecimal), PluralFamily.ageMonthsDecimal.text(3.4))

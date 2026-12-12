@@ -1089,10 +1089,12 @@ reaches it (es and fr `.many` is whole millions); `.other` is always there.
 `AgeFormat` (Settings › Appearance, a device setting, `Core/Models/AgeFormat.swift`
 the one reader of its key): Automatic (days, then weeks, then months),
 Months and Days (two families, `age.months` and `age.days`, joined by
-`age.months_days_fmt`; under a month, days only) and Months with a Decimal
-(`age.months_decimal`, whole tenths of the running month rounded down; under
-a month, as Automatic). A screen that keeps an age on screen (Home's header,
-Settings' baby row) observes `AgeFormat.key` and passes the value, so a
+`age.months_days_fmt`) and Months with a Decimal (`age.months_decimal`,
+whole tenths of the running month rounded down). Both count months from the
+first monthly birthday: before it, Months and Days reads days and Months with
+a Decimal reads as Automatic. A screen that keeps an age on screen (Home's
+header, Settings' baby row, Growth's corrected-age chip, percentile caption
+and weight-chart readout) observes `AgeFormat.key` and passes the value, so a
 change redraws it; the export and the doctor's report read `AgeFormat.current`
 when they are made. `TimeEntry` (`Core/Models/TimeEntry.swift`) is the reader
 of the time-entry setting; it reads Wheels until a typed field exists.

@@ -104,9 +104,11 @@ final class Baby {
 
     /// Corrected age for display, or `nil` for a baby born at term — the UI
     /// should only ever show a second age when it genuinely differs from the first.
-    var correctedAgeDescription: String? {
+    var correctedAgeDescription: String? { correctedAgeDescription(.current) }
+
+    func correctedAgeDescription(_ format: AgeFormat) -> String? {
         guard isPreterm else { return nil }
-        return Self.describeAge(from: correctedBirthDate)
+        return Self.describeAge(from: correctedBirthDate, format: format)
     }
 
     // MARK: Age helpers
@@ -187,8 +189,10 @@ final class Baby {
                             format: AgeFormat = .current) -> String {
         let days = max(0, self.days(from: date, to: end))
         let months = max(0, self.months(from: date, to: end))
-        // Under a month by the rule below: day 30 and a whole calendar month.
-        let underAMonth = days < 30 || months == 0
+        // The two counted formats start the months at the first monthly
+        // birthday, so a February baby reads «1 month» on day 28, not «28 days».
+        // Automatic keeps its own day-30 rule below.
+        let underAMonth = months == 0
         switch format {
         case .automatic:
             break

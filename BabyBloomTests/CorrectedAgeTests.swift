@@ -7,8 +7,12 @@ final class CorrectedAgeTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
-        // Pin the language so `correctedAgeDescription` is deterministic.
+        // Pin the language and the age format so `correctedAgeDescription`
+        // is deterministic; the format is the host app's saved setting.
         LocalizationManager.shared.setLanguage("ru")
+        let stored = UserDefaults.standard.string(forKey: AgeFormat.key)
+        UserDefaults.standard.removeObject(forKey: AgeFormat.key)
+        addTeardownBlock { UserDefaults.standard.set(stored, forKey: AgeFormat.key) }
     }
 
     private func baby(ageDays: Int, gestationalWeeks: Int?) -> Baby {
