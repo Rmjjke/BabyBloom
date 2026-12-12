@@ -1130,6 +1130,8 @@
   "settings.time_entry.wheels_line": "滾動選擇小時與分鐘。",
   "settings.time_entry.keypad": "數字鍵盤",
   "settings.time_entry.keypad_line": "用數字輸入時間。",
+  "time_entry.done": "完成",
+  "time_entry.range_fmt": "請輸入%1$@到%2$@之間的時間。",
   "settings.age_format": "月齡格式",
   "settings.age_format.auto": "自動",
   "settings.age_format.months_days": "月與天",

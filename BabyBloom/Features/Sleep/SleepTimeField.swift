@@ -15,7 +15,10 @@ struct SleepTimeField: View {
     let focus: AccessibilityFocusState<SleepTimeFocus?>.Binding
 
     var body: some View {
-        BBLabeledDateTimePicker((field == .start ? "form.start_time" : "form.end_time").l) { label, components in
+        BBLabeledDateTimePicker((field == .start ? "form.start_time" : "form.end_time").l,
+                                time: BBTimeEntryTime(target: target, identifier: identifier + ".clock") {
+            AnyView($0.accessibilityFocused(focus, equals: SleepTimeFocus(field: field, hasClock: true)))
+        }) { label, components in
             picker(label, components)
                 .datePickerStyle(.compact).tint(BBTheme.Colors.primary)
                 .accessibilityFocused(focus, equals: SleepTimeFocus(
@@ -27,6 +30,26 @@ struct SleepTimeField: View {
     }
 
     private var identifier: String { field == .start ? "sleep.start" : "sleep.end" }
+
+    /// Keypad's field over the same wall-clock value and range as the
+    /// picker's, read at the entry's end. A time the form's zone skips is
+    /// wrong: the wall clock counts in GMT, which skips none.
+    private var target: TypedTimeTarget {
+        let times = $times
+        switch field {
+        case .start:
+            return .dateTime(selection: $times.start.shown, lower: { nil },
+                             upper: { times.wrappedValue.startRange(now: AppClock.now).upperBound },
+                             timeZone: SleepWallTime.gmt,
+                             isSkipped: { times.wrappedValue.isSkipped(.start, shown: $0) })
+        case .end:
+            return .dateTime(selection: $times.end.shown,
+                             lower: { times.wrappedValue.endRange(now: AppClock.now).lowerBound },
+                             upper: { times.wrappedValue.endRange(now: AppClock.now).upperBound },
+                             timeZone: SleepWallTime.gmt,
+                             isSkipped: { times.wrappedValue.isSkipped(.end, shown: $0) })
+        }
+    }
 
     @ViewBuilder
     private func picker(_ label: String, _ components: DatePickerComponents) -> some View {

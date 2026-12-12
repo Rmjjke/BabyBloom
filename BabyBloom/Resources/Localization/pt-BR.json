@@ -1178,6 +1178,8 @@
   "settings.time_entry.wheels_line": "Role até a hora e os minutos.",
   "settings.time_entry.keypad": "Teclado",
   "settings.time_entry.keypad_line": "Digite o horário com números.",
+  "time_entry.done": "OK",
+  "time_entry.range_fmt": "Digite um horário entre %1$@ e %2$@.",
   "settings.age_format": "Formato da idade",
   "settings.age_format.auto": "Automático",
   "settings.age_format.months_days": "Meses e dias",

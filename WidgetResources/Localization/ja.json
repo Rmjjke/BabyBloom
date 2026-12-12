@@ -1130,6 +1130,8 @@
   "settings.time_entry.wheels_line": "スクロールして、時と分を選びます。",
   "settings.time_entry.keypad": "キーパッド",
   "settings.time_entry.keypad_line": "数字で時刻を入力します。",
+  "time_entry.done": "完了",
+  "time_entry.range_fmt": "%1$@から%2$@までの時刻を入力してください。",
   "settings.age_format": "月齢の表示形式",
   "settings.age_format.auto": "自動",
   "settings.age_format.months_days": "か月と日",

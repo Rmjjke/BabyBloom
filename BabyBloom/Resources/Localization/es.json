@@ -1154,6 +1154,8 @@
   "settings.time_entry.wheels_line": "Desplázate hasta la hora y los minutos.",
   "settings.time_entry.keypad": "Teclado numérico",
   "settings.time_entry.keypad_line": "Escribe la hora con números.",
+  "time_entry.done": "Listo",
+  "time_entry.range_fmt": "Escribe una hora entre %1$@ y %2$@.",
   "settings.age_format": "Formato de edad",
   "settings.age_format.auto": "Automático",
   "settings.age_format.months_days": "Meses y días",

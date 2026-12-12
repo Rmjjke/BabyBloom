@@ -510,7 +510,9 @@ struct AddSleepSheet: View {
     }
 
     private func save(lengthConfirmed: Bool = false) {
-        guard !isSaved else { return }
+        guard !isSaved, TypedTimeEntry.endForSave() else { return }
+        // A start the entry just applied has not reached the start's onChange yet.
+        times.keepEndAfterStart(now: AppClock.now)
         let isOpen = savesOpen
         let resolved = times.resolved(isOpen: isOpen, now: AppClock.now)
         let draft = SleepRecordDraft(id: editedID, start: resolved.start, end: resolved.end, type: selectedType)

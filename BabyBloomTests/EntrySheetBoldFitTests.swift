@@ -89,6 +89,23 @@ final class EntrySheetBoldFitTests: XCTestCase {
         try assertPillsStartAtTheEdge("sleep", .real(.en), count: 4) { _ in AddSleepSheet() }
     }
 
+    /// Keypad's typed field takes the time chip's place and the same edge.
+    func testUnderKeypadTheDateAndTheTypedTimeStartAtTheLabelsEdge() throws {
+        try requireSize(.accessibilityLarge)
+        forceRhythm(true)
+        let defaults = UserDefaults.standard
+        let stored = defaults.object(forKey: TimeEntry.key)
+        defaults.set(TimeEntry.keypad.rawValue, forKey: TimeEntry.key)
+        addTeardownBlock { defaults.set(stored, forKey: TimeEntry.key) }
+        for language in [FitLanguage.real(.ptBR), .real(.en), .real(.ru)] {
+            try assertPillsStartAtTheEdge("dose", language, count: 2) {
+                let medicine = Medicine(name: "Paracetamol", intervalMinutes: 360)
+                $0.mainContext.insert(medicine)
+                return DoseSheet(choosingFrom: [medicine])
+            }
+        }
+    }
+
     /// Every date and time button on the sheet, with Bold Text, starts within
     /// a point of the card's content edge, one under the other.
     private func assertPillsStartAtTheEdge<V: View>(_ sheetName: String, _ language: FitLanguage, count: Int,
@@ -96,11 +113,12 @@ final class EntrySheetBoldFitTests: XCTestCase {
         let name = "\(language) \(sheetName) AX2 bold"
         language.apply()
         let container = try storeWithBaby()
-        // Tall, so the rows under the fold are drawn too.
+        // Tall, so the rows under the fold are drawn too, above the pinned
+        // Save: Add Sleep at AX2 in pt-BR runs past 1400 pt.
         let root = try accessibility.host(sheet(container).environment(\.locale, language.environmentLocale)
                                             .environment(\.colorScheme, .light)
                                             .modelContainer(container).environment(SubscriptionManager.forTests()),
-                                          size: CGSize(width: screen.width, height: 1400), bold: true)
+                                          size: CGSize(width: screen.width, height: 2000), bold: true)
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))
         let elements = accessibility.elements(root, automation: true)
         let format = UIGraphicsImageRendererFormat()

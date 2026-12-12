@@ -6,7 +6,9 @@ import SwiftUI
 ///
 /// VoiceOver reads a row as one element: its label, its value and its
 /// button as an action, a fixed time adjusted in 5-minute steps. The visible
-/// controls are hidden from it but keep their ids for UI tests.
+/// controls are hidden from it but keep their ids for UI tests. Under Keypad
+/// a double tap on a fixed row starts the typed entry, and the row's value is
+/// the field's preview while it runs.
 struct SleepNapTimesSection: View {
     typealias Row = SleepNapTimesContent.Row
 
@@ -18,6 +20,11 @@ struct SleepNapTimesSection: View {
     let onClearAll: () -> Void
     let onFreeNamed: () -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @TimeEntryChoice private var entry
+    /// Per nap edge (the row's point).
+    @State private var starts: [Int: Int] = [:]
+    @State private var previews: [Int: String] = [:]
+    @State private var reasons: [Int: String] = [:]
 
     var body: some View {
         Section {
@@ -50,6 +57,17 @@ struct SleepNapTimesSection: View {
     // MARK: Rows
 
     private func rowView(_ row: Row) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            line(row)
+            if let reason = reasons[row.point], row.isFixed {
+                BBTypedTimeReason(text: reason, identifier: row.identifier + ".field")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(row.identifier)
+    }
+
+    private func line(_ row: Row) -> some View {
         Group {
             if dynamicTypeSize.isAccessibilitySize {
                 stacked(row)
@@ -69,8 +87,6 @@ struct SleepNapTimesSection: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(row.identifier)
     }
 
     private func stacked(_ row: Row) -> some View {
@@ -87,7 +103,8 @@ struct SleepNapTimesSection: View {
             .foregroundStyle(BBTheme.Colors.textPrimary)
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityLabel(row.label)
-            .accessibilityValue(row.shown.spoken)
+            .accessibilityValue(previews[row.point] ?? row.shown.spoken)
+            .modifier(StartsEntry(on: entry == .keypad && row.isFixed) { starts[row.point, default: 0] += 1 })
             .accessibilityActions { actions(row) }
             .modifier(Adjustable(row: row, onFix: onFix))
             .accessibilityFocused(focus, equals: row.point)
@@ -118,10 +135,20 @@ struct SleepNapTimesSection: View {
                     button("schedule.mine.set".l, identifier: row.identifier + ".set") { onSet(row.point) }
                 }
             case .fixed(let minutes, let range):
-                BBNapTimeField(minutes: minutes, range: range, identifier: row.identifier + ".field") {
-                    onFix(row.point, $0)
+                if entry == .keypad {
+                    BBTypedTimeField(
+                        target: .minutes(value: minutes, range: { range }, step: SleepScheduleSolver.grid) {
+                            onFix(row.point, $0)
+                        },
+                        identifier: row.identifier + ".field", label: row.label, start: starts[row.point] ?? 0,
+                        onPreview: { previews[row.point] = $0 }, onReason: { reasons[row.point] = $0 })
+                    .accessibilityHidden(true)
+                } else {
+                    BBNapTimeField(minutes: minutes, range: range, identifier: row.identifier + ".field") {
+                        onFix(row.point, $0)
+                    }
+                    .accessibilityHidden(true)
                 }
-                .accessibilityHidden(true)
                 button("schedule.mine.clear".l, identifier: row.identifier + ".clear") { onClear(row.point) }
             }
         }
@@ -155,6 +182,23 @@ struct SleepNapTimesSection: View {
 
     private static var textFont: Font {
         BBTheme.Typography.scaled(17, relativeTo: .body, weight: .regular, design: .rounded)
+    }
+}
+
+/// Under Keypad a fixed row's double tap starts the typed entry its hidden
+/// field runs; the hint says how a time is typed.
+private struct StartsEntry: ViewModifier {
+    let on: Bool
+    let action: () -> Void
+
+    func body(content: Content) -> some View {
+        if on {
+            content
+                .accessibilityAction(.default, action)
+                .accessibilityHint("settings.time_entry.keypad_line".l)
+        } else {
+            content
+        }
     }
 }
 

@@ -1130,6 +1130,8 @@
   "settings.time_entry.wheels_line": "시와 분을 스크롤해서 맞춰요.",
   "settings.time_entry.keypad": "키패드",
   "settings.time_entry.keypad_line": "숫자로 시간을 입력해요.",
+  "time_entry.done": "완료",
+  "time_entry.range_fmt": "%1$@부터 %2$@까지의 시간을 입력해 주세요.",
   "settings.age_format": "월령 형식",
   "settings.age_format.auto": "자동",
   "settings.age_format.months_days": "개월과 일",

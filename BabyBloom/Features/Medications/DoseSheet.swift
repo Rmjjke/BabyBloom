@@ -179,7 +179,9 @@ struct DoseSheet: View {
     /// The range ends at now: a dose that has not happened cannot be picked.
     /// Save clamps too, since the picker clamps only its display.
     private var timeField: some View {
-        BBLabeledDateTimePicker("form.time".l) { label, components in
+        BBLabeledDateTimePicker("form.time".l, time: BBTimeEntryTime(
+            target: .dateTime(selection: $time, lower: { nil }, upper: { AppClock.now }, timeZone: .current),
+            identifier: "dose.clock")) { label, components in
             DatePicker(label, selection: $time, in: ...AppClock.now, displayedComponents: components)
                 .datePickerStyle(.compact)
                 .tint(BBTheme.Colors.primary)
@@ -204,6 +206,8 @@ struct DoseSheet: View {
 
     /// A dose inside the interval or over the maximum asks first.
     private func save() {
+        // A time still being typed ends first; a wrong one keeps the sheet.
+        guard TypedTimeEntry.endForSave() else { return }
         guard canSave, let medicine else { return }
         let at = savedTime
         if let asked = medicine.confirmation(for: at, now: AppClock.now, editing: dose, loggedTime: loggedTime) {

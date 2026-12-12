@@ -31,6 +31,14 @@ struct SleepFormTimes: Equatable, Sendable {
         min(earliestEndShown(now: now), end.shown)...max(latestShown(upTo: now), end.shown)
     }
 
+    /// Whether a wall time typed into one of the two is one the form's zone
+    /// skips: the zone is the form's own, which the view does not hold.
+    func isSkipped(_ field: SleepRecordField, shown: Date) -> Bool {
+        var probe = field == .start ? start : end
+        probe.shown = shown
+        return probe.candidates(in: timeZone).isEmpty
+    }
+
     /// Call when the start changes: an end left before it moves to it.
     mutating func keepEndAfterStart(now: Date) {
         let hasSkippedTime = start.candidates(in: timeZone).isEmpty || end.candidates(in: timeZone).isEmpty

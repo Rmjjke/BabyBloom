@@ -227,7 +227,7 @@ struct SleepLogTimeSheet: View {
     // MARK: Saving
 
     private func savePicked() {
-        guard let times else { return }
+        guard TypedTimeEntry.endForSave(), let times else { return }
         save(SleepLogAttempt(action: sheet.action, time: times.picked(field, now: AppClock.now), picked: true))
     }
 

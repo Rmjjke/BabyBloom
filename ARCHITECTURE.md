@@ -793,7 +793,10 @@ count drops the removed naps' times, and Back to Auto waits until every time
 is free (clearing them all saves at once). The schedule screen draws them in
 `SleepNapTimesSection` from `SleepNapTimesContent`, a fixed one in
 `BBNapTimeField` (a 5-minute `UIDatePicker`, which SwiftUI's picker cannot
-step by).
+step by) or, under Keypad, in `BBTypedTimeField` over the row's own range on
+the same grid (a typed time rounds to it). The row stays one VoiceOver
+element: under Keypad its double tap starts the entry and its value is the
+time being typed, the field itself hidden.
 While any time is fixed the fit is paused: `SleepFitSource.fit` gives nil
 and `SleepPlanReading` reads the table's mode, so no fitted mark, strip or
 history hints; `SleepPlanMode.resolve`, its mirror and the entitlement are
@@ -1126,7 +1129,11 @@ header, Settings' baby row, Growth's corrected-age chip, percentile caption
 and weight-chart readout) observes `AgeFormat.key` and passes the value, so a
 change redraws it; the export and the doctor's report read `AgeFormat.current`
 when they are made. `TimeEntry` (`Core/Models/TimeEntry.swift`) is the reader
-of the time-entry setting; it reads Wheels until a typed field exists.
+of the time-entry setting: a view reads it through `TimeEntryChoice` (stored
+through `@AppStorage`, so a change redraws), anything else through
+`TimeEntry.current`; with the 1.6 flag off a stored Keypad reads as Wheels.
+The Time Entry row in Settings holds the key itself, as its writer; no other
+screen reads it (`AgeDescriptionTests` greps for it).
 
 A family's arguments are declared in `PluralFamily.arguments`: one count for
 most (`["1d"]`, `["1@"]` for a decimal), and two for the 24-hour medication
@@ -1560,7 +1567,30 @@ VoiceOver. A picker made again after the switch drew the short date at the
 full one's width. The accessibility tree still read the full date, so only
 pixels show it. The call site
 builds the picker for the components it is handed, so the stacked buttons
-are two pickers on one selection. The profile edit sheet's birth date keeps that
+are two pickers on one selection.
+
+Under Keypad every hour-and-minute field is `BBTypedTimeField`
+(`DesignSystem/Components/`), a `UITextField` on the number pad: SwiftUI's
+field has no accessory bar, no Escape and no caret the app places. The digits
+read through `TypedTimeReading` (`Core/TimeEntry/`) and nothing is applied
+while typing. The entry ends on Done or Return, a touch-down outside the
+field, Escape (the value comes back) or Save; only then is the time read,
+checked by the field's `TypedTimeTarget` (`.dateTime`: a moment on its day,
+the bounds read at the end, a time the zone skips wrong; `.minutes`: a
+wall-clock minute with its range and step) and applied. A wrong entry keeps
+the pad, draws the alert border and a line under the row naming the field's
+bounds (`BBTypedTimeReason`); a touch outside then puts the value back,
+except a touch on Save: every save calls `TypedTimeEntry.endForSave()` first
+and saves nothing while the open entry is wrong. The box keeps its clock's
+widest value at rest, so typing never moves it, and takes the system time
+chip's body font (with monospaced digits) and its fixed 12 × 7 pt insets, as
+measured on iOS 26.3: it matches the chip within a point from Large to AX2
+(`TypedTimeFieldFitTests`). `BBLabeledDateTimePicker(time:)` puts it in the
+time chip's place, in the same pair (4 pt apart, the system pair's gap) and
+the same stacked shape; the schedule rows, the nap rows and the reminder
+editor swap it for their wheels. The pad's bar carries AM | PM on a 12-hour
+clock (a half changed alone is an entry) and Done. The log (category
+`typedTime`) records the field's id and the outcome, never the time. The profile edit sheet's birth date keeps that
 form's smaller caption above the picker, so it takes the same two halves without the helper: the caption
 is hidden from VoiceOver and the picker carries the name. Its picker steps
 through `BBFitsByTextSize` too. `bbPlaceholderLabel`

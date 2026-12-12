@@ -1205,6 +1205,8 @@
   "settings.time_entry.wheels_line": "Прокручуйте години й хвилини до потрібного часу.",
   "settings.time_entry.keypad": "Клавіатура",
   "settings.time_entry.keypad_line": "Введіть час цифрами.",
+  "time_entry.done": "Готово",
+  "time_entry.range_fmt": "Введіть час від %1$@ до %2$@.",
   "settings.age_format": "Формат віку",
   "settings.age_format.auto": "Автоматично",
   "settings.age_format.months_days": "Місяці й дні",

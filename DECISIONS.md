@@ -14,6 +14,33 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — Keypad's time field is the app's own UIKit field, applied at the entry's end
+
+Under Time Entry › Keypad every hour-and-minute field is `BBTypedTimeField`,
+a `UITextField` on the number pad, not SwiftUI's `TextField` and not the
+system's compact picker in keyboard mode. Nothing is applied while typing:
+the time is read and checked when the entry ends (Done, Return, a touch-down
+outside, Save), and a wrong one never reaches the value. A touch outside
+after a wrong entry puts the value back, but a touch on Save keeps the pad
+and saves nothing. The box is the system time chip's size at its clock's
+widest value, at rest too. Its fill is the system tertiary fill, the one
+colour not taken from the Asset Catalog.
+
+**Why.** SwiftUI's field has no accessory bar (the AM | PM halves and Done),
+no Escape and no caret the app places, and the system picker's keyboard mode
+cannot hold a range, the 5-minute step or the reason line. Applying digit by
+digit would push half-typed times (193 on the way to 1930) into a bound that
+other fields read, such as Add Sleep's End reading Start. Ending on the
+touch-down, not the tap, lets Save see the entry's outcome before its own
+action runs; a Save that put a wrong time back and then saved the old one
+would save what the parent did not mean. The widest value at rest keeps a
+row from changing its shape when typing starts; on a 12-hour clock a time
+with a one-digit hour therefore sits in a box a digit wider than it needs.
+The chip's insets do not scale with Dynamic Type (12 × 7 pt from Large to
+AX2), so the field keeps them fixed rather than scaling them with the text.
+The tertiary fill is the system chip's own and has no counterpart in the
+palette.
+
 ## 2026-12-12 — The splash in dark: the art under a 60 % veil, cream words
 
 With the dark appearance the splash art lies under `BBBackground` at 60 %,

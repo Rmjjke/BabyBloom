@@ -1154,6 +1154,8 @@
   "settings.time_entry.wheels_line": "Scrolle zu Stunde und Minute.",
   "settings.time_entry.keypad": "Tastatur",
   "settings.time_entry.keypad_line": "Gib die Uhrzeit mit Ziffern ein.",
+  "time_entry.done": "Fertig",
+  "time_entry.range_fmt": "Gib eine Uhrzeit zwischen %1$@ und %2$@ ein.",
   "settings.age_format": "Altersformat",
   "settings.age_format.auto": "Automatisch",
   "settings.age_format.months_days": "Monate und Tage",

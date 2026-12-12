@@ -14,6 +14,8 @@ struct SleepReminderEditor: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var reminder: Own
     @State private var confirmDelete = false
+    @TimeEntryChoice private var entry
+    @State private var reason: String?
 
     init(reminder: Own, isNew: Bool, onSave: @escaping (Own) -> Void, onDelete: @escaping (UUID) -> Void) {
         self.isNew = isNew
@@ -117,6 +119,9 @@ struct SleepReminderEditor: View {
             }
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        if let reason {
+            BBTypedTimeReason(text: reason, identifier: "sleepreminders.edit.time")
+        }
     }
 
     private var timeStacked: some View {
@@ -134,7 +139,19 @@ struct SleepReminderEditor: View {
             .accessibilityHidden(true)
     }
 
+    @ViewBuilder
     private var timePicker: some View {
+        if entry == .keypad {
+            BBTypedTimeField(target: .minutes(value: reminder.minutes, range: { 0...(24 * 60 - 1) }) {
+                reminder.minutes = $0
+            }, identifier: "sleepreminders.edit.time", label: "form.time".l) { reason = $0 }
+            .fixedSize()
+        } else {
+            wheels
+        }
+    }
+
+    private var wheels: some View {
         DatePicker("form.time".l,
                    selection: Binding(get: { Self.date(reminder.minutes) },
                                       set: { reminder.minutes = Self.minutes($0) }),
@@ -156,7 +173,7 @@ struct SleepReminderEditor: View {
     }
 
     private func save() {
-        guard canSave else { return }
+        guard TypedTimeEntry.endForSave(), canSave else { return }
         var saved = reminder
         saved.text = SleepRemindersEdit.trimmed(saved.text)
         onSave(saved)

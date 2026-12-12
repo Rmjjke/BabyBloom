@@ -42,18 +42,74 @@ struct BBLabeledPicker<Content: View>: View {
 /// The closure builds the picker for the components it is handed: both for
 /// the pair, then `.date` and `.hourAndMinute` for the stacked buttons, on
 /// one selection, so each edits its own half of the same moment.
+///
+/// Under Keypad (`time` given) the closure builds the `.date` button only and
+/// the typed field takes the time button's place, in the same pair and the
+/// same stacked shape, by the same fit steps.
 struct BBLabeledDateTimePicker<Picker: View>: View {
     private let label: String
+    private let time: BBTimeEntryTime?
     private let picker: (String, DatePickerComponents) -> Picker
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @TimeEntryChoice private var entry
+    @State private var reason: String?
 
-    init(_ label: String,
+    init(_ label: String, time: BBTimeEntryTime? = nil,
          @ViewBuilder picker: @escaping (_ label: String, _ components: DatePickerComponents) -> Picker) {
         self.label = label
+        self.time = time
         self.picker = picker
     }
 
     var body: some View {
+        if entry == .keypad, let time {
+            typed(time)
+        } else {
+            wheels
+        }
+    }
+
+    private func typed(_ time: BBTimeEntryTime) -> some View {
+        VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+            Text(label)
+                .accessibilityHidden(true)
+            let field = time.decorate(BBTypedTimeField(target: time.target, identifier: time.identifier, label: label) {
+                reason = $0
+            })
+            // The system pair's own gap, measured on iOS 26.3: 4 pt.
+            let pair = HStack(spacing: BBTheme.Spacing.xs) {
+                picker(label, .date)
+                field
+            }
+            let stacked = VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+                BBFitsByTextSize(hugging: true) { picker(label, .date) }
+                BBFitsByTextSize(hugging: true) { field }
+            }
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    stacked
+                } else {
+                    BBFirstFit {
+                        pair
+                    } otherwise: {
+                        ViewThatFits(in: .horizontal) {
+                            pair
+                            pair.dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                            stacked
+                        }
+                    }
+                }
+            }
+            .labelsHidden()
+            if let reason {
+                BBTypedTimeReason(text: reason, identifier: time.identifier)
+                    .padding(.top, -BBTheme.Spacing.sm)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private var wheels: some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
             Text(label)
                 .accessibilityHidden(true)

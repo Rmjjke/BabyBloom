@@ -576,9 +576,12 @@ struct AddDiaperSheet: View {
                         .padding(BBTheme.Spacing.md).background(BBTheme.Colors.surface)
                         .cornerRadius(BBTheme.Radius.md).bbShadow(BBTheme.Shadow.card)
 
-                    BBLabeledDateTimePicker("form.time".l) { label, components in
+                    BBLabeledDateTimePicker("form.time".l, time: BBTimeEntryTime(
+                        target: .dateTime(selection: $time, lower: { nil }, upper: { nil }, timeZone: .current),
+                        identifier: "diaper.clock")) { label, components in
                         DatePicker(label, selection: $time, displayedComponents: components)
                             .datePickerStyle(.compact).tint(BBTheme.Colors.primary)
+                            .accessibilityIdentifier(components.contains(.date) ? "diaper.time" : "diaper.clock")
                     }
                     .padding(BBTheme.Spacing.md).background(BBTheme.Colors.surface)
                     .cornerRadius(BBTheme.Radius.md).bbShadow(BBTheme.Shadow.card)
@@ -607,6 +610,7 @@ struct AddDiaperSheet: View {
     }
 
     private func save() {
+        guard TypedTimeEntry.endForSave() else { return }
         let entry = DiaperEntry(time: time, type: selectedType, color: selectedColor, notes: notes.isEmpty ? nil : notes)
         entry.baby = babies.first
         modelContext.insert(entry)
