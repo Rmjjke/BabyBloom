@@ -3297,6 +3297,22 @@ flags (`retiredMirrorKeys`: 1.5's `bb.dayPlan.enabled`). The flag in force is
 compiled off: with it off the app is 1.5.0. The day plan's switch was retired
 once 1.5.0 shipped with it on.
 
+A 1.6 setting is gated where it is read, not where it is drawn, so no screen
+can forget it: `AgeFormat.inForce` turns a stored age format into
+`automatic` with the flag off (`AgeFormat.current` and every screen that
+observes the key go through it), and `SleepSchedule.fixedTimesInForce` reads
+stored fixed nap times as none (the baby's schedule, the plan, the reminder
+chain and the widget; `SleepScheduleEdit.Saved(baby)` too, so a save writes
+none over them). The stored values wait for the flag. Their rows ask
+`AgeFormat.isOffered` and `SleepSchedule.fixedTimesOffered`
+(`SleepNapTimesContent` is nil). Unit tests get no launch argument, so they
+run with every flag at its compiled default; in DEBUG `ReleaseFlag.forced`
+sets one by its argument, and `forceRhythm(_:)` in the tests sets it for one
+test. `FlagOffTests` pins each gate from both sides. The paywall's list is
+`PremiumFeatureList.features`: 1.6's (`rhythm`, the fitted plan's line
+first) with the flag on, 1.5.0's (`released`, the whole history's line)
+with it off; fit and translation checks walk `everyLine`, both lists' lines.
+
 **The plan's mode** (`Core/SleepPlan/SleepPlanMode.swift`): the day follows
 the usual table's plan or, in Premium, the plan fitted to the baby. One rule,
 `SleepPlanMode.resolve`, gives it: fitted only with `rhythm` on, the fit

@@ -194,12 +194,13 @@ final class WeeklyChartLockTests: XCTestCase {
     // MARK: - The paywall list
 
     func testThePaywallListNamesExactlyWhatIsPaidInItsOrder() {
+        forceRhythm(true)
         XCTAssertEqual(PremiumFeatureList.features.map(\.key),
                        ["onboarding.premium.f7", "onboarding.premium.f5", "onboarding.premium.f6", "onboarding.premium.f3"])
         XCTAssertEqual(PremiumFeatureList.features.map(\.icon),
                        ["sparkles", "chart.bar.fill", "chart.line.uptrend.xyaxis", "doc.text.fill"])
         XCTAssertFalse(PremiumFeatureList.features.contains { $0.key == "onboarding.premium.f2" }, "events are free")
-        for feat in PremiumFeatureList.features {
+        for feat in PremiumFeatureList.everyLine {
             XCTAssertNotNil(UIImage(systemName: feat.icon), feat.icon)
         }
     }
@@ -207,7 +208,7 @@ final class WeeklyChartLockTests: XCTestCase {
     func testEveryLineOfTheListIsTranslatedInEveryLanguage() throws {
         for language in SupportedLanguage.available {
             let table = try ownTable(language)
-            for feat in PremiumFeatureList.features {
+            for feat in PremiumFeatureList.everyLine {
                 XCTAssertFalse(table[feat.key, default: ""].isEmpty, "\(language) \(feat.key)")
             }
         }

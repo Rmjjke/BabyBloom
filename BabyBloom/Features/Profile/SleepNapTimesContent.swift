@@ -66,10 +66,11 @@ struct SleepNapTimesContent: Equatable {
     /// The section's own line, then the held line or the fit line.
     let footer: [String]
 
-    /// nil where the section is absent: no naps, or past the table.
+    /// nil where the section is absent: the 1.6 flag off, no naps, or past
+    /// the table.
     init?(_ edit: SleepScheduleEdit) {
         let points = edit.napTimePoints
-        guard points > 0, !edit.plan.isNightOnly || edit.shown.hasFixedTimes else { return nil }
+        guard SleepSchedule.fixedTimesOffered, points > 0, !edit.plan.isNightOnly || edit.shown.hasFixedTimes else { return nil }
         let state = edit.napTimesState
         rows = (0..<points).map { point in
             if let minutes = edit.fixedNapTime(point) {

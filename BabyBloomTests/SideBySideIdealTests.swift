@@ -402,7 +402,7 @@ final class SideBySideIdealTests: XCTestCase {
         let card = 320 - 2 * BBTheme.Spacing.lg
         for language in FitLanguage.all {
             try inLanguage(language) {
-                for feat in PremiumFeatureList.features {
+                for feat in PremiumFeatureList.everyLine {
                     let row = PremiumFeatureRow(icon: feat.icon, text: feat.key.l, shape: .beside)
                     check(language, "\(feat.key) on 320 at Large", width: idealWidth(row), room: card,
                           what: "ideal", detail: "«\(feat.key.l)»")
@@ -416,6 +416,7 @@ final class SideBySideIdealTests: XCTestCase {
     /// still fit beside too.
     func testTheFeatureListTakesOneShapeForAllItsRows() throws {
         try requireLarge()
+        forceRhythm(true)
         try inLanguage(.real(.ru)) {
             let list = PremiumFeatureList()
             let widest = PremiumFeatureList.features.map {
@@ -440,6 +441,7 @@ final class SideBySideIdealTests: XCTestCase {
     /// word is broken inside.
     func testTheStackedFeatureListFitsByItsWidestWordsOn320InEveryLanguage() throws {
         try requireLarge()
+        forceRhythm(true)
         let card = 320 - 2 * BBTheme.Spacing.lg
         let last = PremiumFeatureRow.pointSize(for: PercentileLabel.steps.last!)
         for language in SupportedLanguage.available.map(FitLanguage.real) {

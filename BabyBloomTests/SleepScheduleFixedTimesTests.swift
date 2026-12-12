@@ -9,6 +9,12 @@ final class SleepScheduleFixedTimesTests: XCTestCase {
 
     private typealias Edit = SleepScheduleEdit
 
+    override func setUp() {
+        super.setUp()
+        // Fixed nap times are 1.6's; their flag-off side is in FlagOffTests.
+        forceRhythm(true)
+    }
+
     private func row(_ month: Int) throws -> SleepUsualRow { try XCTUnwrap(SleepUsualTable.row(month: month)) }
 
     private func schedule(_ wake: Int, _ bedtime: Int, naps: Int?, fixed: [Int?] = []) -> SleepSchedule {
@@ -378,6 +384,7 @@ final class SleepScheduleFitPauseTests: XCTestCase {
 
     override func setUp() {
         super.setUp()
+        forceRhythm(true)
         SleepFitCache.shared.reset()
         SleepWeekCache.shared.reset()
         suiteName = "SleepScheduleFitPauseTests.\(UUID().uuidString)"
