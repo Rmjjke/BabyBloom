@@ -81,11 +81,12 @@ final class SleepCardTests: XCTestCase {
 
     private func read(_ day: Day, at minute: Int, putDown: Int? = nil, before: Day? = nil,
                       scheduleCheckDue: Bool = false,
-                      newAge: SleepNewAge? = nil, dismissed: Set<SleepHint.Kind> = [],
+                      newAge: SleepNewAge? = nil, lapseDue: Bool = false, dismissed: Set<SleepHint.Kind> = [],
                       memory: SleepCardMemory = SleepCardMemory()) -> SleepNow {
         SleepNow.read(today: today(day, at: minute, putDown: putDown, before: before),
                       row: day.row, schedule: day.schedule,
-                      fit: nil, scheduleCheckDue: scheduleCheckDue, newAge: newAge, dismissed: dismissed, memory: memory)
+                      fit: nil, scheduleCheckDue: scheduleCheckDue, newAge: newAge, lapseDue: lapseDue,
+                      dismissed: dismissed, memory: memory)
     }
 
     /// Every minute of the day, the memory carried from one to the next as
@@ -506,6 +507,13 @@ final class SleepCardTests: XCTestCase {
         XCTAssertTrue(step.changed)
         XCTAssertEqual(read(abandonedDay, at: 916, newAge: step).notice, .newAge(step))
         XCTAssertEqual(read(abandonedDay, at: 916, scheduleCheckDue: true, newAge: step).notice, .checkSchedule)
+
+        // The end of Premium: after a new age, before the record's accuracy.
+        XCTAssertEqual(read(abandonedDay, at: 916, lapseDue: true).notice, .lapse)
+        XCTAssertEqual(read(abandonedDay, at: 916, newAge: step, lapseDue: true).notice, .newAge(step))
+        XCTAssertEqual(read(abandonedDay, at: 916, scheduleCheckDue: true, lapseDue: true).notice, .checkSchedule)
+        // Still kept for the day under it.
+        XCTAssertEqual(read(abandonedDay, at: 916, lapseDue: true).memory.accuracySleepCount, 2)
     }
 
     func testTheNoticesAboveTheHintIgnoreTheSwitch() throws {
@@ -513,6 +521,7 @@ final class SleepCardTests: XCTestCase {
         XCTAssertEqual(read(off, at: 916, scheduleCheckDue: true).notice, .checkSchedule)
         let step = try XCTUnwrap(SleepNewAge.step(referenceMonth: 3, currentMonth: 6, schedule: { _ in off.schedule }))
         XCTAssertEqual(read(off, at: 916, newAge: step).notice, .newAge(step))
+        XCTAssertEqual(read(off, at: 916, lapseDue: true).notice, .lapse)
         let long = day(usualDays(), month: 24, wake: 420, bedtime: 1380, hintsOn: false)
         guard case .scheduleMisfit? = read(long, at: 600).notice else { return XCTFail("the fit shows with hints off") }
     }

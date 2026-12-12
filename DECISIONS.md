@@ -14,6 +14,31 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — The paywall list names the fitted plan and Tomorrow in place of the whole history
+
+It stays at four rows: the first row is now the plan fitted to the baby with
+tomorrow's plan, and sleep trends and Day Rhythm join the charts row.
+
+**Why.** The history window is still paid, but a parent meets it in the app,
+at the lock on older records; the fitted plan and Tomorrow are met nowhere
+before they are bought, so the list spends its first line on them.
+
+## 2026-12-12 — The end of Premium is told once, from a flag the lapse leaves
+
+When a subscription ends, Home says once that the plan is back to the age's
+table, then never again for that lapse. The store reports a lapse once (the
+mode's mirror moves from fitted to the table's), so the lapse leaves a flag in
+the App Group defaults beside the mirror; Home's notice reads it and clears it
+when it is on screen or closed, and Premium back before that clears it too.
+Only the table's plan shows it.
+
+**Why.** The answer that reports the lapse can come in a process that never
+draws Home (a background launch) or just before the process ends, and a lapse
+while the app was closed is reported at the next launch's first answer. A
+change held in memory would be lost there; reading "was fitted, now is not"
+again would tell it at every launch. The flag sits where the mirror is, so the
+two cannot disagree about which lapse it is.
+
 ## 2026-12-12 — A Premium part is drawn from the last known answer, and gates nothing else
 
 Tomorrow, the fit switch and the week's four hidden-hint names are drawn only

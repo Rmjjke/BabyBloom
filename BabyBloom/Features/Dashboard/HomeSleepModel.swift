@@ -100,7 +100,8 @@ final class HomeSleepModel {
         if keptFor != baby.id { (kept, keptFor) = (SleepNoticesKept(), baby.id) }
         let read = settings.readNow(today: plan.today, babyID: baby.id, correctedMonth: plan.month,
                                     schedule: { baby.sleepSchedule(correctedAgeMonths: $0) },
-                                    fit: plan.fit, kept: kept, week: plan.mode == .fitted ? week(plan, now) : nil)
+                                    fit: plan.fit, mode: plan.mode, kept: kept,
+                                    week: plan.mode == .fitted ? week(plan, now) : nil)
         // Not `isPreterm`: the correction stops at two years.
         let corrected = Baby.correctedBirthDate(birthDate: baby.birthDate,
                                                 gestationalWeeks: baby.gestationalWeeks, now: now)
@@ -152,6 +153,9 @@ final class HomeSleepModel {
         case .newAge(let step):
             kept.newAgeReference = kept.newAgeReference ?? settings.newAgeReference(babyID: reading.babyID)
             settings.markNewAgeShown(babyID: reading.babyID, month: step.month)
+        case .lapse:
+            kept.lapse = true
+            settings.setLapseNoticeDue(false)
         case .hint(.bedtimeAdvice):
             // Its 7 days run from the date it first showed.
             settings.markBedtimeAdviceShown(on: reading.now.today.day, babyID: reading.babyID)
@@ -170,6 +174,9 @@ final class HomeSleepModel {
         case .newAge(let step):
             kept.newAgeReference = nil
             settings.markNewAgeShown(babyID: reading.babyID, month: step.month)
+        case .lapse:
+            kept.lapse = false
+            settings.setLapseNoticeDue(false)
         case .addSleeps:
             settings.closeAccuracyNotice(day: reading.now.today.day)
         case .scheduleMisfit, .hint:

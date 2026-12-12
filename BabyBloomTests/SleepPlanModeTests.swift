@@ -90,6 +90,35 @@ final class SleepPlanModeTests: XCTestCase {
         XCTAssertNil(next.noteEntitlement(false))
     }
 
+    /// A lapse is reported once, so its notice is kept for Home past the
+    /// process; Premium back before Home showed it takes it back.
+    func testALapseKeepsItsNoticeUntilPremiumIsBack() {
+        let settings = SleepPlanDeviceSettings(defaults: suite)
+        source().noteEntitlement(true)
+        XCTAssertFalse(settings.isLapseNoticeDue, "a gain tells nothing")
+        XCTAssertEqual(source().noteEntitlement(false), .lapsed)
+        XCTAssertTrue(settings.isLapseNoticeDue)
+        let next = source()
+        XCTAssertNil(next.noteEntitlement(false))
+        XCTAssertTrue(settings.isLapseNoticeDue, "the next launch still has it to tell")
+        XCTAssertEqual(next.noteEntitlement(true), .gained)
+        XCTAssertFalse(settings.isLapseNoticeDue)
+    }
+
+    /// The parent's own switch is no lapse; with the release off nothing lapses.
+    func testOnlyTheStoreMakesALapse() {
+        let settings = SleepPlanDeviceSettings(defaults: suite)
+        source().noteEntitlement(true)
+        XCTAssertEqual(source().lastResolved, .fitted)
+        XCTAssertNil(source(releaseOn: false).noteEntitlement(false))
+        XCTAssertFalse(settings.isLapseNoticeDue, "the release off")
+
+        let source = source()
+        source.noteEntitlement(true)
+        XCTAssertEqual(source.setFitSwitch(false), .switched)
+        XCTAssertFalse(settings.isLapseNoticeDue, "the switch")
+    }
+
     func testTheSwitchMovesTheModeOnlyForAnEntitledParent() {
         let source = source()
         source.noteEntitlement(false)

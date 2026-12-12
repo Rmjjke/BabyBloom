@@ -323,6 +323,17 @@ final class HomeSleepContentTests: XCTestCase {
         XCTAssertEqual(missing.control, .close(label: "notice.a11y_missing_close".l))
     }
 
+    /// Words and a close only: nothing to do about it here.
+    func testTheEndOfPremiumNoticeHasNoAction() {
+        let lapse = notice(.lapse)
+        XCTAssertEqual(lapse.id, "lapse")
+        XCTAssertEqual(lapse.title, "notice.lapse_title".l)
+        XCTAssertEqual(lapse.texts, ["notice.lapse_body".l])
+        XCTAssertEqual(lapse.rows, [])
+        XCTAssertNil(lapse.action)
+        XCTAssertEqual(lapse.control, .close(label: "notice.lapse_a11y_close".l))
+    }
+
     private func step(_ month: Int, from before: SleepNewAge.Summary, to now: SleepNewAge.Summary,
                       move: Int? = nil) -> SleepNotice {
         .newAge(SleepNewAge(month: month, before: before, now: now, changed: before != now, moveBedtimeTo: move))

@@ -395,8 +395,7 @@ final class SideBySideIdealTests: XCTestCase {
     }
 
     /// At Large on a 320-pt screen every text stays beside its icon, wrapping
-    /// between words: on one line the ru «Неограниченная история записей» row
-    /// is wider than the card. The row's ideal is its widest word plus the
+    /// between words: on one line a ru row is wider than the card. The row's ideal is its widest word plus the
     /// same chrome (above), so this is a widest-word fit.
     func testTheFeatureRowsStayBesideAtLargeOn320InEveryLanguage() throws {
         try requireLarge()
@@ -435,9 +434,8 @@ final class SideBySideIdealTests: XCTestCase {
         }
     }
 
-    /// Stacked, a text's ideal is its widest word, not its line: the ru
-    /// «Неограниченная история записей» row is wider than the card on one
-    /// line, and the stacked list still fits. And the last of the list's
+    /// Stacked, a text's ideal is its widest word, not its line: a ru row is
+    /// wider than the card on one line, and the stacked list still fits. And the last of the list's
     /// stepped tries fits in every language, so some try always does and no
     /// word is broken inside.
     func testTheStackedFeatureListFitsByItsWidestWordsOn320InEveryLanguage() throws {

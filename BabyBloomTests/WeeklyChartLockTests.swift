@@ -195,9 +195,9 @@ final class WeeklyChartLockTests: XCTestCase {
 
     func testThePaywallListNamesExactlyWhatIsPaidInItsOrder() {
         XCTAssertEqual(PremiumFeatureList.features.map(\.key),
-                       ["onboarding.premium.f1", "onboarding.premium.f5", "onboarding.premium.f6", "onboarding.premium.f3"])
+                       ["onboarding.premium.f7", "onboarding.premium.f5", "onboarding.premium.f6", "onboarding.premium.f3"])
         XCTAssertEqual(PremiumFeatureList.features.map(\.icon),
-                       ["infinity", "chart.bar.fill", "chart.line.uptrend.xyaxis", "doc.text.fill"])
+                       ["sparkles", "chart.bar.fill", "chart.line.uptrend.xyaxis", "doc.text.fill"])
         XCTAssertFalse(PremiumFeatureList.features.contains { $0.key == "onboarding.premium.f2" }, "events are free")
         for feat in PremiumFeatureList.features {
             XCTAssertNotNil(UIImage(systemName: feat.icon), feat.icon)

@@ -141,6 +141,19 @@ struct SleepPlanDeviceSettings {
         defaults.set(isOn, forKey: Self.fitsPlanKey)
     }
 
+    /// A lapse moved the plan back to the table's and Home has not shown its
+    /// one notice yet. Stored, because the lapse itself is seen once, by the
+    /// answer that reports it, and the notice can come after a process end.
+    var isLapseNoticeDue: Bool { defaults.bool(forKey: Self.lapseNoticeKey) }
+
+    func setLapseNoticeDue(_ due: Bool) {
+        if due {
+            defaults.set(true, forKey: Self.lapseNoticeKey)
+        } else {
+            defaults.removeObject(forKey: Self.lapseNoticeKey)
+        }
+    }
+
     // MARK: Hint dismissals
 
     /// "Until tomorrow": the hint stays away for the rest of `day` (the sleep
@@ -216,6 +229,7 @@ struct SleepPlanDeviceSettings {
     private static let earlierKey = keyPrefix + "earlier.minutes"
     private static let balanceKey = keyPrefix + "balance.on"
     private static let fitsPlanKey = keyPrefix + "fitsPlan"
+    private static let lapseNoticeKey = keyPrefix + "lapseNoticeDue"
     private static let dismissedUntilKey = keyPrefix + "hints.dismissedUntil"
     private static let hiddenKey = keyPrefix + "hints.hidden"
 

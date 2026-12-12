@@ -172,18 +172,19 @@ struct PaywallView: View {
 /// a list, and a mix of the two does not. The texts stand beside their icons
 /// while every word of every row fits there, wrapping between words; otherwise,
 /// and at every accessibility size, each text goes under its icon and check.
-/// Stacked, a word still wider than the card (ru «Неограниченная» at the
-/// largest size the app draws, AX2, on a 320-pt screen) sets every row a size
-/// smaller, down the steps
+/// Stacked, a word still wider than the card at the largest size the app
+/// draws (AX2 on a 320-pt screen) sets every row a size smaller, down the steps
 /// `PercentileLabel` takes, so the list stays one face and no word breaks.
 struct PremiumFeatureList: View {
-    /// Exactly what is paid, in the order a buyer weighs it: the whole
-    /// history, the weekly charts, the growth figures, the report and export.
-    /// Events are free and have no line. Keys keep their numbers when a line
-    /// leaves or is reworded (f2 events and f4 several babies are gone):
-    /// renumbering would silently change what every translation of a key says.
+    /// Exactly what is paid, in the order a buyer weighs it: the day plan
+    /// fitted to the baby with tomorrow's, the charts with sleep trends and
+    /// Day Rhythm, the growth figures, the report and export. Events are free
+    /// and have no line. Keys keep their numbers when a line leaves or is
+    /// reworded (f2 events, f4 several babies and f1 the whole history are
+    /// gone): renumbering would silently change what every translation of a
+    /// key says. The plan's line has the fitted plan's own mark.
     static let features: [(icon: String, key: String)] = [
-        ("infinity",                  "onboarding.premium.f1"),
+        ("sparkles",                  "onboarding.premium.f7"),
         ("chart.bar.fill",            "onboarding.premium.f5"),
         ("chart.line.uptrend.xyaxis", "onboarding.premium.f6"),
         ("doc.text.fill",             "onboarding.premium.f3"),

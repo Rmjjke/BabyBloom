@@ -44,7 +44,7 @@ final class DayPlanFitTests: XCTestCase {
         return try XCTUnwrap(model.reading, "\(scenario)")
     }
 
-    private func content(_ reading: HomeSleepModel.Reading, premium: Bool = true) -> DayPlanContent {
+    private func content(_ reading: HomeSleepModel.Reading, premium: Bool? = true) -> DayPlanContent {
         DayPlanContent(reading, premium: premium)
     }
 
@@ -116,6 +116,22 @@ final class DayPlanFitTests: XCTestCase {
             for value in Self.shown(row) { XCTAssertTrue(value.contains("≈"), value) }
         }
         XCTAssertNil(content(reading, premium: false).tomorrow, "not drawn without Premium")
+    }
+
+    /// A free parent sees the lock in Tomorrow's place at any hour, and no
+    /// figure of it; while Premium is not known, neither the lock nor Tomorrow.
+    func testTheLockStandsInTomorrowsPlace() throws {
+        for time in ["2026-11-30T09:00:00", "2026-11-30T18:00:00"] {
+            let reading = try reading(.rhythmDays7, at: time)
+            let free = content(reading, premium: false)
+            XCTAssertTrue(free.locked, time)
+            XCTAssertNil(free.tomorrow, time)
+            XCTAssertFalse(content(reading, premium: true).locked, time)
+            let unknown = content(reading, premium: nil)
+            XCTAssertFalse(unknown.locked, time)
+            XCTAssertNil(unknown.tomorrow, time)
+        }
+        XCTAssertNotNil(content(try reading(.rhythmDays7, at: "2026-11-30T18:00:00"), premium: true).tomorrow)
     }
 
     /// The fit off is the table's plan, Tomorrow included.

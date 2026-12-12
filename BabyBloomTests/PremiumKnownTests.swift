@@ -50,6 +50,8 @@ final class PremiumKnownTests: XCTestCase {
         answers.set(true, forKey: SubscriptionManager.lastAnswerKey)
         XCTAssertFalse(ReleaseFlag.rhythm.isOn)
         XCTAssertFalse(SubscriptionManager(answers: answers).showsRhythmPremium)
+        answers.set(false, forKey: SubscriptionManager.lastAnswerKey)
+        XCTAssertNil(SubscriptionManager(answers: answers).rhythmPremium, "and no lock in its place")
     }
 }
 
