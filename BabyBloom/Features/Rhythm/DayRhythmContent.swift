@@ -149,9 +149,11 @@ enum DayRhythmContent {
     /// The review of a date with a figure; nil for any other.
     static func review(_ reading: DayRhythm.DateReading) -> Review? {
         guard case .figure(let figure) = reading.verdict else { return nil }
+        // Inward to whole minutes: a corridor edge can end in .5 or .25, and a
+        // value the engine calls longer must never read as the range's top.
         let rows = figure.metrics.map {
             Review.Row(metric: $0.metric, value: $0.value, position: $0.position,
-                       low: max(0, Int($0.corridor.low.rounded())), high: Int($0.corridor.high.rounded()))
+                       low: max(0, Int($0.corridor.low.rounded(.up))), high: Int($0.corridor.high.rounded(.down)))
         }
         return Review(date: reading.date, figure: figure.value, band: figure.band,
                       referenceDays: reading.referenceDays, rows: rows)

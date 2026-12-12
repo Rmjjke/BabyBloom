@@ -94,8 +94,8 @@ final class DayRhythmContentTests: XCTestCase {
         for (row, metric) in zip(review.rows, figure.metrics) {
             XCTAssertEqual(row.value, metric.value)
             XCTAssertEqual(row.position, metric.position)
-            XCTAssertEqual(row.low, max(0, Int(metric.corridor.low.rounded())))
-            XCTAssertEqual(row.high, Int(metric.corridor.high.rounded()))
+            XCTAssertEqual(row.low, max(0, Int(metric.corridor.low.rounded(.up))))
+            XCTAssertEqual(row.high, Int(metric.corridor.high.rounded(.down)))
         }
         // The night of the date reviewed, as logged.
         XCTAssertEqual(review.rows[0].value, 600)
@@ -116,6 +116,15 @@ final class DayRhythmContentTests: XCTestCase {
         XCTAssertEqual(snapshot.state(of: date(6)), .notFull)
         XCTAssertEqual(snapshot.state(of: date(5)), .tooFew)
         XCTAssertNotNil(snapshot.state(of: date(1)).band)
+        // VoiceOver: today in the medication schedule's word, a figure with its band.
+        XCTAssertEqual(DayRhythmContent.DateState.today.spoken, "medication.day_today".l)
+        XCTAssertEqual(DayRhythmContent.DateState.notFull.spoken, "rhythm.day_rhythm.state_not_full".l)
+        if case .figure(let figure) = snapshot.state(of: date(1)) {
+            XCTAssertEqual(snapshot.state(of: date(1)).spoken,
+                           String(format: "rhythm.day_rhythm.a11y_value_fmt".l, figure.band.words, figure.value))
+        } else {
+            XCTFail("date 1 has no figure")
+        }
     }
 
     // MARK: - The reach and the month
@@ -152,6 +161,43 @@ final class DayRhythmContentTests: XCTestCase {
         XCTAssertEqual(dates.count, 31)
         XCTAssertTrue(dates.allSatisfy { berlin.startOfDay(for: $0) == $0 })
         XCTAssertEqual(Set(dates.map { berlin.component(.day, from: $0) }).count, 31)
+    }
+
+    /// A corridor of 590.5…630.5 (four reference days) shows 591–630: 631,
+    /// which the engine calls longer, is past the range shown, and 591 inside it.
+    func testTheRangeShownIsTheCorridorInwardToWholeMinutes() throws {
+        let corridor = DayRhythm.corridor([600, 601, 620, 640])
+        XCTAssertEqual(corridor.low, 590.5)
+        XCTAssertEqual(corridor.high, 630.5)
+        let metrics = [631, 591, 1].enumerated().map { index, value in
+            DayRhythm.MetricReading(metric: DayRhythm.Metric.allCases[index], value: value, corridor: corridor,
+                                    position: corridor.position(value))
+        }
+        let reading = DayRhythm.DateReading(date: today, referenceDays: 4,
+                                            verdict: .figure(.init(value: 70, band: .littleDifferent, metrics: metrics)))
+        let rows = try XCTUnwrap(DayRhythmContent.review(reading)).rows
+        XCTAssertEqual(rows.map(\.low), [591, 591, 591])
+        XCTAssertEqual(rows.map(\.high), [630, 630, 630])
+        XCTAssertEqual(rows.map(\.position), [.longer, .within, .shorter])
+        for row in rows {
+            XCTAssertEqual(row.position == .within, (row.low ... row.high).contains(row.value))
+        }
+    }
+
+    /// Where the clocks change at midnight (Santiago, 6 September 2026), the
+    /// date begins at 01:00; the month still has each date once, at its midnight.
+    func testAMonthWhoseClocksChangeAtMidnightHasEachDateOnce() {
+        var santiago = appCalendar
+        santiago.timeZone = TimeZone(identifier: "America/Santiago")!
+        let september = santiago.date(from: DateComponents(year: 2026, month: 9, day: 1))!
+        let dates = DayRhythmContent.dates(of: september, calendar: santiago)
+        XCTAssertEqual(dates.count, 30)
+        XCTAssertTrue(dates.allSatisfy { santiago.startOfDay(for: $0) == $0 })
+        XCTAssertEqual(dates.map { santiago.component(.day, from: $0) }, Array(1 ... 30))
+        XCTAssertEqual(santiago.component(.hour, from: dates[5]), 1)
+        XCTAssertEqual(DayRhythmContent.leadingPlaces(of: september, calendar: santiago), 1)
+        let late = santiago.date(from: DateComponents(year: 2026, month: 9, day: 6, hour: 15))!
+        XCTAssertEqual(DayRhythmContent.monthStart(late, calendar: santiago), september)
     }
 
     func testTheListFormIsTheMonthsDatesNewestFirstUpToToday() {

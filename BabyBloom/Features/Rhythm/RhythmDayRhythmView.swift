@@ -29,8 +29,10 @@ struct RhythmDayRhythmView: View {
                 EmptyView()
             }
         }
-        // A purchase or a restore brings the part in without a relaunch.
+        // A purchase or a restore brings the part in without a relaunch; the
+        // reading lands an update after the answer, so its arrival fades too.
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: premium)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: snapshot == nil)
     }
 }
 
