@@ -150,6 +150,27 @@ final class DayPlanFitTests: XCTestCase {
         }
     }
 
+    // MARK: The schedule screen
+
+    /// While fitted, the schedule's preview and Auto's count are the fitted
+    /// plan's; with no fit they stay the table's.
+    func testTheSchedulesPreviewFollowsTheFit() throws {
+        let store = try SeededStore(.rhythmDays7, at: "2026-11-30T18:00:00")
+        stores.append(store)
+        let fit = try XCTUnwrap(SleepFitSource.fit(mode: .fitted, in: store.context, baby: store.baby,
+                                                   now: store.now, calendar: calendar))
+        XCTAssertNil(SleepFitSource.fit(mode: .table, in: store.context, baby: store.baby, now: store.now,
+                                        calendar: calendar))
+        let saved = SleepScheduleEdit.Saved(store.baby)
+        let age = SleepUsualTable.correctedAgeMonths(birthDate: store.baby.birthDate,
+                                                     gestationalWeeks: store.baby.gestationalWeeks, now: store.now)
+        let table = SleepScheduleEdit(saved: saved, ageMonths: age)
+        let fitted = SleepScheduleEdit(saved: saved, ageMonths: age, fit: fit)
+        XCTAssertEqual(table.plan, SleepBasePlan.make(row: table.row, schedule: table.shown))
+        XCTAssertEqual(fitted.plan, SleepBasePlan.make(row: fitted.row, schedule: fitted.shown, fit: fit))
+        XCTAssertNotEqual(fitted.plan, table.plan, "the seed's days differ from the table")
+    }
+
     // MARK: The release off
 
     /// Off, the mode is the table's whatever the store says, so the strip
