@@ -190,11 +190,10 @@ extension SleepTrends {
 
         let buckets = buckets(period, today: today, calendar: calendar).map { dates -> Bucket in
             var days: [DayRhythm.Day] = []
-            var count = 0, date = dates.start
+            var date = dates.start
             // Today is never full, so a point's dates stop at yesterday.
             while date <= min(dates.last, yesterday) {
                 if let day = byDate[date], day.isFull { days.append(day) }
-                count += 1
                 guard let next = DayRhythm.date(1, after: date, calendar: calendar) else { break }
                 date = next
             }

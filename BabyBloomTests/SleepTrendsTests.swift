@@ -124,12 +124,29 @@ final class SleepTrendsTests: XCTestCase {
     }
 
     func testADaylightSavingDateIsOnePoint() {
-        // 25 October 2026: the clocks go back in Europe; 29 March 2026 forward.
-        for today in [day(2026, 10, 27), day(2026, 3, 31)] {
-            let points = cards(read((1...30).map { full(date($0, from: today)) }, .week, today: today))[0].points
-            XCTAssertEqual(points.count, 7)
-            XCTAssertEqual(Set(points.map(\.start)).count, 7)
-            XCTAssertTrue(points.allSatisfy { $0.start == calendar.startOfDay(for: $0.start) })
+        // Europe's 2026 changes (29 March, 25 October) and the US's (8 March, 1 November), each in its own zone.
+        let cases: [(zone: String, days: [(Int, Int)])] = [
+            ("Europe/Berlin", [(3, 31), (10, 27)]),
+            ("America/New_York", [(3, 10), (11, 3)]),
+        ]
+        for (zone, days) in cases {
+            var zoned = Calendar(identifier: .gregorian)
+            zoned.timeZone = TimeZone(identifier: zone)!
+            for (month, dayOfMonth) in days {
+                let today = zoned.date(from: DateComponents(year: 2026, month: month, day: dayOfMonth))!
+                let history = (1...30).map { back in
+                    full(zoned.date(byAdding: .day, value: -back, to: today)!)
+                }
+                guard case .cards(let cards) = SleepTrends.read(history, period: .week, today: today,
+                                                                calendar: zoned, month: { _ in 6 }) else {
+                    return XCTFail("\(zone) \(month)/\(dayOfMonth): no cards")
+                }
+                let points = cards[0].points
+                XCTAssertEqual(points.count, 7, "\(zone)")
+                XCTAssertEqual(Set(points.map(\.start)).count, 7, "\(zone)")
+                XCTAssertTrue(points.allSatisfy { $0.start == zoned.startOfDay(for: $0.start) }, "\(zone)")
+                XCTAssertTrue(points.allSatisfy { $0.value != nil }, "\(zone): a clock change left a gap")
+            }
         }
     }
 
@@ -238,9 +255,11 @@ final class SleepTrendsTests: XCTestCase {
     }
 
     func testAWeekPointReadsItsMiddleDatesAgeHeldToYesterday() {
-        // 30 November – 6 December: Monday to Wednesday at 3 months, Thursday on at 4.
+        // 30 November – 6 December: Monday to Wednesday at 3 months, Thursday (the middle) at 4,
+        // Friday on at 6, so neither the first nor the last date passes.
         let history = (0..<7).map { offset in
-            full(calendar.date(byAdding: .day, value: offset, to: day(2026, 11, 30))!, month: offset < 3 ? 3 : 4)
+            full(calendar.date(byAdding: .day, value: offset, to: day(2026, 11, 30))!,
+                 month: offset < 3 ? 3 : offset == 3 ? 4 : 6)
         }
         let week = card(read(history, .sixMonths, month: 9), .day)!.points.first { $0.start == day(2026, 11, 30) }!
         XCTAssertEqual(week.usual, SleepTrends.Metric.day.usualRange(DayRhythm.row(month: 4)))
@@ -249,6 +268,16 @@ final class SleepTrendsTests: XCTestCase {
         let last = card(read(history + [full(day(2026, 12, 7), month: 5)], .sixMonths, today: tuesday, month: 9),
                         .day)!.points.last!
         XCTAssertEqual(last.usual, SleepTrends.Metric.day.usualRange(DayRhythm.row(month: 5)))
+    }
+
+    func testAMonthPointReadsItsMiddleDatesAge() {
+        // November 2026: the 1st–14th at 3 months, the 15th (the middle of 30 dates) at 4, the rest at 6.
+        let history = (1...30).map { dayOfMonth in
+            full(day(2026, 11, dayOfMonth), month: dayOfMonth < 15 ? 3 : dayOfMonth == 15 ? 4 : 6)
+        }
+        let november = card(read(history, .year, month: 9), .day)!.points.first { $0.start == day(2026, 11, 1) }!
+        XCTAssertEqual(november.usual, SleepTrends.Metric.day.usualRange(DayRhythm.row(month: 4)))
+        XCTAssertNotEqual(DayRhythm.row(month: 4).daySleep, DayRhythm.row(month: 6).daySleep)
     }
 
     /// The source's fault: a label by the age from birth for a baby born early.
