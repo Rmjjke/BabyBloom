@@ -76,7 +76,7 @@ final class SeedRhythmTests: XCTestCase {
     // MARK: The names
 
     func testEveryRhythmScenarioIsALaunchName() {
-        XCTAssertEqual(SeedScenario.rhythmScenarios.count, 23)
+        XCTAssertEqual(SeedScenario.rhythmScenarios.count, 24)
         XCTAssertTrue(SeedScenario.rhythmScenarios.isDisjoint(with: SeedScenario.dayPlanScenarios))
         for scenario in SeedScenario.rhythmScenarios {
             XCTAssertEqual(SeedScenario(rawValue: scenario.rawValue), scenario)
@@ -245,6 +245,31 @@ final class SeedRhythmTests: XCTestCase {
             XCTAssertEqual(verdicts(seeded, count: 14), Array(repeating: false, count: 14 - full) + Array(repeating: true, count: full),
                            "\(scenario)")
         }
+    }
+
+    /// Day Rhythm's mixed picture: each band once, the dates not full, and the
+    /// chronic note of short nights, read by the engine the screen reads.
+    func testTheDayRhythmMixShowsEveryState() throws {
+        typealias Runs = SeedScenario.DayRhythmMix
+        let store = try SeededStore(.dayRhythmMix, at: noon)
+        stores.append(store)
+        let first = calendar.date(byAdding: .day, value: Runs.first, to: calendar.startOfDay(for: store.now))!
+        let reading = DayRhythm.read(in: store.context, baby: store.baby, from: first, through: store.now,
+                                     now: store.now, calendar: calendar)
+        let byDay = Dictionary(uniqueKeysWithValues: reading.dates.enumerated().map { ($0.offset + Runs.first, $0.element.verdict) })
+        func band(_ day: Int) -> DayRhythm.Band? {
+            if case .figure(let figure) = byDay[day] { return figure.band }
+            return nil
+        }
+        XCTAssertEqual(band(Runs.littleDifferent), .littleDifferent)
+        XCTAssertEqual(band(Runs.noticeablyDifferent), .noticeablyDifferent)
+        XCTAssertEqual(band(-12), .close)
+        for day in [Runs.missingMorning - 1, Runs.missingMorning] {
+            XCTAssertEqual(byDay[day], .notFull, "\(day)")
+        }
+        XCTAssertEqual(byDay[Runs.first], .tooFewReferenceDays)
+        XCTAssertEqual(reading.chronic?.keyStem, "night_short")
+        XCTAssertEqual(reading.daysToGo, 0)
     }
 
     func testTheHundredAndTwentyDaysAndTheirRuns() throws {

@@ -12,7 +12,7 @@ struct RhythmView: View {
         case dayRhythm = "day_rhythm"
 
         /// The parts built, in the picker's order.
-        static let built: [Part] = [.days, .trends]
+        static let built: [Part] = [.days, .trends, .dayRhythm]
 
         var word: String { identifier.l }
         var identifier: String { "rhythm.part.\(rawValue)" }
@@ -29,6 +29,8 @@ struct RhythmView: View {
     @State private var reading: SleepDayFeed.Reading?
     /// The dates the trends read, for a Premium parent only; nil until read.
     @State private var trendsHistory: [DayRhythm.Day]?
+    /// Day Rhythm's reading, for a Premium parent only; nil until read.
+    @State private var dayRhythm: DayRhythmContent.Snapshot?
     @State private var paywall: AnalyticsEvent.PaywallSource?
 
     /// A save from the widget or a Live Activity. The store can send several
@@ -62,6 +64,7 @@ struct RhythmView: View {
             .onChange(of: part) { _, part in
                 scroll.scrollTo(Self.top, anchor: .top)
                 if part == .trends { refreshTrends() }
+                if part == .dayRhythm { refreshDayRhythm() }
             }
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
@@ -94,7 +97,7 @@ struct RhythmView: View {
                 RhythmTrendsView(premium: store.rhythmPremium, history: trendsHistory,
                                  month: { baby?.month(on: $0) ?? 0 }) { paywall = .lockedCard }
             case .dayRhythm:
-                EmptyView()
+                RhythmDayRhythmView(premium: store.rhythmPremium, snapshot: dayRhythm) { paywall = .lockedCard }
             }
         }
     }
@@ -103,11 +106,13 @@ struct RhythmView: View {
         guard let baby = babies.first else {
             reading = SleepDayFeed.Reading(rows: [], footer: nil)
             trendsHistory = []
+            dayRhythm = DayRhythmContent.empty(now: AppClock.now, calendar: .current)
             return
         }
         reading = SleepDayFeed.read(in: context, baby: baby, access: .init(rhythmPremium: store.rhythmPremium),
                                     now: AppClock.now, calendar: .current)
         if part == .trends { refreshTrends() }
+        if part == .dayRhythm { refreshDayRhythm() }
     }
 
     /// The trends read a year of history: only when they show, and never for
@@ -122,5 +127,19 @@ struct RhythmView: View {
             return
         }
         trendsHistory = SleepTrends.history(in: context, baby: baby, now: AppClock.now, calendar: .current)
+    }
+
+    /// Day Rhythm reads its whole reach once: only when it shows, and never
+    /// for a parent who would see the locked card.
+    private func refreshDayRhythm() {
+        guard store.rhythmPremium == true else {
+            dayRhythm = nil
+            return
+        }
+        guard let baby = babies.first else {
+            dayRhythm = DayRhythmContent.empty(now: AppClock.now, calendar: .current)
+            return
+        }
+        dayRhythm = DayRhythmContent.read(in: context, baby: baby, now: AppClock.now, calendar: .current)
     }
 }
