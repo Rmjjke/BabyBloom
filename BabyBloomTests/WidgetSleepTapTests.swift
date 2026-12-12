@@ -317,11 +317,11 @@ final class WidgetSleepTapTests: XCTestCase {
         XCTAssertEqual(refusal(at: at(601, seconds: 59)), refused)
         XCTAssertNotNil(suite.data(forKey: WidgetRefusal.key))
         XCTAssertNil(refusal(at: at(602)))
-        XCTAssertNil(suite.data(forKey: WidgetRefusal.key), "cleared at read")
+        XCTAssertNotNil(suite.data(forKey: WidgetRefusal.key), "the reader never removes")
     }
 
-    /// The provider reads the refusal once per fetch; its per-minute entries
-    /// drop the line from the first one at or after its time.
+    /// The provider reads the refusal once per fetch; its entries drop the
+    /// line at its own time, one entry placed there.
     func testTheTimelineDropsTheRefusalFromItsTime() {
         let fetch = at(600)
         let refused = WidgetRefusal(reason: .running, at: at(599, seconds: 30))
@@ -330,14 +330,40 @@ final class WidgetSleepTapTests: XCTestCase {
                                    nextFeedingTime: nil, refusal: refused.reason, refusalUntil: refused.until,
                                    rhythmOn: true)
         let entries = entry.timeline().entries
-        XCTAssertEqual(entries.count, 15)
+        XCTAssertEqual(entries.count, 16)
         for minute in entries {
             let shown = minute.date < refused.until
             XCTAssertEqual(minute.refusal, shown ? .running : nil, "\(minute.date)")
             XCTAssertEqual(minute.refusalUntil, shown ? refused.until : nil, "\(minute.date)")
         }
-        // 600:00 and 601:00 before 601:30; 602:00 is the first at or after it.
+        // 600:00 and 601:00 before 601:30, and an entry at 601:30 without it.
         XCTAssertEqual(entries.filter { $0.refusal != nil }.map(\.date), [at(600), at(601)])
+        XCTAssertTrue(entries.contains { $0.date == refused.until && $0.refusal == nil })
+    }
+
+    // MARK: A double tap
+
+    /// The second tap of a double tap lands on whichever capsule the reload
+    /// left: it writes nothing and shows nothing, whichever button it hits.
+    func testATapWithinThreeSecondsOfASavedOneIsTheSameTap() async throws {
+        try addDays(naps: 0)
+        let started = await tap(.fellAsleep, at: at(600))
+        guard case .started(let id) = started else { return XCTFail("\(started)") }
+        let again = await tap(.fellAsleep, at: at(600, seconds: 1))
+        let stopTooSoon = await tap(.wokeUp(id), at: at(600, seconds: 2.9))
+        XCTAssertEqual(again, .refusedSilently)
+        XCTAssertEqual(stopTooSoon, .refusedSilently)
+        XCTAssertNil(refusal(at: at(600, seconds: 3)), "no line about the widget's own tap")
+        XCTAssertEqual(try sleeps().filter { $0.endTime == nil }.map(\.id), [id])
+
+        let stopped = await tap(.wokeUp(id), at: at(600, seconds: 3))
+        let startTooSoon = await tap(.fellAsleep, at: at(600, seconds: 4))
+        let stopAgain = await tap(.wokeUp(id), at: at(600, seconds: 5))
+        XCTAssertEqual(stopped, .stopped)
+        XCTAssertEqual(startTooSoon, .refusedSilently)
+        XCTAssertEqual(stopAgain, .refusedSilently)
+        XCTAssertTrue(try sleeps().allSatisfy { $0.endTime != nil }, "no sleep started again")
+        XCTAssertNil(refusal(at: at(600, seconds: 5)))
     }
 
     func testASavedTapClearsTheRefusal() async throws {

@@ -102,6 +102,13 @@ struct BabyBloomEntry: TimelineEntry {
         if let due = nextFeedingTime, due > date, due < refresh {
             dates.append(due)
         }
+        // The refusal leaves at its own second, not up to a minute late.
+        // Its time is on the app's clock, so it is placed by its distance
+        // from `now`.
+        if let until = refusalUntil {
+            let leaves = date.addingTimeInterval(until.timeIntervalSince(now))
+            if leaves > date, leaves < refresh { dates.append(leaves) }
+        }
         // Set first: a due moment on the minute grid would otherwise produce
         // two entries with an equal date, and equal-date behaviour is
         // WidgetKit's to define, not ours to lean on.

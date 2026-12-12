@@ -3285,15 +3285,20 @@ deleted elsewhere is refused. With the switch off both write nothing.
 
 A refused tap saves nothing and stores `WidgetRefusal` (reason `running`,
 `overlap` or `ended`, and its time) under `bb.widget.sleepRefusal` in the
-App Group. The widget shows its line for 120 s, and a saved tap clears it. A
+App Group. The widget shows its line for 120 s, and a saved tap clears it;
+the widget only reads it, so it never removes a newer one the app has just
+written. A tap within 3 s of the widget's own saved tap
+(`bb.widget.sleepLastSaved`) is the second of a double tap and is dropped
+silently: the reload may already have swapped the capsule, so it would stop
+the sleep just started or start one just stopped. A
 start whose questions are due (the plan's "another nap or the night?", or
 the start time's check) stores `SleepStartToCheck` (`timer.startToCheck`, 2 h,
 beside the stop's `timer.stopToCheck`). `SleepStopQuestion` asks at the next
 opening: first a pending stop, then the start through
 `SleepQuestionSession.afterWidgetStart`, only while that sleep still runs as
 it began. The tail is the Lock Screen stop's: `afterChange`, a widget
-reload, and the reminder chain rebuilt and awaited (a background launch has
-no scene to observe the save), then the Live Activity's settle. On the
+reload, the Live Activity's settle, then the reminder chain rebuilt and
+awaited (a background launch has no scene to observe the save). On the
 simulator, `-BBWidgetSleepTap fellAsleep|wokeUp` runs the intent once at
 launch and logs `widget.sleepTap outcome=…` under the category `Widget`.
 
@@ -3310,9 +3315,10 @@ last-feed row. With it off the medium is 1.5.0's (`releaseBefore`). The
 capsule steps down from glyph and words at 14 pt to 12 pt, then to the
 words alone, and never to a shorter word. A refusal line is 12 pt semibold,
 two lines, scaled to 0.8 at the least. `BabyBloomEntry.timeline()` gives one
-entry a minute and drops the refusal at its `refusalUntil`. The provider
-reads the running sleep, the last ended sleep and the refusal from the
-store, and `at(_:)` copies every field.
+entry a minute, plus one at the refusal's `refusalUntil`, where the line
+leaves. The provider reads the running sleep and the last ended sleep from
+the store and the refusal from the App Group, and `at(_:)` copies every
+field.
 
 The widget writes time since an event in whole days from 48 hours, rounded
 down, as Home's Today tile does (`WidgetCopy.elapsedText`): the medium's feed

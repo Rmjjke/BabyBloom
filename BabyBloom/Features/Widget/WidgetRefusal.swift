@@ -36,15 +36,14 @@ struct WidgetRefusal: Codable, Equatable, Sendable {
         defaults.removeObject(forKey: key)
     }
 
-    /// The refusal still shown at `now`. One past its time is removed here,
-    /// so a later read never brings it back.
+    /// The refusal still shown at `now`. One past its time stays stored and
+    /// reads as nothing: the widget, which reads, never removes, so it
+    /// cannot delete a newer refusal the app wrote between its read and
+    /// its remove.
     static func read(now: Date, from defaults: UserDefaults = AppGroupDefaults.shared) -> WidgetRefusal? {
         guard let data = defaults.data(forKey: key),
-              let refusal = try? JSONDecoder().decode(WidgetRefusal.self, from: data) else { return nil }
-        guard refusal.isShown(now: now) else {
-            clear(in: defaults)
-            return nil
-        }
+              let refusal = try? JSONDecoder().decode(WidgetRefusal.self, from: data),
+              refusal.isShown(now: now) else { return nil }
         return refusal
     }
 }

@@ -22,17 +22,27 @@ enum WidgetSleepTap {
         case refused(WidgetRefusal.Reason)
         /// Before onboarding: a sleep would wait there with nobody's baby.
         case refusedNoBaby
-        /// Nothing written and nothing to say: the release is off, or the
-        /// clock was set back under the tap.
+        /// Nothing written and nothing to say: the release is off, the tap
+        /// is the second of a double tap, or the clock was set back under it.
         case refusedSilently
     }
+
+    /// A tap this soon after the widget's own saved one is the same tap
+    /// twice: the reload may already have swapped the capsule, so a second
+    /// "Fell Asleep" would stop the sleep it started, or a second "Woke Up"
+    /// start a new one. The app's buttons hold for the same reason.
+    static let doubleTapWindow: TimeInterval = 3
+    static let lastSavedKey = "bb.widget.sleepLastSaved"
 
     private static let log = Logger(subsystem: "com.nenita.app", category: "Widget")
 
     static func run(_ action: Action, now: Date, settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
-                    calendar: Calendar = .current, in context: ModelContext) -> Outcome {
+                    calendar: Calendar = .current, lastSaved: Date? = nil, in context: ModelContext) -> Outcome {
         // A capsule placed while the release was on can outlive it.
         guard ReleaseFlag.rhythm.isOn else { return .refusedSilently }
+        if let lastSaved, (0..<doubleTapWindow).contains(now.timeIntervalSince(lastSaved)) {
+            return .refusedSilently
+        }
         switch action {
         case .fellAsleep:
             return start(now: now, settings: settings, calendar: calendar, in: context)
@@ -48,11 +58,14 @@ enum WidgetSleepTap {
                         calendar: Calendar = .current, refusals: UserDefaults = AppGroupDefaults.shared,
                         reminders: SleepReminderSync = .shared,
                         in context: ModelContext) -> (outcome: Outcome, pass: Task<Void, Never>) {
-        let outcome = run(action, now: now, settings: settings, calendar: calendar, in: context)
+        let lastSaved = refusals.object(forKey: lastSavedKey) as? Date
+        let outcome = run(action, now: now, settings: settings, calendar: calendar, lastSaved: lastSaved,
+                          in: context)
         log.info("widget.sleepTap outcome=\(outcome.logged, privacy: .public)")
         switch outcome {
         case .started, .stopped:
             WidgetRefusal.clear(in: refusals)
+            refusals.set(now, forKey: lastSavedKey)
             // A widget-only week plans its Monday notification here.
             NotificationManager.shared.rescheduleWeeklySummary()
         case .refused(let reason):
