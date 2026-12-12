@@ -279,6 +279,23 @@ final class SleepScheduleFixedTimesTests: XCTestCase {
         XCTAssertEqual(edit.saved.fixedNapTimes, [570, -1, -1, -1])
     }
 
+    func testVoiceOverHearsTheMissingAnswerAndTheTimeThatComesBack() throws {
+        var edit = edit(naps: 3, fixed: [570, -1, -1, -1, -1, -1])
+        edit.setNapTime(2)
+        let answered = try XCTUnwrap(SleepNapTimesContent(edit))
+        edit.decreaseNaps()
+        let missing = try XCTUnwrap(SleepNapTimesContent(edit))
+        XCTAssertEqual(missing.noFitNews(since: answered),
+                       "schedule.mine.no_fit".l + " " + "schedule.fit_not_saved".l)
+        XCTAssertNil(missing.noFitNews(since: missing), "said once, when it appears")
+        edit.freeNamedNapTime()
+        let freed = try XCTUnwrap(SleepNapTimesContent(edit))
+        XCTAssertNil(freed.noFitNews(since: missing))
+        let moved = try XCTUnwrap(freed.firstMoved(since: missing), "a dash turned into a time")
+        XCTAssertEqual(moved.point, 1)
+        XCTAssertNotEqual(moved.shown.spoken, "schedule.mine.not_set_a11y".l)
+    }
+
     // MARK: The section
 
     func testTheSectionReadsThePlanWhileNothingIsFixed() throws {

@@ -739,14 +739,16 @@ sets a schedule before there is a baby can work on it too. Its `shown` is
 preview's `SleepBasePlan` all read `shown`. With nothing held, the preview is
 the base plan the day's plan starts from. A changed time is held until the
 pair fits, then every held time is saved together (`settle`, also run when the
-age changes); a pair that fits is saved at once. A held time put back where it
+age changes); a pair that fits is saved at once (with a nap time fixed, once
+the solver also has an answer). A held time put back where it
 would be without the hold is no longer held. The fix takes the time its
 button names, even where that is the default, or where the age has changed
 since the button was drawn; a time that does not fit the new age is held.
 Held times are the screen's state: going back drops them, another tab does
 not. They count only over the stored schedule they were changed on
 (`SleepScheduleEdit.Held`), so a change made elsewhere, such as Home's "Move
-Bedtime", wins. The nap count is saved at once; "No naps" has no
+Bedtime", wins. The nap count is saved at once while no nap time is fixed
+(with one, it waits for the solver like the times); "No naps" has no
 fit check, so it saves the held times too.
 **Nap times the parent fixed** come from `SleepScheduleSolver`
 (`Core/SleepPlan/`). With any time fixed and the parent's count over 0,

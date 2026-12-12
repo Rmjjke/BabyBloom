@@ -63,6 +63,9 @@ struct SleepNapTimesSection: View {
                 } otherwise: {
                     stacked(row)
                 }
+                // A fixed row may miss the width and a free one fit: a miss
+                // is kept, so each kind measures afresh.
+                .id(row.isFixed)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

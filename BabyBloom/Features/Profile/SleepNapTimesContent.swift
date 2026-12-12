@@ -26,6 +26,11 @@ struct SleepNapTimesContent: Equatable {
         /// `schedule.mine.<nap>.start|end`.
         var identifier: String { "schedule.mine.\(nap).\(isStart ? "start" : "end")" }
 
+        var isFixed: Bool {
+            if case .fixed = value { return true }
+            return false
+        }
+
         /// A free row offers Set only while it has a value.
         var canSet: Bool {
             if case .free(let minutes) = value { return minutes != nil }
@@ -87,14 +92,24 @@ struct SleepNapTimesContent: Equatable {
         self.footer = footer
     }
 
-    /// The first free row whose value is not what it was: VoiceOver says it.
+    /// The first free row whose value is not what it was, a dash included:
+    /// VoiceOver says it.
     func firstMoved(since before: SleepNapTimesContent?) -> Row? {
         guard let before else { return nil }
         return rows.first { row in
-            guard case .free(let now?) = row.value else { return false }
+            guard case .free(let now) = row.value else { return false }
             guard let old = before.rows.first(where: { $0.point == row.point }) else { return true }
-            if case .free(let was?) = old.value { return was != now }
+            if case .free(let was) = old.value { return was != now }
             return false
         }
+    }
+
+    /// What VoiceOver says when a change leaves no answer: the row only
+    /// appears, and every free value turns to a dash at once.
+    func noFitNews(since before: SleepNapTimesContent?) -> String? {
+        guard noFit != nil, before?.noFit == nil else { return nil }
+        let lines = ["schedule.mine.no_fit".l] + (footer.contains("schedule.fit_not_saved".l)
+            ? ["schedule.fit_not_saved".l] : [])
+        return lines.joined(separator: " ")
     }
 }
