@@ -489,6 +489,19 @@ midnight or not. The screen refreshes with Home's triggers
 (`sleepPlanRefresh`) but announces nothing; after its action VoiceOver goes to
 the top section's header, or to the first header left.
 
+"Baby's Energy" (with the rhythm switch on, free for everyone) is a section
+after the fit's strip or mark and before the summary. `BabyEnergy`
+(`Core/SleepPlan/`, pure) reads the same `SleepNow`: in the awake states with a
+planned window it cuts that window, the one "Planned time awake" shows
+(`SleepCard.windowMinutes`), into zones by named shares and clamps (calm start
+20 % within 10–30 min, wind down 30 % within 15–30, 15–45 before the night;
+two zones when the middle would be under 20 min); a running sleep and a window
+past its end are one line each; every other state shows nothing. It reads no
+mode of its own: the window is the plan the reading resolved, fitted or by the
+table. It has no timer either: the screen's minute re-read (`sleepPlanRefresh`,
+`AppClock.now`) moves the bar's fill and tick (`BBEnergyBar`, one `Canvas`)
+and changes the zone.
+
 The day's balance comes ready from the same list: `SleepPlanList.Balance`
 holds the logged day sleep (the summary's total once the night has begun,
 today's naps so far before it), the age's usual range from the table
