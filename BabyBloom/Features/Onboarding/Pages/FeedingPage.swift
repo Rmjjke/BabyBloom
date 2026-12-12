@@ -14,9 +14,7 @@ struct FeedingPage: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            backButton(action: onBack)
-
+        onboardingBackPage(onBack: onBack) {
             onboardingCenteredScroll {
             VStack(spacing: BBTheme.Spacing.xl) {
                 onboardingHeroIcon("heart.fill", color: BBTheme.Colors.feeding)

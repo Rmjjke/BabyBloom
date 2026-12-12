@@ -141,6 +141,7 @@ struct MoreView: View {
                     .accessibilityIdentifier("more.medications")
                 }
             }
+            .bbReadableList()
             .bbScreenTitle("tab.more".l)
         }
     }
@@ -398,6 +399,7 @@ struct ProfileView: View {
                 .accessibilityIdentifier("settings.premium")
             }
         }
+        .bbReadableList()
         .bbScreenTitle("nav.profile".l)
         .task { await store.refreshEntitlements() }
         .sheet(isPresented: $showPaywall) {

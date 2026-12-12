@@ -69,6 +69,7 @@ private struct SleepRemindersForm: View {
             planSection
             ownSection
         }
+        .bbReadableList()
         .bbScreenTitle("sleepreminders.title".l)
         .animation(motion, value: denied)
         .animation(motion, value: notAsked)

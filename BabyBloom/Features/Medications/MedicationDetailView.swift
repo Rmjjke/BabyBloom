@@ -45,8 +45,7 @@ struct MedicationDetailView: View {
                     sections(now: AppClock.now, doses: doses)
                 }
                 .padding(BBTheme.Spacing.md)
-                .frame(maxWidth: MedicationLayout.maxWidth, alignment: .leading)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .bbReadableColumn()
             }
             // An ended course takes no new dose; its old ones stay editable.
             if !medicine.isEnded {
@@ -55,10 +54,9 @@ struct MedicationDetailView: View {
                     .padding(.horizontal, BBTheme.Spacing.md)
                     .padding(.top, BBTheme.Spacing.sm)
                     .padding(.bottom, BBTheme.Spacing.xs)
-                    // The content's column on iPad, padding inside it as the
-                    // cards have, so the button lines up with them.
-                    .frame(maxWidth: MedicationLayout.maxWidth)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    // The content's column, padding inside it as the cards
+                    // have, so the button lines up with them.
+                    .bbReadableColumn()
                     .background(BBTheme.Colors.background)
             }
         }

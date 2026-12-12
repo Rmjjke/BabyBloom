@@ -84,6 +84,7 @@ struct RecentActivityView: View {
             }
             .padding(.horizontal, BBTheme.Spacing.md)
             .padding(.bottom, BBTheme.Spacing.xl)
+            .bbReadableColumn()
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .bbScreenTitle("nav.recent_activity".l)

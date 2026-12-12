@@ -64,9 +64,7 @@ struct DoctorReportView: View {
                 }
             }
             .padding(BBTheme.Spacing.md)
-            // iPad: one readable column, leading.
-            .frame(maxWidth: 600, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .bbReadableColumn()
         }
         .accessibilityIdentifier("doctor.report")
         .background(BBTheme.Colors.background.ignoresSafeArea())

@@ -48,6 +48,7 @@ struct EventsView: View {
                     .padding(.horizontal, BBTheme.Spacing.md)
             }
             .padding(.bottom, BBTheme.Spacing.xl)
+            .bbReadableColumn()
         }
         // One shot, after the push has ended: a scroll during UIKit's push
         // (about 0.35 s) would be lost.

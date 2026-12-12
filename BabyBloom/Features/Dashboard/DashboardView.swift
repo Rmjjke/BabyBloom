@@ -156,6 +156,7 @@ struct DashboardView: View {
                 }
                 .padding(.horizontal, BBTheme.Spacing.md)
                 .padding(.bottom, BBTheme.Spacing.xl)
+                .bbReadableColumn()
                 .homeSleepMotion()
             }
             .homeSleepUpdates(sleepScreen, isInFront: isInFront)

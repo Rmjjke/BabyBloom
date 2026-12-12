@@ -84,6 +84,7 @@ struct ExportView: View {
                 .padding(.bottom, BBTheme.Spacing.xl)
             }
             .padding(BBTheme.Spacing.md)
+            .bbReadableColumn()
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .bbScreenTitle("settings.export".l)

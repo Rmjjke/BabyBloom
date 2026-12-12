@@ -91,6 +91,7 @@ struct GrowthView: View {
                     .padding(.horizontal, BBTheme.Spacing.md)
             }
             .padding(.bottom, BBTheme.Spacing.xl)
+            .bbReadableColumn()
         }
         // Every "not enough data" card on this screen offers the one action that
         // resolves it, and they all open the sheet the "+" opens — one

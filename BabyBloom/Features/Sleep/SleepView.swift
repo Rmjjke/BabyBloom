@@ -99,6 +99,7 @@ struct SleepView: View {
             // Extra bottom clearance so the history period-selector / delete-all
             // button never tucks under the tab bar.
             .padding(.bottom, BBFab.contentInset)
+            .bbReadableColumn()
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .overlay(alignment: .bottomTrailing) {

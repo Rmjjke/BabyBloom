@@ -26,12 +26,9 @@ struct SchedulePage: View {
 
     var body: some View {
         let misfit = edit.misfit
-        VStack(spacing: 0) {
-            // sm of clear space under Back, so scrolled text never reaches it;
-            // the hero gives the same sm back, so the page at rest is unchanged.
-            backButton(action: onBack)
-                .padding(.bottom, BBTheme.Spacing.sm)
-
+        // The frame keeps sm of clear space under Back; the hero gives the
+        // same sm back, so the page at rest is unchanged.
+        onboardingBackPage(onBack: onBack) {
             ScrollViewReader { proxy in
                 ScrollView(showsIndicators: false) {
                     VStack(spacing: BBTheme.Spacing.xl) {
@@ -83,6 +80,7 @@ struct SchedulePage: View {
                     }
                     .padding(.horizontal, BBTheme.Spacing.lg)
                     .padding(.bottom, 20)
+                    .bbReadableColumn()
                 }
                 .onGeometryChange(for: CGFloat.self, of: \.size.height) { visibleHeight = $0 }
                 // Also on arrival: back from Birth with an older date, the card

@@ -45,6 +45,7 @@ struct HiddenHintsView: View {
                 }
             }
         }
+        .bbReadableList()
         .bbScreenTitle("planhint.hidden_title".l)
     }
 

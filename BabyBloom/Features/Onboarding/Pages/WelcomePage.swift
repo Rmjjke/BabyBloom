@@ -62,7 +62,11 @@ struct WelcomePage: View {
                 .padding(.bottom, 40)
                 .opacity(appear ? 1 : 0)
             }
+            .bbReadableColumn()
         }
+        // No bar above the page: the frame stops the hero at the top edge
+        // instead of letting it scroll under the clock.
+        .clipped()
         .onAppear {
             withAnimation(.spring(response: 0.7, dampingFraction: 0.75).delay(0.1)) {
                 appear = true

@@ -22,8 +22,7 @@ struct MedicationsListView: View {
             }
             .padding(.horizontal, BBTheme.Spacing.md)
             .padding(.bottom, BBTheme.Spacing.xl)
-            .frame(maxWidth: MedicationLayout.maxWidth, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .bbReadableColumn()
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .bbScreenTitle("medication.title".l)
@@ -91,12 +90,6 @@ struct MedicationsListView: View {
             }
         }
     }
-}
-
-/// The feature's sizes that are not theme tokens.
-enum MedicationLayout {
-    /// iPad: one column, leading, never wider than this.
-    static let maxWidth: CGFloat = 600
 }
 
 /// The medication glyph in its disc. Decoration only: the name carries the

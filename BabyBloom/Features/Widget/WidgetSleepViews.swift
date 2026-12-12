@@ -95,6 +95,8 @@ struct WidgetRefusalLine: View {
             .font(.system(size: fontSize, weight: .semibold, design: .rounded))
             .foregroundStyle(.white)
             .lineLimit(lineLimit)
+            // Both lines start at the column's edge; a link's label centres them.
+            .multilineTextAlignment(.leading)
             .minimumScaleFactor(0.8)
             .accessibilityIdentifier("widget.refusal")
             // It explains the capsule's state, so it is read first.

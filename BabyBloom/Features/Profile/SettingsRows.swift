@@ -489,6 +489,7 @@ struct SettingsChoiceList<Choice: Hashable & Identifiable & Sendable, Row: View>
                 .accessibilityIdentifier("\(identifier).\(choice.id)")
             }
         }
+        .bbReadableList()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }

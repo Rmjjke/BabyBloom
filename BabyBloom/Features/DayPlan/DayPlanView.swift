@@ -54,6 +54,7 @@ struct DayPlanView: View {
             .padding(.horizontal, BBTheme.Spacing.md)
             .padding(.top, BBTheme.Spacing.md)
             .padding(.bottom, BBTheme.Spacing.xl)
+            .bbReadableColumn()
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25),
                        value: content.map {
                            Shape(state: reading?.now.card.state, notes: $0.notes.map(\.id), summary: $0.summary != nil,
