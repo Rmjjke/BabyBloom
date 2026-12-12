@@ -70,19 +70,25 @@ struct DayPlanContent: Equatable {
     /// Tomorrow's plan, every value planned; nil before noon and where it is
     /// not drawn.
     let tomorrow: [Row]?
+    /// The locked card in Tomorrow's place, at any hour: Premium is known not
+    /// to be held.
+    let locked: Bool
 
-    /// The screen's content: the fit's parts follow the reading's mode, and
-    /// Tomorrow is drawn only once Premium is known to be held.
-    init(_ reading: HomeSleepModel.Reading, premium: Bool) {
+    /// The screen's content: the fit's parts follow the reading's mode.
+    /// Tomorrow is drawn only once Premium is known to be held, its lock only
+    /// once it is known not to be; while not known, neither.
+    /// - Parameter premium: nil while not known, or with the release off.
+    init(_ reading: HomeSleepModel.Reading, premium: Bool?) {
         self.init(reading.list, card: reading.card, fit: reading.fitStatus,
-                  tomorrow: premium ? reading.tomorrow : nil)
+                  tomorrow: premium == true ? reading.tomorrow : nil, locked: premium == false)
     }
 
     /// - Parameters:
     ///   - fit: what the reading says of the fit; nil in the table's mode.
     ///   - tomorrow: tomorrow's plan where the screen draws it.
+    ///   - locked: the locked card is drawn in Tomorrow's place.
     init(_ list: SleepPlanList, card: SleepCardContent, fit: SleepFitStatus? = nil,
-         tomorrow: SleepBasePlan? = nil) {
+         tomorrow: SleepBasePlan? = nil, locked: Bool = false) {
         notes = list.notes.map { note in
             switch note {
             case .logWake, .nightOnly: return Note(id: "dayplan.note.reason", text: card.line?.shown ?? "")
@@ -111,6 +117,7 @@ struct DayPlanContent: Equatable {
         strip = fit?.strip.map(Self.strip)
         showsMark = fit?.showsMark ?? false
         self.tomorrow = tomorrow.map(Self.rows)
+        self.locked = locked
     }
 
     private static func strip(_ strip: SleepFitStatus.Strip) -> Strip {

@@ -354,7 +354,8 @@ not logged" is checked first, so it can cover a tap that still counts: the
 card asks for the sleep, the plan and the reminders keep the tap.
 `SleepCardFigures` adds the bar's share and the running sleep's planned end,
 so the card computes nothing. The one notice, in a fixed order: the schedule
-does not fit, the caller's "check your schedule", a new age, "add the sleeps
+does not fit, the caller's "check your schedule", a new age, the end of
+Premium (below), "add the sleeps
 you missed" on an abandoned day (not while a sleep runs or the night goes on: a night timer
 is filed on tomorrow, so today's plan reads abandoned under it; nor where the
 card itself asks for the sleeps), then one hint (`SleepHint`, eight kinds of the day in
@@ -481,7 +482,12 @@ reading's `fitStatus`: the counting strip first (`BBPlanStrip`, 0 to 2 full
 days, until 3 are counted), then the "fitted" mark (`BBPlanMark`) once the
 plan differs from the table's; never both, and neither on a night-only day.
 From noon a Premium parent sees Tomorrow after the balance
-(`SleepPlanReading.tomorrow`, every value planned, nothing tappable), and,
+(`SleepPlanReading.tomorrow`, every value planned, nothing tappable); a parent
+known to be free sees, at any hour and in its place, one `BBLockedCard`
+(`dayplan.locked`) that opens the paywall as a sheet, so closing it leaves
+the screen where it was scrolled, with no figure of the plan behind it.
+While Premium is not known (`SubscriptionManager.rhythmPremium` nil), neither
+is drawn and no room is kept. Home has no such lock. And,
 behind the release flag, the last card opens the schedule with a "Sleep
 Schedule" row above "How the Plan Works".
 
@@ -1603,9 +1609,9 @@ measured the same way, and so is the paywall's feature card
 (`PremiumFeatureList`): its texts stand beside
 their 34-pt icons while every word of every row fits there, else every text
 goes under its icon and check, as at every accessibility size. The card takes
-one shape for all four rows, as the Nutrition card does: on 320 pt in ru the
-longest words miss the room beside from xLarge, so from there the whole list
-goes under; on 375 pt it stays beside below the accessibility sizes. Where
+one shape for all four rows, as the Nutrition card does: where the longest
+word of any row misses the room beside, the whole list goes under
+(`SideBySideIdealTests` pins Large on 320 pt beside). Where
 even under its icon a row's widest word would not fit the line (a long
 compound at an accessibility size on 320 pt), the list steps its text down
 through the same sizes as the percentile label (`PercentileLabel.steps`), all
@@ -2206,7 +2212,7 @@ default, so a new site cannot slip in unnamed:
 |---|---|
 | `settings` | the Premium row in Settings, and Export's gated row |
 | `history_lock` | `BBLockedHistoryFooter` on Feeding, Sleep, Diapers, Events, Recent activity and a medicine's doses |
-| `locked_card` | the Growth cards' and the Dashboard Growth section's `BBLockedCard` |
+| `locked_card` | the Growth cards', the Dashboard Growth section's and the day-plan screen's `BBLockedCard` |
 | `weekly_chart` | the weekly chart's `BBLockedCard` on Feeding, Sleep and Diaper; the event names the tracker |
 | `doctor_report` | the pediatrician report's «Share PDF» |
 | `offer` | the Premium offer card on Home, once Home draws it (`OfferService` decides it today; nothing presents it yet) |
@@ -3171,7 +3177,8 @@ App Group, never synced), nil on a first launch, and at once under
 `-BBForcePremium`. `showsRhythmPremium` (`rhythm` on and known Premium) gates
 only drawing: Tomorrow, the fit switch on the schedule screen and the week's
 four names under the hidden hints; never the mode, the history or a
-purchase. Tests build the store with `SubscriptionManager.forTests()`, over a
+purchase. `rhythmPremium` is the same question with its three answers, for a
+screen that draws a lock in the part's place: false the lock, nil neither. Tests build the store with `SubscriptionManager.forTests()`, over a
 suite of their own. A change goes to
 `SleepPlanModeSync.apply`, which reloads the widget, plans the reminder
 chain again, so a lapse returns the chain to the table's, and posts
@@ -3179,7 +3186,12 @@ chain again, so a lapse returns the chain to the table's, and posts
 and the reminders screen read the plan again, since the store's first answer
 comes after Home's first reading. A lapse while the
 app was closed shows at the next launch's first answer, as the mirror still
-says fitted. `SleepPlanReading` carries the mode it was read in
+says fitted. A lapse is reported once, so `noteEntitlement` also keeps
+"the end of Premium is still to tell" in the App Group defaults
+(`SleepPlanDeviceSettings.isLapseNoticeDue`), cleared by a gain: Home's one
+notice about it (`SleepNotice.lapse`, words and a close, no action) can come
+in a later process. It is marked when on screen, as the new age is, and only
+the table's plan shows it. `SleepPlanReading` carries the mode it was read in
 (`SleepPlanModeSource.shared.mode` by default), and `SleepReminderSync` plans
 today and tomorrow in it. `FreePlan150Tests` holds the free plan to 1.5.0's: every day-plan seed
 but `remindersFull`, at nine moments of a day, against lines recorded off the

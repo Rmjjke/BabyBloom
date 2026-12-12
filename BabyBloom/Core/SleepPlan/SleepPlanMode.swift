@@ -64,13 +64,16 @@ final class SleepPlanModeSource: @unchecked Sendable {
     /// answer after the launch: the mirror still says fitted.
     @discardableResult
     func noteEntitlement(_ isEntitled: Bool) -> SleepPlanMode.Change? {
-        lock.withLock {
+        lock.withLock { () -> SleepPlanMode.Change? in
             let before = resolved(entitled: entitled)
             entitled = isEntitled
             let after = resolved(entitled: isEntitled)
             defaults.set(after.rawValue, forKey: Self.mirrorKey)
             guard before != after else { return nil }
-            return after == .fitted ? .gained : .lapsed
+            let change: SleepPlanMode.Change = after == .fitted ? .gained : .lapsed
+            // Kept for Home's one notice; a gain before it was seen takes it back.
+            SleepPlanDeviceSettings(defaults: defaults).setLapseNoticeDue(change == .lapsed)
+            return change
         }
     }
 

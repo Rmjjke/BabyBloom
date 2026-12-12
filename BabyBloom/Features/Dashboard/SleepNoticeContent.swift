@@ -75,6 +75,10 @@ struct SleepNoticeContent: Equatable {
             control = .close(label: "notice.a11y_schedule_close".l)
         case .newAge(let step):
             setNewAge(step, age: age)
+        case .lapse:
+            title = "notice.lapse_title".l
+            texts = ["notice.lapse_body".l]
+            control = .close(label: "notice.lapse_a11y_close".l)
         case .addSleeps:
             title = "notice.missing_title".l
             texts = ["notice.missing_body".l]
@@ -231,6 +235,7 @@ extension SleepNotice {
         case .scheduleMisfit: "fit"
         case .checkSchedule: "schedule"
         case .newAge: "newAge"
+        case .lapse: "lapse"
         case .addSleeps: "missing"
         case .hint(let hint): hint.kind.rawValue
         }

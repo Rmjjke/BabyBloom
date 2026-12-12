@@ -12,6 +12,7 @@ struct DayPlanView: View {
     @State private var balanceOn = SleepPlanDeviceSettings().balanceOn
     @State private var showsHow = false
     @State private var showsSchedule = false
+    @State private var showsPaywall = false
 
     private enum Header: Hashable { case top, summary, next, done, balance, tomorrow }
 
@@ -36,6 +37,7 @@ struct DayPlanView: View {
         let strip: Int?
         let mark: Bool
         let tomorrow: Bool
+        let locked: Bool
     }
 
     var body: some View {
@@ -54,7 +56,8 @@ struct DayPlanView: View {
                        value: content.map {
                            Shape(state: reading?.now.card.state, notes: $0.notes.map(\.id), summary: $0.summary != nil,
                                  next: $0.next.count, done: $0.done.count, balance: balanceOn && $0.balance != nil,
-                                 strip: $0.strip?.filled, mark: $0.showsMark, tomorrow: $0.tomorrow != nil)
+                                 strip: $0.strip?.filled, mark: $0.showsMark, tomorrow: $0.tomorrow != nil,
+                                 locked: $0.locked)
                        })
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
@@ -67,13 +70,15 @@ struct DayPlanView: View {
             DayPlanUsage.record(.planOpened(entry))
         }
         .sheet(isPresented: $showsHow) { DayPlanHowSheet(mode: home.reading?.mode ?? .table) }
+        // A sheet, so closing it leaves the screen where it was scrolled.
+        .sheet(isPresented: $showsPaywall) { PaywallView(source: .lockedCard) }
         .navigationDestination(isPresented: $showsSchedule) { SleepScheduleView() }
         .homeSleepPresentations(screen)
         .task(id: screen.focus) { await moveFocus() }
     }
 
     private func planContent(_ reading: HomeSleepModel.Reading) -> DayPlanContent {
-        DayPlanContent(reading, premium: store.showsRhythmPremium)
+        DayPlanContent(reading, premium: store.rhythmPremium)
     }
 
     @ViewBuilder
@@ -149,6 +154,12 @@ struct DayPlanView: View {
                     .accessibilityIdentifier("dayplan.tomorrow.note")
             }
             .transition(.opacity)
+        }
+        // Only the name of what is sold: no figure of it behind the lock.
+        if content.locked {
+            BBLockedCard(title: "dayplan.locked_title".l, teaser: "dayplan.locked_teaser".l) { showsPaywall = true }
+                .accessibilityIdentifier("dayplan.locked")
+                .transition(.opacity)
         }
     }
 

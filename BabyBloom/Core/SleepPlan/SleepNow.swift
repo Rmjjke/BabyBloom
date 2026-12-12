@@ -1,8 +1,8 @@
 import Foundation
 
 /// The one line under the card, by a fixed order: the schedule's fit, the
-/// "check your schedule" ask, a new age, the record's accuracy, then the
-/// hint. Only the hint obeys the hints switch.
+/// "check your schedule" ask, a new age, the end of Premium, the record's
+/// accuracy, then the hint. Only the hint obeys the hints switch.
 enum SleepNotice: Equatable, Sendable {
     /// The schedule's day does not fit the age's nap counts; carries the direction and a fix.
     case scheduleMisfit(SleepScheduleMisfit)
@@ -10,6 +10,8 @@ enum SleepNotice: Equatable, Sendable {
     /// never set.
     case checkSchedule
     case newAge(SleepNewAge)
+    /// Premium ended and the plan went back to the age's table; shown once.
+    case lapse
     /// The day's record has gaps: "Add the sleeps you missed".
     case addSleeps
     case hint(SleepHint)
@@ -43,13 +45,14 @@ struct SleepNow: Equatable, Sendable {
     ///   - fit: the reading's fit, so the card follows the plan in use.
     ///   - scheduleCheckDue: the caller's "check your schedule" ask is due.
     ///   - newAge: the step from the phone's new-age reference, if any.
+    ///   - lapseDue: the end of Premium is still to be told.
     ///   - dismissed: the hint kinds dismissed for today or for good.
     ///   - memory: what the card kept today (`SleepCardMemory()` on a new day).
     ///   - week: what the week's hints read; nil in the table's mode.
     static func read(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?,
                      scheduleCheckDue: Bool,
-                     newAge: SleepNewAge?, dismissed: Set<SleepHint.Kind>, memory: SleepCardMemory,
-                     week: SleepWeekInput? = nil) -> SleepNow {
+                     newAge: SleepNewAge?, lapseDue: Bool = false, dismissed: Set<SleepHint.Kind>,
+                     memory: SleepCardMemory, week: SleepWeekInput? = nil) -> SleepNow {
         let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: today.facts, now: today.nowMinutes)
         let card = SleepCard.read(today: today, plan: plan, row: row, schedule: schedule, keptAsNap: memory.keptAsNap)
         var memory = memory
@@ -72,6 +75,8 @@ struct SleepNow: Equatable, Sendable {
             notice = .checkSchedule
         } else if let newAge, newAge.changed || newAge.moveBedtimeTo != nil {
             notice = .newAge(newAge)
+        } else if lapseDue {
+            notice = .lapse
         } else if addSleepsDue {
             notice = .addSleeps
         } else {

@@ -248,6 +248,56 @@ final class HomeSleepModelTests: XCTestCase {
         XCTAssertNotEqual(try read(model, at: now).now.notice, .checkSchedule)
     }
 
+    // MARK: The end of Premium
+
+    /// Told once, as the new age is: marked on screen, kept until closed.
+    func testTheEndOfPremiumIsToldOnce() throws {
+        let (_, now) = try seed(.dayOnPlan, at: "08:00")
+        settings.markScheduleCheckDone()
+        XCTAssertNotEqual(try read(launch(), at: now).now.notice, .lapse, "nothing ended")
+        settings.setLapseNoticeDue(true)
+        let first = launch()
+        XCTAssertEqual(try read(first, at: now).now.notice, .lapse)
+        XCTAssertEqual(try read(launch(), at: now).now.notice, .lapse, "read, but never on screen")
+
+        first.wasOnScreen(.lapse)
+        XCTAssertFalse(settings.isLapseNoticeDue)
+        XCTAssertEqual(try read(first, at: now).now.notice, .lapse, "it stays until it is closed")
+        XCTAssertNotEqual(try read(launch(), at: now).now.notice, .lapse, "the second launch")
+
+        first.close(.lapse, now: now)
+        XCTAssertNotEqual(first.reading?.now.notice, .lapse)
+    }
+
+    func testACloseAloneTellsTheEndOfPremiumOnce() throws {
+        let (_, now) = try seed(.dayOnPlan, at: "08:00")
+        settings.markScheduleCheckDone()
+        settings.setLapseNoticeDue(true)
+        let first = launch()
+        _ = try read(first, at: now)
+        first.close(.lapse, now: now)
+        XCTAssertNotEqual(first.reading?.now.notice, .lapse)
+        XCTAssertNotEqual(try read(launch(), at: now).now.notice, .lapse)
+    }
+
+    /// Only the table's plan has an end of Premium to tell, also while the
+    /// fitted one has no full day to read yet.
+    func testAFittedPlanHasNoEndOfPremium() throws {
+        settings.markScheduleCheckDone()
+        settings.setLapseNoticeDue(true)
+        for scenario in [SeedScenario.rhythmDays7, .rhythmDays0] {
+            let store = try SeededStore(scenario, at: "2026-11-30T18:00:00")
+            func notice(_ mode: SleepPlanMode) throws -> SleepNotice? {
+                let model = HomeSleepModel(settings: settings, context: { store.context }, storePutDown: { _ in },
+                                           mode: { mode })
+                model.refresh(now: store.now)
+                return try XCTUnwrap(model.reading).now.notice
+            }
+            XCTAssertNotEqual(try notice(.fitted), .lapse, "\(scenario)")
+            XCTAssertEqual(try notice(.table), .lapse, "\(scenario)")
+        }
+    }
+
     // MARK: A new age
 
     private static let eves: [SeedScenario] = [.age3m, .age4m, .age6m, .age12m, .age18m, .age24m]

@@ -142,6 +142,10 @@ final class SubscriptionManager {
     /// Premium is known to be held.
     var showsRhythmPremium: Bool { ReleaseFlag.rhythm.isOn && knownPremium == true }
 
+    /// The same for a screen that draws a lock in the part's place: false
+    /// draws the lock, nil neither. nil with the release off.
+    var rhythmPremium: Bool? { ReleaseFlag.rhythm.isOn ? knownPremium : nil }
+
     /// Local to this phone (never the App Group, never synced): the widget
     /// draws no Premium part.
     static let lastAnswerKey = "bb.premium.lastAnswer"
