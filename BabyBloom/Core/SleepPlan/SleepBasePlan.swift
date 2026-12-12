@@ -48,9 +48,30 @@ struct SleepBasePlan: Equatable, Sendable {
 
     /// The plan for a schedule; `row == nil` is a baby past the table's range.
     /// With a fit the plan is the baby's; without one, the table's.
+    /// With a time the parent fixed, the plan is the solver's and the fit
+    /// is not read; fixed times with no answer give the table's plan at the
+    /// parent's count.
     static func make(row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit? = nil) -> SleepBasePlan {
-        make(row: row, wakeMinutes: schedule.wakeMinutes, bedtimeMinutes: schedule.bedtimeMinutes,
-             napCount: schedule.napCount, fit: fit)
+        if schedule.hasFixedTimes {
+            return solved(row: row, wakeMinutes: schedule.wakeMinutes, bedtimeMinutes: schedule.bedtimeMinutes,
+                          fixed: schedule.fixedNapTimes)
+                ?? make(row: row, wakeMinutes: schedule.wakeMinutes, bedtimeMinutes: schedule.bedtimeMinutes,
+                        napCount: schedule.napCount)
+        }
+        return make(row: row, wakeMinutes: schedule.wakeMinutes, bedtimeMinutes: schedule.bedtimeMinutes,
+                    napCount: schedule.napCount, fit: fit)
+    }
+
+    /// The solver's plan for the fixed times, nil when they have no answer.
+    static func solved(row: SleepUsualRow?, wakeMinutes: Int, bedtimeMinutes: Int, fixed: [Int?]) -> SleepBasePlan? {
+        guard let row, !fixed.isEmpty,
+              let points = SleepScheduleSolver.answer(row: row, wakeMinutes: wakeMinutes,
+                                                      bedtimeMinutes: bedtimeMinutes, fixed: fixed) else { return nil }
+        let chain = [wakeMinutes] + points + [bedtimeMinutes]
+        let gaps = zip(chain.dropFirst(), chain).map { $0 - $1 }
+        return laid(wakeMinutes: wakeMinutes, bedtimeMinutes: bedtimeMinutes,
+                    windows: stride(from: 0, to: gaps.count, by: 2).map { gaps[$0] },
+                    naps: stride(from: 1, to: gaps.count, by: 2).map { gaps[$0] }, napCountFits: true)
     }
 
     /// - Parameter napCount: the parent's count, `nil` for "Auto". A 0 means

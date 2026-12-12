@@ -34,6 +34,10 @@ final class Baby {
     var sleepNapCountManual: Int?
     /// The plan's hints switch; `nil` is on.
     var sleepHintsOn: Bool?
+    /// The nap times the parent fixed: two per nap of the parent's count,
+    /// start then end, minutes from local midnight; -1 is a time the plan
+    /// fills. `nil` is none fixed. Read through `sleepSchedule`.
+    var sleepFixedNapTimes: [Int]?
 
     // Relationships
     @Relationship(deleteRule: .cascade, inverse: \FeedingEntry.baby) var feedingEntries: [FeedingEntry]? = []

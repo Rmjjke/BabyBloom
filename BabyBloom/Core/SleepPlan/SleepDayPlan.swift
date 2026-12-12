@@ -523,10 +523,26 @@ struct SleepDayPlan: Equatable, Sendable {
     /// A shorter day loses naps from the end while the count does not fit (the
     /// bridge goes first, so the last window keeps the shortest); a longer day
     /// gains one while it is too long for the count.
+    ///
+    /// The parent's fixed times hold from the real wake when the day still
+    /// has an answer at the count this plan keeps; else the day is this plan.
     static func morningPlan(row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?,
                             wakeMinutes wake: Int) -> SleepBasePlan {
         let planned = SleepBasePlan.make(row: row, schedule: schedule, fit: fit)
         guard wake != schedule.wakeMinutes else { return planned }
+        var free = schedule
+        free.fixedNapTimes = []
+        let morning = freeMorningPlan(row: row, schedule: free, fit: schedule.hasFixedTimes ? nil : fit,
+                                      wakeMinutes: wake)
+        guard schedule.hasFixedTimes, morning.napCount == schedule.napCount else { return morning }
+        return SleepBasePlan.solved(row: row, wakeMinutes: wake, bedtimeMinutes: schedule.bedtimeMinutes,
+                                    fixed: schedule.fixedNapTimes) ?? morning
+    }
+
+    /// 1.5's morning: the count kept or moved for the real wake's day.
+    private static func freeMorningPlan(row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?,
+                                        wakeMinutes wake: Int) -> SleepBasePlan {
+        let planned = SleepBasePlan.make(row: row, schedule: schedule, fit: fit)
         guard let row, !planned.isNightOnly else {
             return SleepBasePlan.make(row: row, wakeMinutes: wake, bedtimeMinutes: schedule.bedtimeMinutes,
                                       napCount: planned.isNightOnly ? 0 : schedule.napCount, fit: fit)

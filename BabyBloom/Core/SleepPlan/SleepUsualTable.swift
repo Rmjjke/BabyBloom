@@ -203,7 +203,7 @@ enum SleepUsualTable {
 }
 
 /// One month of the table, every time in minutes.
-struct SleepUsualRow: Equatable, Sendable {
+struct SleepUsualRow: Hashable, Sendable {
     let month: Int
 
     /// Shortest and cap are the hard limits of a planned window; the usual

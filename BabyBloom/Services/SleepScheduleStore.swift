@@ -19,6 +19,7 @@ enum SleepScheduleStore {
         if saved.wakeMinutes != stored.wakeMinutes { baby.sleepWakeMinutes = saved.wakeMinutes }
         if saved.bedtimeMinutes != stored.bedtimeMinutes { baby.sleepBedtimeMinutes = saved.bedtimeMinutes }
         if saved.napCount != stored.napCount { baby.sleepNapCountManual = saved.napCount }
+        if saved.fixedNapTimes != stored.fixedNapTimes { baby.sleepFixedNapTimes = saved.fixedNapTimes }
         try? context.save()
         WidgetRefresh.profileChanged()
     }

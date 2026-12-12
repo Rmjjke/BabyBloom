@@ -54,7 +54,8 @@ final class SleepFitCache: @unchecked Sendable {
 enum SleepFitSource {
     private static let log = Logger(subsystem: "com.nenita.app", category: "SleepPlan")
 
-    /// nil in the table's mode, and with no full day in the window.
+    /// nil in the table's mode, while the parent has a nap time fixed (the
+    /// fit pauses), and with no full day in the window.
     /// - Parameters:
     ///   - recent: the sleeps the caller already fetched from `since` on,
     ///     running ones included; the rest of the window is fetched here.
@@ -62,7 +63,7 @@ enum SleepFitSource {
     static func fit(mode: SleepPlanMode, in context: ModelContext, baby: Baby,
                     recent: (entries: [SleepEntry], since: Date)? = nil, ignoring ignored: UUID? = nil,
                     now: Date, calendar: Calendar) -> SleepFit? {
-        guard mode == .fitted else { return nil }
+        guard mode == .fitted, !baby.sleepSchedule.hasFixedTimes else { return nil }
         let start = SleepHistory.fetchStart(now: now, calendar: calendar)
         var entries: [SleepEntry]
         if let recent {
