@@ -135,7 +135,8 @@ struct DayPlanView: View {
             section(top.header, .top, id: "dayplan.now") {
                 // The action swaps with the parts: left outside, its button would
                 // go at the tap and shorten the card under the old text.
-                BBInPlaceSwap(value: NowFace(parts: top.parts, action: content.action)) { face in
+                BBInPlaceSwap(value: NowFace(state: home.reading?.now.card.state, parts: top.parts,
+                                             action: content.action), key: \.key) { face in
                     VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
                         VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
                             ForEach(Array(face.parts.enumerated()), id: \.offset) { _, part in self.part(part) }
@@ -405,6 +406,25 @@ struct DayPlanLinkRow: View {
 
 /// What the Now section shows, swapped as one.
 private struct NowFace: Equatable {
+    let state: SleepCard.State?
     let parts: [DayPlanContent.Part]
     let action: SleepCardContent.Action?
+
+    /// Another card is another state, action, or part title or label; a
+    /// line's words and a value's time (the minutes to go) change in place.
+    var key: Key {
+        Key(state: state, action: action, parts: parts.map {
+            switch $0 {
+            case .title(let title): "title:" + title
+            case .value(let value): "value:" + value.label
+            case .text: "text"
+            }
+        })
+    }
+
+    struct Key: Equatable {
+        let state: SleepCard.State?
+        let action: SleepCardContent.Action?
+        let parts: [String]
+    }
 }

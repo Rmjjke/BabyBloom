@@ -540,9 +540,14 @@ the top section's header, or to the first header left. A section's header,
 Now's lines with its action and every section's rows change through
 `BBInPlaceSwap` (the action inside Now's swap, so its button does not leave
 before the lines fade and shorten the card under them): the old
-content fades out in 0.12 s, then the new one fades in in 0.12 s, never both
-at once (a cross-dissolve of two texts read as a double exposure); with
-Reduce Motion the swap is at once.
+content fades out in 0.12 s, its size settles in 0.12 s while nothing shows
+(so the sections below slide), then the new one fades in in 0.12 s, never
+both at once (a cross-dissolve of two texts read as a double exposure); with
+Reduce Motion the swap is at once. A header and a section's rows fade on
+any change of their text (a re-plan moves the times of every row after it).
+Now fades only on a replacement: its swap's key is the state, the action
+and the parts' titles and labels, so the minutes of "In ≈ N min" change in
+place and the card does not blink at every refresh.
 
 "Baby's Energy" (with the rhythm switch on, free for everyone) is a section
 after the fit's strip or mark and before the summary. `BabyEnergy`
@@ -621,13 +626,15 @@ sleep's exact second where the two meet, so a record saved from a form touches
 its neighbour instead of sharing its seconds (in one minute only the start is
 joined, and an end it passes moves with it). A draft with no end (the "still
 asleep" switch, absent while a sleep runs) is saved as a running sleep, so its
-timer starts where the parent said. Opened with no time handed in, Add
-Sleep's times come from `SleepAddDefaults` (`Core/SleepRecords/`, pure): Woke
-up is now and Fell asleep now minus the age's usual nap from the plan's table
-(the row's day sleep over its naps, rounded down to 5 min; an age whose row
-has no nap takes the oldest row that has one), never before the end of the
-last logged sleep; with the still-asleep switch on, Fell asleep is now. A time
-a card or a notice hands in stands. `AddSleepSheet(editing:)` is the same form
+timer starts where the parent said. For a new sleep, Add Sleep's times come
+from `SleepAddDefaults` (`Core/SleepRecords/`, pure): Woke up is now and Fell
+asleep now minus the age's usual nap from the plan's table (the row's day
+sleep over its naps, rounded down to 5 min; an age past the table takes the
+oldest row that has a nap), never before the end of the last logged sleep;
+with the still-asleep switch on, Fell asleep is now. A time the parent has not
+touched follows the switch (both times are read again at the flip, so the
+sleep never shortens while the sheet stays open); one the parent set stays.
+`AddSleepSheet(editing:)` is the same form
 for a finished record. Its times are `SleepFormTimes`, two `SleepWallTime`s:
 the wall clock laid on GMT, shown by pickers that count in GMT
 (`sleepWallClock()`) and resolved to dates on save, in the zone the form
@@ -1434,7 +1441,10 @@ so a row's label and value stay close on an iPad or a phone in landscape. A
 scroll screen applies `bbReadableColumn()` to its content stack; a `List` or
 `Form` takes `bbReadableList()`, which sets the scroll content's horizontal
 margins from the list's own width, so the rows narrow while the list (and its
-scroll indicator) keeps the full width. Navigation bars, large titles, the
+scroll indicator) keeps the full width. Where the column leaves 24 pt or less
+on a side (a phone in portrait) the margin is `nil`, the system's: a set
+margin replaces the grouped list's own side inset, and 0 would put the rows
+against the screen edge. Navigation bars, large titles, the
 tab bar and `BBFab` (an overlay at the screen's trailing corner) stay outside
 the column; sheets and the paywall are left as they are.
 

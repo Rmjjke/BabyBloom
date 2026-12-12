@@ -291,6 +291,7 @@ struct AddSleepSheet: View {
     /// Fell asleep as the sheet opened with it: a time the parent has not
     /// touched follows the still-asleep switch, one they have set stays.
     @State private var defaultStart: Date?
+    @State private var defaultEnd: Date?
     @Query(sort: \Baby.createdAt) private var babies: [Baby]
     @State private var problem: SleepRecordProblem?
     @State private var showsProblem = false
@@ -299,17 +300,11 @@ struct AddSleepSheet: View {
     @AccessibilityFocusState private var focusedPicker: SleepTimeFocus?
 
     private let editedID: UUID?
-    private let handedStart: Date?
-    private let handedEnd: Date?
 
     /// - Parameter type: the one chosen at first; `nil` is the record's own,
     ///   or a nap for a new sleep.
-    init(editing record: SleepRecordEdit? = nil, type: SleepEntry.SleepType? = nil,
-         start: Date? = nil, end: Date? = nil) {
+    init(editing record: SleepRecordEdit? = nil, type: SleepEntry.SleepType? = nil) {
         editedID = record?.id
-        // An edited record's times are its own and stand like a handed one.
-        handedStart = record?.start ?? start
-        handedEnd = record?.end ?? end
         _selectedType = State(initialValue: type ?? record?.type ?? .nap)
         // An edited record without a place keeps none unless one is chosen.
         _selectedLocation = State(initialValue: record.map { $0.location } ?? .crib)
@@ -317,9 +312,9 @@ struct AddSleepSheet: View {
         _times = State(initialValue: SleepFormTimes(start: record?.start ?? now, end: record?.end ?? now))
     }
 
-    /// The opening times for a new sleep; an edited or handed one is left as is.
+    /// The opening times for a new sleep; an edited one keeps its own.
     private func openingTimes(stillAsleep: Bool) -> (start: Date, end: Date)? {
-        guard editedID == nil, handedStart == nil, handedEnd == nil else { return nil }
+        guard editedID == nil else { return nil }
         let now = AppClock.now
         var latest = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.endTime != nil },
                                                  sortBy: [SortDescriptor(\.endTime, order: .reverse)])
@@ -334,14 +329,22 @@ struct AddSleepSheet: View {
     private func applyOpeningTimes() {
         guard let opening = openingTimes(stillAsleep: false) else { return }
         defaultStart = opening.start
+        defaultEnd = opening.end
         times = SleepFormTimes(start: opening.start, end: opening.end)
     }
 
+    /// Each time the parent has not touched is read again at the flip, the end
+    /// too: a start moved to a later now over an old end would shorten the sleep.
     private func followDefault(stillAsleep on: Bool) {
-        guard let current = defaultStart, let opening = openingTimes(stillAsleep: on),
-              times.start == SleepWallTime(current) else { return }
-        times.start = SleepWallTime(opening.start)
-        defaultStart = opening.start
+        guard let opening = openingTimes(stillAsleep: on) else { return }
+        if let current = defaultStart, times.start == SleepWallTime(current) {
+            times.start = SleepWallTime(opening.start)
+            defaultStart = opening.start
+        }
+        if let current = defaultEnd, times.end == SleepWallTime(current) {
+            times.end = SleepWallTime(opening.end)
+            defaultEnd = opening.end
+        }
     }
 
     private var title: String { (editedID == nil ? "sheet.add_sleep" : "sleeprecord.edit_title").l }

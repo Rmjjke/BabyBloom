@@ -1,7 +1,7 @@
 import XCTest
 @testable import BabyBloom
 
-/// The times Add Sleep opens with when nothing was handed in.
+/// The times Add Sleep opens with for a new sleep.
 final class SleepAddDefaultsTests: XCTestCase {
 
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
@@ -21,7 +21,7 @@ final class SleepAddDefaultsTests: XCTestCase {
         XCTAssertEqual(minutesBeforeNow(times.start), 80)
     }
 
-    func testAnAgeWithNoNapInItsRowTakesTheOldestRowThatHasOne() {
+    func testAnAgePastTheTableTakesTheOldestRowThatHasANap() {
         // Past the table's last month there is no row; 36 months is the oldest
         // with a nap: 1 h 30 over 1 nap.
         XCTAssertEqual(SleepAddDefaults.napMinutes(month: 40), 90)
@@ -41,16 +41,5 @@ final class SleepAddDefaultsTests: XCTestCase {
     func testStillAsleepStartsNow() {
         let times = SleepAddDefaults.times(now: now, month: 2, lastSleepEnd: nil, stillAsleep: true)
         XCTAssertEqual(times.start, now)
-    }
-
-    func testATimeHandedInStands() {
-        let handed = now.addingTimeInterval(-7 * 60)
-        let times = SleepAddDefaults.times(now: now, month: 2, lastSleepEnd: now.addingTimeInterval(-2 * 60),
-                                           stillAsleep: false, handedStart: handed)
-        XCTAssertEqual(times.start, handed)
-        XCTAssertEqual(times.end, now)
-        let ended = SleepAddDefaults.times(now: now, month: 2, lastSleepEnd: nil, stillAsleep: false,
-                                           handedEnd: handed)
-        XCTAssertEqual(ended.end, handed)
     }
 }

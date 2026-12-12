@@ -548,6 +548,8 @@ struct AddDiaperSheet: View {
                                         .contentShape(Rectangle())
                                     }
                                     .buttonStyle(BBScaleButtonStyle())
+                                    // The hidden checkmark was the only spoken sign of the choice.
+                                    .accessibilityAddTraits(selectedColor == color ? .isSelected : [])
                                 }
                             }
                             if let c = selectedColor, c.isWarning {

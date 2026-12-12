@@ -31,7 +31,17 @@ private struct ReadableListColumn: ViewModifier {
         // Read beside the list, not by wrapping it in a GeometryReader, so the
         // list stays the navigation's scroll view and its large title collapses.
         content
-            .contentMargins(.horizontal, max(0, (width - readableColumnWidth) / 2), for: .scrollContent)
+            .contentMargins(.horizontal, sideMargin, for: .scrollContent)
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+    }
+
+    /// A set margin replaces the grouped list's own side inset, so a 0 would
+    /// put a phone's rows against the screen edge. Where the column leaves no
+    /// more than that inset (at most 20 pt), `nil` keeps the system's. One
+    /// modifier for both keeps the list's identity, and its scroll position,
+    /// through a rotation.
+    private var sideMargin: CGFloat? {
+        let side = (width - readableColumnWidth) / 2
+        return side > BBTheme.Spacing.lg ? side : nil
     }
 }

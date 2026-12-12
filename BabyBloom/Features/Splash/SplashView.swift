@@ -42,7 +42,7 @@ struct SplashView: View {
                         .resizable()
                         .frame(width: layout.artFrame.width, height: layout.artFrame.height)
                         // No bright frame at night: in dark the art lies under the
-                        // background. At 60 % the cream words read 4.88 at worst
+                        // background. At 60 % the cream words read 4.85 at worst
                         // under the tagline; at 50 % no ink reaches 4.5. The launch
                         // colour's dark appearance is the field under the same veil.
                         .overlay {
