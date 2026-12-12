@@ -225,7 +225,7 @@ A section of its own, **directly under "Naps"** and before "Preview", because it
 | part | spec |
 |---|---|
 | row | `SettingsSwitchRow` as built: title "Fit to Your Baby" (working), the glyph `sparkles` (as the mark), and its line: "Nap lengths and the time between sleeps follow the last 7 full days. Wake time and bedtime stay as you set them." Beside the switch while every word fits, else under it, as the row already does |
-| default | **on** |
+| default | **on**; a device setting: it belongs to this phone, not to the baby's record, so a second parent's phone keeps its own (in code at 685888b: kept in the App Group defaults; a stored value, else on) |
 | footer | only while a time is fixed in My schedule: "Paused while times are fixed in My schedule." † (text, BBTextSecondary). The switch keeps its value and stays operable; it takes effect when the times are freed |
 | off | the plan is the table's plan. The plan, Home, Tomorrow and the reminders follow at once. The strip and the mark leave the plan screen |
 | free parent | **no section at all**: no switch, no lock and no line. The screen is the 1.5 screen |
