@@ -54,6 +54,7 @@ struct DashboardView: View {
     /// back while Home has stayed on screen.
     @State private var returningFromBackground = false
     @AppStorage("weekly.hiddenWeek") private var hiddenWeek = ""
+    @AppStorage(AgeFormat.key) private var ageFormat = AgeFormat.automatic
     @State private var sleepLog = SleepLogModel(hasAwakeTitle: true, isOnHome: true)
     /// The sleep card's and its notice's own sheets and push.
     @State private var sleepScreen = HomeSleepScreen()
@@ -313,7 +314,7 @@ struct DashboardView: View {
                 if let baby {
                     BBTheme.Typography.title1(baby.name)
                         .foregroundStyle(BBTheme.Colors.textPrimary)
-                    Text(baby.ageDescription)
+                    Text(baby.ageDescription(ageFormat))
                         .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .medium, design: .rounded))
                         .foregroundStyle(BBTheme.Colors.primary)
                         .padding(.horizontal, 10)

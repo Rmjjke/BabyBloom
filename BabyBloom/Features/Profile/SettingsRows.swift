@@ -157,9 +157,10 @@ private struct IconColumn: View {
 /// «месяцев» started a line alone.
 struct SettingsBabyRowLabel: View {
     let baby: Baby
+    @AppStorage(AgeFormat.key) private var ageFormat = AgeFormat.automatic
 
     var body: some View {
-        let age = baby.ageDescription
+        let age = baby.ageDescription(ageFormat)
         ViewThatFits(in: .horizontal) {
             ProbedIdealWidth {
                 beside(name: baby.name, age: age)
@@ -397,5 +398,98 @@ struct SettingsValueRowLabel: View {
 
     private var valueText: some View {
         Text(value).foregroundStyle(BBTheme.Colors.textSecondary)
+    }
+}
+
+/// A choice of a pushed settings list: its name, and under it what the choice
+/// does.
+struct SettingsChoiceLabel: View {
+    let title: String
+    let line: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .foregroundStyle(BBTheme.Colors.textPrimary)
+            Text(line)
+                .font(.subheadline)
+                .foregroundStyle(BBTheme.Colors.textSecondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// A row that pushes a `SettingsChoiceList`, drawn as a navigation-link
+/// Picker's: the title with its glyph, the current choice in the value place.
+struct SettingsChoiceRowLabel: View {
+    let title: String
+    let systemImage: String
+    let value: String
+
+    var body: some View {
+        // The value goes under the title once both no longer fit one line.
+        ViewThatFits(in: .horizontal) {
+            // Whole words on one line each, or this shape does not fit.
+            HStack {
+                // On the text: a fixed Label loses its title in a List row.
+                Label {
+                    Text(title).fixedSize()
+                } icon: {
+                    Image(systemName: systemImage)
+                }
+                Spacer(minLength: BBTheme.Spacing.sm)
+                Text(value).foregroundStyle(BBTheme.Colors.textSecondary).fixedSize()
+            }
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(value).foregroundStyle(BBTheme.Colors.textSecondary)
+                }
+            } icon: {
+                Image(systemName: systemImage)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+    }
+}
+
+/// The pushed list of a `SettingsChoiceRowLabel`: one row per choice, a
+/// checkmark on the current one, and a tap chooses and goes back, as a
+/// navigation-link Picker does.
+struct SettingsChoiceList<Choice: Hashable & Identifiable & Sendable, Row: View>: View {
+    let title: String
+    let choices: [Choice]
+    @Binding var selection: Choice
+    let identifier: String
+    @ViewBuilder let row: (Choice) -> Row
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            ForEach(choices) { choice in
+                Button {
+                    selection = choice
+                    dismiss()
+                } label: {
+                    HStack {
+                        row(choice)
+                        Spacer(minLength: BBTheme.Spacing.sm)
+                        if choice == selection {
+                            Image(systemName: "checkmark")
+                                .fontWeight(.semibold)
+                                .foregroundStyle(BBTheme.Colors.primary)
+                                .accessibilityHidden(true)
+                        }
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityAddTraits(choice == selection ? .isSelected : [])
+                .accessibilityIdentifier("\(identifier).\(choice.id)")
+            }
+        }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
