@@ -14,6 +14,19 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — Baby's Energy: a short window keeps calm start and gives the rest to wind down
+
+When the middle zone would be under 20 minutes there are two zones: calm start
+keeps its clamped length (at most 40 % of the window) and time to wind down
+runs from its end to the window's end, so it may pass its own 30-minute clamp
+by a few minutes (34 at a 44-minute window).
+
+**Why.** Calm start then keeps the same edge on both sides of the boundary
+(10 minutes at 44 and at 45), where splitting the window 2 : 3 would jump it
+from 18 to 10 minutes; and in a short window the advice nearest the sleep is
+the one that matters. The 40 % cap leaves room to wind down in a very short
+window.
+
 ## 2026-12-12 — Rhythm's Days takes its window from the known Premium answer
 
 While the store has not answered, Days shows the free 15 dates with no lock

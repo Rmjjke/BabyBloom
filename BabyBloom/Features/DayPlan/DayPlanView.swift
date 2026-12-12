@@ -14,7 +14,7 @@ struct DayPlanView: View {
     @State private var showsSchedule = false
     @State private var showsPaywall = false
 
-    private enum Header: Hashable { case top, summary, next, done, balance, tomorrow }
+    private enum Header: Hashable { case top, energy, summary, next, done, balance, tomorrow }
 
     /// Which row opened it, for the analytics report.
     private let entry: AnalyticsEvent.PlanEntry
@@ -38,15 +38,17 @@ struct DayPlanView: View {
         let mark: Bool
         let tomorrow: Bool
         let locked: Bool
+        let energy: DayPlanEnergy.Kind?
     }
 
     var body: some View {
         let reading = home.reading
         let content = reading.map(planContent)
+        let energy = reading.flatMap(energyContent)
         ScrollView {
             VStack(alignment: .leading, spacing: BBTheme.Spacing.lg) {
                 BBScreenHeading(title: "dayplan.title".l, topPadding: 0)
-                if let content { sections(content) }
+                if let content { sections(content, energy: energy) }
                 lastCard
             }
             .padding(.horizontal, BBTheme.Spacing.md)
@@ -57,7 +59,7 @@ struct DayPlanView: View {
                            Shape(state: reading?.now.card.state, notes: $0.notes.map(\.id), summary: $0.summary != nil,
                                  next: $0.next.count, done: $0.done.count, balance: balanceOn && $0.balance != nil,
                                  strip: $0.strip?.filled, mark: $0.showsMark, tomorrow: $0.tomorrow != nil,
-                                 locked: $0.locked)
+                                 locked: $0.locked, energy: energy?.kind)
                        })
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
@@ -81,8 +83,13 @@ struct DayPlanView: View {
         DayPlanContent(reading, premium: store.rhythmPremium)
     }
 
+    /// Free for everyone, so it reads nothing of Premium; 1.6 only.
+    private func energyContent(_ reading: HomeSleepModel.Reading) -> DayPlanEnergy? {
+        ReleaseFlag.rhythm.isOn ? DayPlanEnergy(reading.now) : nil
+    }
+
     @ViewBuilder
-    private func sections(_ content: DayPlanContent) -> some View {
+    private func sections(_ content: DayPlanContent, energy: DayPlanEnergy?) -> some View {
         if let strip = content.strip {
             BBPlanStrip(filled: strip.filled, texts: strip.texts)
                 .accessibilityIdentifier("dayplan.strip")
@@ -110,6 +117,10 @@ struct DayPlanView: View {
                     }
                 }
             }
+        }
+        // After the fit's strip or mark, before the day's summary and Now.
+        if let energy {
+            section("energy.title".l, .energy, id: "dayplan.energy") { DayPlanEnergyCard(energy: energy) }
         }
         if let summary = content.summary {
             section("dayplan.summary_title".l, .summary, id: "dayplan.summary") {
@@ -311,6 +322,7 @@ struct DayPlanView: View {
         if !Task.isCancelled, let reading = home.reading {
             let content = planContent(reading)
             focusedHeader = content.top != nil ? .top
+                : energyContent(reading) != nil ? .energy
                 : content.summary != nil ? .summary
                 : !content.next.isEmpty ? .next
                 : !content.done.isEmpty ? .done
