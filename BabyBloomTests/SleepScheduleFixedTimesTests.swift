@@ -125,6 +125,26 @@ final class SleepScheduleFixedTimesTests: XCTestCase {
         XCTAssertNil(edit.saved.napCount)
     }
 
+    /// Clearing every time behind a held wake saves at once, so the count
+    /// beside it still moves and keeps its newer number once the day fits.
+    func testClearAllBehindAHeldWakeLeavesTheCountFree() throws {
+        var edit = Edit(saved: .init(wakeMinutes: nil, bedtimeMinutes: nil, napCount: nil), ageMonths: 36)
+        edit.setNapTime(0)
+        let count = try XCTUnwrap(edit.saved.napCount)
+        edit.set(.wake, to: 570)
+        edit.set(.bedtime, to: 1110)
+        XCTAssertNotNil(edit.misfit)
+        edit.clearAllNapTimes()
+        XCTAssertNil(edit.saved.fixedNapTimes)
+        XCTAssertNil(edit.heldNaps)
+        edit.increaseNaps()
+        XCTAssertEqual(edit.napCount, count + 1)
+        XCTAssertEqual(edit.saved.napCount, count + 1)
+        edit.applyFix(bedtime: try XCTUnwrap(edit.misfit?.fixBedtimeMinutes))
+        XCTAssertFalse(edit.isHeld)
+        XCTAssertEqual(edit.saved.napCount, count + 1, "the newer count stands")
+    }
+
     func testALowerCountFreesTheRemovedNapsAndAHigherOneAddsFreeNaps() throws {
         var edit = edit(naps: 3)
         edit.setNapTime(0)
@@ -237,6 +257,94 @@ final class SleepScheduleFixedTimesTests: XCTestCase {
         XCTAssertEqual(edit.napTimeRange(5), (end + 5)...1210)
         edit.fixNapTime(5, at: 1003)
         XCTAssertEqual(edit.fixedNapTime(5), 1005, "on the grid, saved or held")
+    }
+
+    /// The UI test's path on the `myScheduleFixed` seed: nap 2's start Set,
+    /// then two naps leave no answer, which is held, undone, held again and
+    /// saved by freeing the named time.
+    func testTheSeedsDayHoldsTwoNapsAndFreeingNapTwosStartSavesThem() {
+        var edit = edit(naps: 3, fixed: [570, -1, -1, -1, -1, -1])
+        edit.setNapTime(2)
+        XCTAssertEqual(edit.saved.fixedNapTimes, [570, -1, 740, -1, -1, -1])
+        edit.decreaseNaps()
+        XCTAssertEqual(edit.napTimesState, .noAnswer(free: 2))
+        XCTAssertTrue(edit.isHeld)
+        XCTAssertEqual(edit.saved.napCount, 3)
+        edit.increaseNaps()
+        XCTAssertFalse(edit.isHeld, "undone")
+        edit.decreaseNaps()
+        edit.freeNamedNapTime()
+        XCTAssertFalse(edit.isHeld)
+        XCTAssertEqual(edit.saved.napCount, 2)
+        XCTAssertEqual(edit.saved.fixedNapTimes, [570, -1, -1, -1])
+    }
+
+    // MARK: The section
+
+    func testTheSectionReadsThePlanWhileNothingIsFixed() throws {
+        let edit = edit(naps: 3)
+        let content = try XCTUnwrap(SleepNapTimesContent(edit))
+        XCTAssertEqual(content.rows.map(\.identifier),
+                       ["schedule.mine.1.start", "schedule.mine.1.end", "schedule.mine.2.start",
+                        "schedule.mine.2.end", "schedule.mine.3.start", "schedule.mine.3.end"])
+        XCTAssertEqual(content.rows.map(\.value), (0..<6).map { .free(edit.planNapTime($0)) })
+        XCTAssertTrue(content.rows.allSatisfy(\.canSet))
+        XCTAssertEqual(content.rows[3].label, String(format: "schedule.mine.end_fmt".l, 2))
+        let first = try XCTUnwrap(edit.planNapTime(0))
+        XCTAssertEqual(content.rows[0].shown, SpokenText("≈ " + SleepPlanText.clock(first),
+                                                          spoken: SleepPlanText.clock(first)))
+        XCTAssertNil(content.noFit)
+        XCTAssertFalse(content.showsClearAll)
+        XCTAssertEqual(content.footer, ["schedule.mine.footer".l])
+    }
+
+    func testAHeldChangeReadsDashesNamesTheTimeAndSaysItIsNotSaved() throws {
+        var edit = edit(naps: 3)
+        edit.setNapTime(0)
+        let start = try XCTUnwrap(edit.fixedNapTime(0))
+        let tooLong = start + edit.row!.longestNap + 30
+        edit.fixNapTime(1, at: tooLong)
+        let content = try XCTUnwrap(SleepNapTimesContent(edit))
+        XCTAssertEqual(content.rows[1].value, .fixed(tooLong, range: edit.napTimeRange(1)))
+        XCTAssertEqual(content.rows[2].value, .free(nil))
+        XCTAssertFalse(content.rows[2].canSet, "nothing to set while it reads a dash")
+        XCTAssertEqual(content.rows[2].shown, SpokenText("—", spoken: "schedule.mine.not_set_a11y".l))
+        XCTAssertEqual(content.noFit, .init(point: 0))
+        XCTAssertEqual(content.noFit?.button, String(format: "schedule.mine.clear_start_fmt".l, 1))
+        XCTAssertTrue(content.showsClearAll)
+        XCTAssertEqual(content.footer, ["schedule.mine.footer".l, "schedule.fit_not_saved".l])
+    }
+
+    func testStoredTimesWithNoAnswerNameTheTimeWithNoHeldLine() throws {
+        let content = try XCTUnwrap(SleepNapTimesContent(edit(naps: 3, fixed: [425, -1, 740, -1, -1, -1])))
+        XCTAssertEqual(content.noFit, .init(point: 0))
+        XCTAssertEqual(content.footer, ["schedule.mine.footer".l])
+    }
+
+    func testACountWithNoPlanSaysSoUnderTheSection() throws {
+        let content = try XCTUnwrap(SleepNapTimesContent(edit(naps: 1, fixed: [600, -1])))
+        XCTAssertNil(content.noFit)
+        XCTAssertEqual(content.footer, ["schedule.mine.footer".l, "schedule.mine.fit_line".l])
+    }
+
+    func testNoSectionPastTheTable() {
+        let edit = Edit(saved: .init(wakeMinutes: 420, bedtimeMinutes: 1215, napCount: nil, fixedNapTimes: nil),
+                        ageMonths: 60)
+        XCTAssertNil(edit.row)
+        XCTAssertNil(SleepNapTimesContent(edit))
+    }
+
+    /// A start fixed 30 minutes later moves its nap's end: that is the first
+    /// free value VoiceOver says.
+    func testTheFirstMovedValueIsTheOneAfterTheChangedTime() throws {
+        var edit = edit(naps: 3)
+        edit.setNapTime(0)
+        let before = SleepNapTimesContent(edit)
+        let start = try XCTUnwrap(edit.fixedNapTime(0))
+        edit.fixNapTime(0, at: start + 30)
+        let content = try XCTUnwrap(SleepNapTimesContent(edit))
+        XCTAssertEqual(content.firstMoved(since: before)?.point, 1)
+        XCTAssertNil(content.firstMoved(since: content))
     }
 }
 

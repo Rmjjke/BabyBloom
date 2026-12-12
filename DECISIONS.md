@@ -14,6 +14,47 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — Fixed nap times: an exact search, measured in lengths, the fit paused
+
+A parent can fix any nap start or end on the schedule screen. The free times
+come from `SleepScheduleSolver`: an exact dynamic programme over (point,
+minute, day sleep so far) on the 5-minute grid, inside the age's window,
+nap and day-sleep limits. Of all answers it takes the one nearest the
+table's plan at the parent's count (its points on the grid), measured in
+lengths: 2 × Σ |nap − its target| + Σ |window − its target|, ties to the
+earliest point, earlier first. With no answer it names one time to free.
+The times are stored on `Baby.sleepFixedNapTimes` as `[Int]?`, two slots per
+nap, -1 for a free one. While any is fixed the fit is paused by reading the
+table's mode; nothing else about the mode changes.
+
+**Why.**
+- *Exact, not greedy.* The limits couple every gap through the day-sleep sum
+  and the fixed total from wake to bedtime, so a left-to-right fill misses
+  answers that exist and then names a time to free for no reason. The grid
+  keeps the state small: the largest day (ten naps over 15 hours) solves well
+  under 50 ms with each step a sliding minimum, and a brute force over small
+  days pins that it finds an answer whenever one exists.
+- *Lengths, not times.* Measured on times, a start fixed 30 minutes later
+  would pull its end toward the old end and shorten the nap; parents fix a
+  start expecting the nap to move with it. Measured on lengths, a nap keeps
+  its table length unless a fixed time or a limit forces it, and the windows
+  take the difference. Naps weigh twice a window, because the nap's length
+  is what the table is surest of and a window absorbs a shift with less harm.
+- *The table's plan as the target*, not the fitted one: the fitted plan reads
+  the same days the parent is overriding, and a target that moves with the
+  fit would move the free times while nothing the parent set changed.
+- *One time to free*, chosen nearest the time just changed (else in day
+  order): one button the parent can understand, and the time nearest the
+  change is the one they are least likely to mean to keep.
+- *Storage.* An optional array is the additive rule: a 1.5.0 store opens with
+  it nil and no migration. Two slots per nap keep a start and an end apart,
+  and -1 keeps positions stable when a count change drops or adds naps.
+- *The pause touches only the reading mode.* A fitted plan and fixed times
+  answer the same question twice; showing a fitted mark over times the
+  parent set would be false. Pausing in `SleepFitSource` and the reading keeps
+  the Premium mode, its mirror and the entitlement untouched, so clearing the
+  last fixed time brings the fit back as it was, and Premium keeps Tomorrow.
+
 ## 2026-12-12 — Day rhythm's day-sleep card reads the usual day-sleep range
 
 The "Last 7 days" day-sleep card compares the mean of the 7 full days with the

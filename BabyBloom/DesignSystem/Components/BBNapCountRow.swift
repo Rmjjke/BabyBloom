@@ -11,6 +11,8 @@ struct BBNapCountRow: View {
         let canDecrease: Bool
         let canIncrease: Bool
         var note: SpokenText?
+        /// Off while nap times are fixed: they need the parent's count.
+        var canGoBackToAuto = true
 
         var source: String { (isAuto ? "schedule.naps_auto" : "schedule.naps_by_hand").l }
     }
@@ -90,7 +92,7 @@ struct BBNapCountRow: View {
     /// Auto's line alone, or the parent's with the way back.
     @ViewBuilder
     private var source: some View {
-        if content.isAuto {
+        if content.isAuto || !content.canGoBackToAuto {
             sourceText
         } else if dynamicTypeSize.isAccessibilitySize {
             sourceStacked

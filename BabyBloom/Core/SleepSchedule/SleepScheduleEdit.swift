@@ -136,6 +136,13 @@ struct SleepScheduleEdit: Equatable, Sendable {
     /// Saves the held times together once they fit. Also for a new age, which
     /// can make them fit with no change by the parent.
     mutating func settle() {
+        // Every time free has nothing to wait for. Held behind a wake that
+        // does not fit, it would keep its count over a newer one.
+        if let naps = heldNaps, Self.stored(naps.fixed) == nil {
+            saved.napCount = naps.napCount
+            saved.fixedNapTimes = nil
+            heldNaps = nil
+        }
         guard isHeld, misfit == nil, napTimesHaveAnswer else { return }
         for (time, minutes) in held { saved[time] = minutes }
         if let naps = heldNaps {
@@ -182,10 +189,11 @@ struct SleepScheduleEdit: Equatable, Sendable {
 
     var canGoBackToAuto: Bool { !shown.hasFixedTimes }
 
-    /// The count never waits for the wake and bedtime; "No naps" has no fit
-    /// check, so it saves any held times with it. Beside fixed nap times it
-    /// waits for their answer: a lower count frees the removed naps' times,
-    /// a higher one adds naps the plan fills.
+    /// With no nap time fixed the count never waits for the wake and
+    /// bedtime; "No naps" has no fit check, so it saves any held times with
+    /// it. Beside fixed nap times it waits for their answer, which reads the
+    /// wake and bedtime on screen: a lower count frees the removed naps'
+    /// times, a higher one adds naps the plan fills.
     private mutating func setNapCount(_ count: Int?) {
         let fixed = shown.fixedNapTimes
         guard !fixed.isEmpty, let count, count > 0 else {
