@@ -113,6 +113,7 @@ private struct SleepScheduleForm: View {
                               systemImage: "sparkles",
                               isOn: Binding(get: { fitOn },
                                             set: { isOn in
+                                                DayPlanUsage.record(.fitSwitched(isOn: isOn))
                                                 SleepPlanModeSync.apply(SleepPlanModeSource.shared.setFitSwitch(isOn))
                                                 withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
                                                     refresh()

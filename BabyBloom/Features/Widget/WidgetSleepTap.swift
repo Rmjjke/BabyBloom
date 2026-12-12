@@ -64,6 +64,7 @@ enum WidgetSleepTap {
         log.info("widget.sleepTap outcome=\(outcome.logged, privacy: .public)")
         switch outcome {
         case .started, .stopped:
+            DayPlanUsage.record(.widgetSleepLogged(outcome == .stopped ? .wokeUp : .fellAsleep))
             WidgetRefusal.clear(in: refusals)
             refusals.set(now, forKey: lastSavedKey)
             // A widget-only week plans its Monday notification here.

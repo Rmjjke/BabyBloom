@@ -147,6 +147,9 @@ final class HomeSleepModel {
     /// already closed can still report itself while it leaves the screen.
     func wasOnScreen(_ notice: SleepNotice) {
         guard let reading, reading.now.notice == notice else { return }
+        if case .hint(let hint) = notice, let week = AnalyticsEvent.WeekHint(hint.kind) {
+            DayPlanUsage.record(.weekHintShown(week))
+        }
         switch notice {
         case .checkSchedule:
             kept.scheduleCheck = true
@@ -193,6 +196,7 @@ final class HomeSleepModel {
     /// on this phone, apart from the dismissals, and is not counted as one.
     func decline(_ hint: SleepHint, now: Date = AppClock.now) {
         guard let reading else { return }
+        if let week = AnalyticsEvent.WeekHint(hint.kind) { DayPlanUsage.record(.weekHintTapped(week, .no)) }
         settings.declineWeekHint(hint, on: reading.now.today.day, babyID: reading.babyID)
         refresh(now: now)
     }

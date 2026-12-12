@@ -16,6 +16,9 @@ enum SleepScheduleStore {
         for field in changedFields(saved, from: stored) {
             DayPlanUsage.record(.scheduleChanged(field, source))
         }
+        if source == .schedule, let change = napTimesChange(saved, from: stored) {
+            DayPlanUsage.record(.napTimesSaved(change))
+        }
         if saved.wakeMinutes != stored.wakeMinutes { baby.sleepWakeMinutes = saved.wakeMinutes }
         if saved.bedtimeMinutes != stored.bedtimeMinutes { baby.sleepBedtimeMinutes = saved.bedtimeMinutes }
         if saved.napCount != stored.napCount { baby.sleepNapCountManual = saved.napCount }
@@ -31,5 +34,21 @@ enum SleepScheduleStore {
         if saved.bedtimeMinutes != stored.bedtimeMinutes { fields.append(.bedtime) }
         if saved.napCount != stored.napCount { fields.append(.naps) }
         return fields
+    }
+
+    /// My schedule's nap times, by the fixed values alone: a nap count edit
+    /// reshapes the stored array (a slot per time, -1 for one the plan fills)
+    /// without fixing anything. A value not there before is a fix (a time set
+    /// or moved); only fewer of the same values is a clear.
+    static func napTimesChange(_ saved: SleepScheduleEdit.Saved,
+                               from stored: SleepScheduleEdit.Saved) -> AnalyticsEvent.NapTimesChange? {
+        func fixed(_ times: [Int]?) -> [Int] { (times ?? []).filter { $0 >= 0 } }
+        var before = fixed(stored.fixedNapTimes)
+        var added = false
+        for value in fixed(saved.fixedNapTimes) {
+            if let index = before.firstIndex(of: value) { before.remove(at: index) } else { added = true }
+        }
+        if added { return .fixed }
+        return before.isEmpty ? nil : .cleared
     }
 }

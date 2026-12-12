@@ -22,6 +22,19 @@ extension AnalyticsEvent {
         case reminderSwitched(ReminderKind, isOn: Bool)
         case planOpened(PlanEntry)
         case feedingLineShown(FeedingLineKind)
+        // 1.6: the fitted plan, the history's parts and their settings.
+        case stripSeen(StripStep)
+        case fitSwitched(isOn: Bool)
+        case weekHintShown(WeekHint)
+        case weekHintTapped(WeekHint, WeekHintButton)
+        case tomorrowSeen
+        case energySeen(EnergyState)
+        case rhythmPartOpened(RhythmPart)
+        case trendsSeen(TrendsPeriod)
+        case napTimesSaved(NapTimesChange)
+        case timeEntryChosen(TimeEntryChoice)
+        case ageFormatChosen(AgeFormatChoice)
+        case widgetSleepLogged(HomeLog)
 
         var name: Name {
             switch self {
@@ -33,6 +46,18 @@ extension AnalyticsEvent {
             case .reminderSwitched:  return .sleepReminderSwitched
             case .planOpened:        return .dayPlanOpened
             case .feedingLineShown:  return .nextFeedingShown
+            case .stripSeen:         return .planStripSeen
+            case .fitSwitched:       return .planFitSwitched
+            case .weekHintShown:     return .sleepHintShown
+            case .weekHintTapped:    return .sleepHintTapped
+            case .tomorrowSeen:      return .planTomorrowSeen
+            case .energySeen:        return .energySeen
+            case .rhythmPartOpened:  return .rhythmPartOpened
+            case .trendsSeen:        return .sleepTrendsSeen
+            case .napTimesSaved:     return .myScheduleSaved
+            case .timeEntryChosen:   return .timeEntryChosen
+            case .ageFormatChosen:   return .ageFormatChosen
+            case .widgetSleepLogged: return .widgetSleepLogged
             }
         }
 
@@ -54,6 +79,30 @@ extension AnalyticsEvent {
                 return [.from: .token(entry)]
             case .feedingLineShown(let line):
                 return [.line: .token(line)]
+            case .stripSeen(let step):
+                return [.step: .token(step)]
+            case .fitSwitched(let isOn):
+                return [.on: .bool(isOn)]
+            case .weekHintShown(let hint):
+                return [.hint: .token(hint)]
+            case .weekHintTapped(let hint, let button):
+                return [.hint: .token(hint), .button: .token(button)]
+            case .tomorrowSeen:
+                return [:]
+            case .energySeen(let state):
+                return [.state: .token(state)]
+            case .rhythmPartOpened(let part):
+                return [.part: .token(part)]
+            case .trendsSeen(let period):
+                return [.period: .token(period)]
+            case .napTimesSaved(let change):
+                return [.action: .token(change)]
+            case .timeEntryChosen(let choice):
+                return [.choice: .token(choice)]
+            case .ageFormatChosen(let choice):
+                return [.choice: .token(choice)]
+            case .widgetSleepLogged(let action):
+                return [.action: .token(action)]
             }
         }
     }
@@ -207,6 +256,135 @@ extension AnalyticsEvent {
             case .last: self = .last
             }
         }
+    }
+}
+
+// MARK: - 1.6
+
+extension AnalyticsEvent {
+
+    /// The fitted plan's strip: how many of its three full days are counted.
+    /// Words, not digits, so the ids stay snake case like the others.
+    enum StripStep: String, AnalyticsToken, Codable {
+        case zero, one, two, three
+
+        init?(filled: Int) {
+            switch filled {
+            case 0: self = .zero
+            case 1: self = .one
+            case 2: self = .two
+            case 3: self = .three
+            default: return nil
+            }
+        }
+    }
+
+    /// The four hints read from the week's history; nil for the others,
+    /// which report only their dismissal.
+    enum WeekHint: String, AnalyticsToken, Codable {
+        case fewerNaps = "fewer_naps"
+        case weekBedtime = "week_bedtime"
+        case weekWake = "week_wake"
+        case bedtimeAdvice = "bedtime_advice"
+
+        init?(_ kind: SleepHint.Kind) {
+            switch kind {
+            case .fewerNaps:     self = .fewerNaps
+            case .weekBedtime:   self = .weekBedtime
+            case .weekWake:      self = .weekWake
+            case .bedtimeAdvice: self = .bedtimeAdvice
+            case .earlyBedtime, .awakeLong, .napCountMisfit, .shortNight, .shortNap, .napCountChanged,
+                 .sleepingLonger, .bedtimeMoved:
+                return nil
+            }
+        }
+    }
+
+    /// The hint's own button (move the bedtime, set the naps), or its "No".
+    enum WeekHintButton: String, AnalyticsToken, Codable {
+        case action
+        case no
+    }
+
+    /// Baby's energy as the plan shows it: the zones while awake, asleep,
+    /// or past the day.
+    enum EnergyState: String, AnalyticsToken, Codable {
+        case zones, sleeping, past
+
+        init(_ kind: DayPlanEnergy.Kind) {
+            switch kind {
+            case .zones:    self = .zones
+            case .sleeping: self = .sleeping
+            case .past:     self = .past
+            }
+        }
+    }
+
+    /// The Rhythm screen's parts: the day-by-day feed, trends, Day rhythm.
+    enum RhythmPart: String, AnalyticsToken, Codable {
+        case days, trends
+        case dayRhythm = "day_rhythm"
+
+        init(_ part: RhythmView.Part) {
+            switch part {
+            case .days:      self = .days
+            case .trends:    self = .trends
+            case .dayRhythm: self = .dayRhythm
+            }
+        }
+    }
+
+    enum TrendsPeriod: String, AnalyticsToken, Codable {
+        case week, month
+        case sixMonths = "six_months"
+        case year
+
+        init(_ period: SleepTrends.Period) {
+            switch period {
+            case .week:      self = .week
+            case .month:     self = .month
+            case .sixMonths: self = .sixMonths
+            case .year:      self = .year
+            }
+        }
+    }
+
+    /// My schedule's nap times: one fixed or moved, or fewer fixed than
+    /// before (one cleared, or all). Never which time or how many.
+    enum NapTimesChange: String, AnalyticsToken, Codable {
+        case fixed, cleared
+    }
+
+    enum TimeEntryChoice: String, AnalyticsToken, Codable {
+        case wheels, keypad
+
+        init(_ entry: TimeEntry) {
+            switch entry {
+            case .wheels: self = .wheels
+            case .keypad: self = .keypad
+            }
+        }
+    }
+
+    enum AgeFormatChoice: String, AnalyticsToken, Codable {
+        case automatic
+        case monthsDays = "months_days"
+        case monthsDecimal = "months_decimal"
+
+        init(_ format: AgeFormat) {
+            switch format {
+            case .automatic:     self = .automatic
+            case .monthsDays:    self = .monthsDays
+            case .monthsDecimal: self = .monthsDecimal
+            }
+        }
+    }
+
+    /// A Premium part's locked card, tapped to the paywall. Sent at once,
+    /// as the paywall it opens is: a purchase step, not a moment of care.
+    enum LockedEntry: String, AnalyticsToken {
+        case plan, trends
+        case dayRhythm = "day_rhythm"
     }
 }
 

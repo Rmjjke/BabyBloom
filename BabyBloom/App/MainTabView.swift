@@ -424,6 +424,8 @@ struct ProfileView: View {
         .bbReadableList()
         .bbScreenTitle("nav.profile".l)
         .task { await store.refreshEntitlements() }
+        .onChange(of: timeEntry) { _, entry in DayPlanUsage.record(.timeEntryChosen(.init(entry))) }
+        .onChange(of: ageFormat) { _, format in DayPlanUsage.record(.ageFormatChosen(.init(format))) }
         .sheet(isPresented: $showPaywall) {
             PaywallView(source: .settings)
         }

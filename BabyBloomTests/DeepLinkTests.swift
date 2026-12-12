@@ -59,7 +59,8 @@ final class DeepLinkTests: XCTestCase {
                                   hasBaby: false, pinnedNow: now.addingTimeInterval(-100), pinTicks: true,
                                   runningSleepID: UUID(), runningSleepStart: now.addingTimeInterval(-3000),
                                   lastSleepEnd: now.addingTimeInterval(-5000), hasLoggedASleep: true,
-                                  refusal: .overlap, refusalUntil: now.addingTimeInterval(100), rhythmOn: true)
+                                  refusal: .overlap, refusalUntil: now.addingTimeInterval(100), rhythmOn: true,
+                                  girl: true)
         let plain = BabyBloomEntry(date: now, babyName: "", lastFeedingTime: nil, sleepStartTime: nil,
                                    lastSleepDuration: nil, todayFeedingCount: 0, isAsleep: false, nextFeedingTime: nil)
         let later = full.at(now.addingTimeInterval(60))

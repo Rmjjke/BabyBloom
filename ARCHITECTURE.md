@@ -3152,8 +3152,21 @@ re-read `Configuration`, `TrackingOptions`, `ContextPlugin`, `Sessions`,
 | `sleep_reminder_switched` | `reminder`: `before_nap` \| `before_bedtime` \| `before_wake` \| `own`; `on`: Bool | `SleepRemindersView`, the three plan switches and the switch of any own reminder. Day plan |
 | `day_plan_opened` | `from`: `home` \| `sleep` | `DayPlanView(from:).onAppear`. Day plan |
 | `next_feeding_shown` | `line`: `next` \| `last` | `HomeSleepSection` with the card, from `Reading.dayPlanUses`. Day plan |
+| `plan_strip_seen` | `step`: `zero` \| `one` \| `two` \| `three` (the fitted plan's filled segments) | `DayPlanView`, keyed on what the screen shows (`uses(_:energy:)`). Day plan |
+| `plan_fit_switched` | `on`: Bool | `SleepScheduleView`, the fit switch's setter. Day plan |
+| `sleep_hint_shown` | `hint`: `fewer_naps` \| `week_bedtime` \| `week_wake` \| `bedtime_advice` (the week's hints only) | `HomeSleepModel.wasOnScreen`. Day plan |
+| `sleep_hint_tapped` | `hint` (as above); `button`: `action` \| `no` | `HomeSleepSection.act` / `HomeSleepModel.decline`. Day plan |
+| `plan_tomorrow_seen` | — | `DayPlanView`, while Tomorrow is on the screen. Day plan |
+| `energy_seen` | `state`: `zones` \| `sleeping` \| `past` | `DayPlanView`, from `DayPlanEnergy.kind`. Day plan |
+| `rhythm_part_opened` | `part`: `days` \| `trends` \| `day_rhythm` | `RhythmView`, on the part shown (the feed is `days`). Day plan |
+| `sleep_trends_seen` | `period`: `week` \| `month` \| `six_months` \| `year` | `RhythmTrendsView`, the charts only (a locked card is reported by its tap). Day plan |
+| `my_schedule_saved` | `action`: `fixed` \| `cleared` | `SleepScheduleStore.save` from the schedule screen when the fixed nap times changed (`napTimesChange`, by value: a new or moved time is a fix, fewer of the same a clear; a nap count edit that keeps them says nothing); never which time or how many. Day plan |
+| `time_entry_chosen` | `choice`: `wheels` \| `keypad` | `ProfileView`, on a change of the setting. Day plan |
+| `age_format_chosen` | `choice`: `automatic` \| `months_days` \| `months_decimal` | `ProfileView`, on a change of the setting. Day plan |
+| `widget_sleep_logged` | `action`: `fell_asleep` \| `woke_up` | `WidgetSleepTap.perform` on a saved start or stop (app process). Day plan |
+| `locked_card_tapped` | `entry`: `plan` \| `trends` \| `day_rhythm` | the locked card's tap in `DayPlanView` / `RhythmView`. Sent at once, as the `paywall_shown` it opens: a purchase step, not a moment of care |
 
-**The day plan's events are sent the next day.** Each of the eight events
+**The day plan's events are sent the next day.** Each of the events
 above marked "Day plan" happens at a moment of the baby's care — the card's
 state at 3:00, a sleep logged, a question after a stop — so none is sent when
 it happens: its own client time under the persistent id would rebuild the care
