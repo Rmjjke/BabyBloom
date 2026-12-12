@@ -122,6 +122,33 @@ final class SubscriptionManager {
         #endif
     }
 
+    /// Whether a Premium part or its lock may be drawn: nil while it is not
+    /// known. The store's answer in this process once it has given one;
+    /// before it, the last answer this phone received, so a later launch
+    /// draws what the last one did instead of nothing. A first launch has
+    /// neither and draws neither. `-BBForcePremium` is known at once.
+    ///
+    /// It decides drawing only, never the history window, a purchase or the
+    /// plan's mode, which keeps its own mirror.
+    var knownPremium: Bool? {
+        if hasResolvedEntitlements { return isPremium }
+        #if targetEnvironment(simulator)
+        if Self.forcePremiumOverride != nil { return isPremium }
+        #endif
+        return lastAnswer
+    }
+
+    /// The 1.6 parts sold with Premium are drawn: the release is on and
+    /// Premium is known to be held.
+    var showsRhythmPremium: Bool { ReleaseFlag.rhythm.isOn && knownPremium == true }
+
+    /// Local to this phone (never the App Group, never synced): the widget
+    /// draws no Premium part.
+    static let lastAnswerKey = "bb.premium.lastAnswer"
+    private let answers: UserDefaults
+    /// Read once at launch; only read until the store answers.
+    private let lastAnswer: Bool?
+
     /// How far back the activity lists may read — `nil` for unlimited.
     ///
     /// The one place the free history window meets the entitlement, so that
@@ -262,7 +289,11 @@ final class SubscriptionManager {
     /// Not private: the StoreKit tests build a manager per `SKTestSession` so
     /// each case starts from a clean entitlement state. Product code uses
     /// `shared` — the app injects exactly one instance into the environment.
-    init() {
+    /// - Parameter answers: where the last answer is kept; the tests pass
+    ///   their own, so a case never reads another's.
+    init(answers: UserDefaults = .standard) {
+        self.answers = answers
+        lastAnswer = answers.object(forKey: Self.lastAnswerKey) as? Bool
         transactionListener = listenForTransactions()
         #if targetEnvironment(simulator)
         startLapseLever()
@@ -410,6 +441,8 @@ final class SubscriptionManager {
         guard let active = await Self.scanEntitlement() else { return }
         isEntitled = active
         hasResolvedEntitlements = true
+        // Every answer, a lapse included, so the next launch draws as this one.
+        answers.set(isPremium, forKey: Self.lastAnswerKey)
         // Every answer, a transaction's included, settles the plan's mode and
         // its mirror; a lapse plans the reminders again by the table.
         SleepPlanModeSync.apply(SleepPlanModeSource.shared.noteEntitlement(isPremium))
