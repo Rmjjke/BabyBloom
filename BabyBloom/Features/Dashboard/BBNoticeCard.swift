@@ -10,6 +10,9 @@ struct BBNoticeCard: View {
     let onClose: () -> Void
     let onHideForToday: (SleepHint.Kind) -> Void
     let onTurnOff: (SleepHint.Kind) -> Void
+    var onDecline: () -> Void = {}
+
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         ZStack(alignment: .topTrailing) {
@@ -40,17 +43,59 @@ struct BBNoticeCard: View {
                 }
             }
             ForEach(notice.rows, id: \.label) { row($0) }
-            if let action = notice.action {
-                Button { onAction(action) } label: { BBActionLabel(action.title) }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("home.notice.action")
-            }
+            buttons
         }
         .bbCard()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.notice.\(notice.id)")
         // Before the control, which is drawn over it.
         .accessibilitySortPriority(1)
+    }
+
+    /// The action, and a week hint's "no" beside it while both fit on one
+    /// line; under it otherwise, and always at the accessibility sizes.
+    @ViewBuilder
+    private var buttons: some View {
+        if let action = notice.action, let decline = notice.decline {
+            let stacked = VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+                actionButton(action)
+                declineButton(decline)
+            }
+            if typeSize.isAccessibilitySize {
+                stacked
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: BBTheme.Spacing.md) {
+                        actionButton(action)
+                        declineButton(decline)
+                    }
+                    stacked
+                }
+            }
+        } else if let action = notice.action {
+            actionButton(action)
+        }
+    }
+
+    private func actionButton(_ action: SleepNoticeContent.Action) -> some View {
+        Button { onAction(action) } label: { BBActionLabel(action.title) }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("home.notice.action")
+    }
+
+    private func declineButton(_ title: String) -> some View {
+        Button(action: onDecline) {
+            Text(title)
+                .font(Self.textFont)
+                .foregroundStyle(BBTheme.Colors.primary)
+                .multilineTextAlignment(.leading)
+                .wordFitTypesetting()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("home.notice.decline")
     }
 
     private func paragraph(_ text: String) -> some View {

@@ -22,7 +22,7 @@ final class TransactionFailureFlagTests: XCTestCase {
     }
 
     func testACancelDoesNotSetTheFlag() {
-        let manager = SubscriptionManager()
+        let manager = SubscriptionManager.forTests()
         manager.recordTransactionError(SKError(.paymentCancelled))
         manager.recordTransactionError(StoreKitError.userCancelled)
 
@@ -31,7 +31,7 @@ final class TransactionFailureFlagTests: XCTestCase {
     }
 
     func testAGenuineFailureSetsTheFlagAndItStays() {
-        let manager = SubscriptionManager()
+        let manager = SubscriptionManager.forTests()
         manager.recordTransactionError(SubscriptionError.verificationFailed)
         XCTAssertTrue(manager.transactionFailedThisSession)
         XCTAssertNotNil(manager.purchaseError)

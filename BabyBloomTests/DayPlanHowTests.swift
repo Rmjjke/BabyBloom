@@ -6,12 +6,12 @@ import XCTest
 final class DayPlanHowTests: XCTestCase {
 
     private func body(_ id: SleepPlanStep) throws -> SpokenText {
-        try XCTUnwrap(DayPlanContent.howSteps.first { $0.id == id }).body
+        try XCTUnwrap(DayPlanContent.howSteps(mode: .table).first { $0.id == id }).body
     }
 
     func testTheSheetListsEveryStepInOrderWithTheGuideLineLast() {
-        let steps = DayPlanContent.howSteps
-        XCTAssertEqual(steps.map(\.id), SleepPlanStep.allCases)
+        let steps = DayPlanContent.howSteps(mode: .table)
+        XCTAssertEqual(steps.map(\.id), SleepPlanStep.allCases.filter { $0 != .fitted })
         XCTAssertEqual(steps.last?.id, .guide)
         XCTAssertEqual(steps.last?.body.shown, "dayplan.how.guide_body".l)
         XCTAssertEqual(Set(steps.map(\.id)).subtracting([.feeding, .guide]), SleepPlanStep.engineSteps)
@@ -19,6 +19,21 @@ final class DayPlanHowTests: XCTestCase {
             XCTAssertNotEqual(step.titleKey.l, step.titleKey, "a text for \(step)")
             XCTAssertNotEqual(step.bodyKey.l, step.bodyKey, "a text for \(step)")
         }
+    }
+
+    /// The fitted plan names the fit after the naps and says that earlier
+    /// records count within the 7 days; the table's sheet is 1.5's.
+    func testTheFittedSheetHasTheFitsStepAfterTheNaps() throws {
+        let fitted = DayPlanContent.howSteps(mode: .fitted)
+        XCTAssertEqual(fitted.map(\.id), SleepPlanStep.allCases)
+        let naps = try XCTUnwrap(fitted.firstIndex { $0.id == .naps })
+        XCTAssertEqual(fitted[naps + 1].id, .fitted)
+        XCTAssertEqual(fitted[naps + 1].title, "dayplan.how.fitted_title".l)
+        XCTAssertEqual(fitted[naps + 1].body.shown, "dayplan.how.fitted_body".l)
+        XCTAssertEqual(fitted.first { $0.id == .earlier }?.body.shown, "dayplan.how.earlier_body_fitted".l)
+        let table = DayPlanContent.howSteps(mode: .table)
+        XCTAssertFalse(table.contains { $0.id == .fitted })
+        XCTAssertEqual(table.first { $0.id == .earlier }?.body.shown, "dayplan.how.earlier_body".l)
     }
 
     /// The hours, the earliest bedtime and the limits are the engine's.

@@ -90,7 +90,7 @@ final class SheetFooterKeyboardTests: XCTestCase {
         let container: ModelContainer
         let baby: Baby
         let medicine: Medicine
-        let subscriptions = SubscriptionManager()
+        let subscriptions = SubscriptionManager.forTests()
 
         init() throws {
             container = try ModelContainer(

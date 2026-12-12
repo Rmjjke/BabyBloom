@@ -59,11 +59,51 @@ struct SleepWeek: Equatable, Sendable {
     }
 
     /// The week from the store, read over the same window as the fitted plan.
+    /// Home reads it at every refresh, so a week already read for the same
+    /// pieces on the same day is taken from memory; a saved sleep changes
+    /// the key, and nothing is stored.
     @MainActor
     static func read(in context: ModelContext, baby: Baby, now: Date, calendar: Calendar) -> SleepWeek {
         let start = SleepHistory.fetchStart(now: now, calendar: calendar)
         let window = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.startTime >= start || $0.endTime == nil })
         let pieces = ((try? context.fetch(window)) ?? []).map(SleepPiece.init)
-        return read(pieces, baby: baby.sleepTerms, now: now, calendar: calendar)
+            .sorted { ($0.start, $0.id.uuidString) < ($1.start, $1.id.uuidString) }
+        var hasher = Hasher()
+        for piece in pieces {
+            hasher.combine(piece.id)
+            hasher.combine(piece.start)
+            hasher.combine(piece.end)
+            hasher.combine(piece.type)
+        }
+        let terms = baby.sleepTerms
+        // A sleep still running, or one ending later, reads differently as
+        // the clock moves while its stored end stays the same: no key holds it.
+        guard pieces.allSatisfy({ $0.end.map { $0 <= now } ?? false }) else {
+            return read(pieces, baby: terms, now: now, calendar: calendar)
+        }
+        let key = SleepFitCache.Key(baby: baby.id, day: calendar.startOfDay(for: now), terms: terms,
+                                    fingerprint: hasher.finalize())
+        return SleepWeekCache.shared.week(for: key) { read(pieces, baby: terms, now: now, calendar: calendar) }
+    }
+}
+
+/// The weeks read in this process, in memory only, under the fit's key.
+@MainActor
+final class SleepWeekCache {
+    static let shared = SleepWeekCache()
+
+    private var entries: [(key: SleepFitCache.Key, week: SleepWeek)] = []
+
+    func week(for key: SleepFitCache.Key, read: () -> SleepWeek) -> SleepWeek {
+        if let hit = entries.first(where: { $0.key == key }) { return hit.week }
+        let week = read()
+        // The present moment's week and one more: a past moment's reading
+        // (a sleep's type) must not push today's out.
+        entries = Array((entries + [(key, week)]).suffix(2))
+        return week
+    }
+
+    func reset() {
+        entries.removeAll()
     }
 }

@@ -5,13 +5,15 @@ import SwiftUI
 /// computes nothing; it reads the model again on the card's minute tick.
 struct DayPlanView: View {
     @State private var screen = HomeSleepScreen()
+    @Environment(SubscriptionManager.self) private var store
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @AccessibilityFocusState private var focusedHeader: Header?
     /// The schedule screen's switch, read again each time the screen shows.
     @State private var balanceOn = SleepPlanDeviceSettings().balanceOn
     @State private var showsHow = false
+    @State private var showsSchedule = false
 
-    private enum Header: Hashable { case top, summary, next, done, balance }
+    private enum Header: Hashable { case top, summary, next, done, balance, tomorrow }
 
     /// Which row opened it, for the analytics report.
     private let entry: AnalyticsEvent.PlanEntry
@@ -31,16 +33,19 @@ struct DayPlanView: View {
         let next: Int
         let done: Int
         let balance: Bool
+        let strip: Int?
+        let mark: Bool
+        let tomorrow: Bool
     }
 
     var body: some View {
         let reading = home.reading
-        let content = reading.map { DayPlanContent($0.list, card: $0.card) }
+        let content = reading.map(planContent)
         ScrollView {
             VStack(alignment: .leading, spacing: BBTheme.Spacing.lg) {
                 BBScreenHeading(title: "dayplan.title".l, topPadding: 0)
                 if let content { sections(content) }
-                how
+                lastCard
             }
             .padding(.horizontal, BBTheme.Spacing.md)
             .padding(.top, BBTheme.Spacing.md)
@@ -48,7 +53,8 @@ struct DayPlanView: View {
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25),
                        value: content.map {
                            Shape(state: reading?.now.card.state, notes: $0.notes.map(\.id), summary: $0.summary != nil,
-                                 next: $0.next.count, done: $0.done.count, balance: balanceOn && $0.balance != nil)
+                                 next: $0.next.count, done: $0.done.count, balance: balanceOn && $0.balance != nil,
+                                 strip: $0.strip?.filled, mark: $0.showsMark, tomorrow: $0.tomorrow != nil)
                        })
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
@@ -60,15 +66,30 @@ struct DayPlanView: View {
             home.refresh()
             DayPlanUsage.record(.planOpened(entry))
         }
-        .sheet(isPresented: $showsHow) { DayPlanHowSheet() }
+        .sheet(isPresented: $showsHow) { DayPlanHowSheet(mode: home.reading?.mode ?? .table) }
+        .navigationDestination(isPresented: $showsSchedule) { SleepScheduleView() }
         .homeSleepPresentations(screen)
         .task(id: screen.focus) { await moveFocus() }
     }
 
+    private func planContent(_ reading: HomeSleepModel.Reading) -> DayPlanContent {
+        DayPlanContent(reading, premium: store.showsRhythmPremium)
+    }
+
     @ViewBuilder
     private func sections(_ content: DayPlanContent) -> some View {
-        if !content.notes.isEmpty {
+        if let strip = content.strip {
+            BBPlanStrip(filled: strip.filled, texts: strip.texts)
+                .accessibilityIdentifier("dayplan.strip")
+                .transition(.opacity)
+        }
+        if content.showsMark || !content.notes.isEmpty {
             VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+                if content.showsMark {
+                    BBPlanMark(text: "dayplan.mark".l)
+                        .accessibilityIdentifier("dayplan.mark")
+                        .transition(.opacity)
+                }
                 ForEach(content.notes, id: \.id) { note in
                     Text(note.text)
                         .font(Self.textFont)
@@ -117,10 +138,58 @@ struct DayPlanView: View {
                 }
             }
         }
+        // After the balance, which is about today.
+        if let tomorrow = content.tomorrow {
+            VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+                section("dayplan.tomorrow_title".l, .tomorrow, id: "dayplan.tomorrow") {
+                    rows(tomorrow, prefix: "dayplan.tomorrow")
+                }
+                text(SpokenText("dayplan.tomorrow_note".l))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityIdentifier("dayplan.tomorrow.note")
+            }
+            .transition(.opacity)
+        }
     }
 
-    /// "How the Plan Works": the last part, a whole-row button with no
-    /// chevron, since it opens a sheet. The sheet takes the focus.
+    /// The last card: the way to the schedule, then "How the Plan Works".
+    private var lastCard: some View {
+        VStack(spacing: 0) {
+            if ReleaseFlag.rhythm.isOn {
+                scheduleRow
+                Divider()
+            }
+            how
+        }
+        .bbCard()
+    }
+
+    /// The schedule screen, pushed in this screen's stack; the row has its
+    /// name in Settings.
+    private var scheduleRow: some View {
+        Button { showsSchedule = true } label: {
+            HStack(spacing: BBTheme.Spacing.sm) {
+                Text("schedule.title".l)
+                    .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
+                    .foregroundStyle(BBTheme.Colors.primary)
+                    .multilineTextAlignment(.leading)
+                    .wordFitTypesetting()
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: BBTheme.Spacing.sm)
+                Image(systemName: "chevron.forward")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(BBTheme.Colors.textSecondary)
+                    .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(BBScaleButtonStyle())
+        .accessibilityIdentifier("dayplan.schedule")
+    }
+
+    /// "How the Plan Works": a whole-row button with no chevron, since it
+    /// opens a sheet. The sheet takes the focus.
     private var how: some View {
         Button { showsHow = true } label: {
             Text("dayplan.how.title".l)
@@ -134,7 +203,6 @@ struct DayPlanView: View {
         }
         .buttonStyle(BBScaleButtonStyle())
         .accessibilityIdentifier("dayplan.how")
-        .bbCard()
     }
 
     // MARK: Parts
@@ -196,21 +264,7 @@ struct DayPlanView: View {
     }
 
     private func rows(_ rows: [DayPlanContent.Row], prefix: String) -> some View {
-        VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                if index > 0 { Divider() }
-                Group {
-                    switch row {
-                    case .sleep(let type, let time, let duration, let inSchedule):
-                        BBPlanRow(type: type, time: time, duration: duration,
-                                  footer: inSchedule.map { BBPlanRow.Footer(label: $0.label, value: $0.value) })
-                    case .awake(let label, let value):
-                        BBPlanAwakeRow(label: label, value: value)
-                    }
-                }
-                .accessibilityIdentifier("\(prefix).\(index)")
-            }
-        }
+        DayPlanRows(rows: rows, prefix: prefix)
     }
 
     /// The card's own action, with its words and what it does.
@@ -244,18 +298,43 @@ struct DayPlanView: View {
         guard let target = screen.focus else { return }
         try? await Task.sleep(for: .seconds(SavedRowCueModel.focusDelay))
         if !Task.isCancelled, let reading = home.reading {
-            let content = DayPlanContent(reading.list, card: reading.card)
+            let content = planContent(reading)
             focusedHeader = content.top != nil ? .top
                 : content.summary != nil ? .summary
                 : !content.next.isEmpty ? .next
                 : !content.done.isEmpty ? .done
-                : balanceOn && content.balance != nil ? .balance : nil
+                : balanceOn && content.balance != nil ? .balance
+                : content.tomorrow != nil ? .tomorrow : nil
         }
         if screen.focus == target { screen.focus = nil }
     }
 
     private static var textFont: Font {
         BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded)
+    }
+}
+
+/// A section's rows, read only: none of them is a button.
+struct DayPlanRows: View {
+    let rows: [DayPlanContent.Row]
+    let prefix: String
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                if index > 0 { Divider() }
+                Group {
+                    switch row {
+                    case .sleep(let type, let time, let duration, let inSchedule):
+                        BBPlanRow(type: type, time: time, duration: duration,
+                                  footer: inSchedule.map { BBPlanRow.Footer(label: $0.label, value: $0.value) })
+                    case .awake(let label, let value):
+                        BBPlanAwakeRow(label: label, value: value)
+                    }
+                }
+                .accessibilityIdentifier("\(prefix).\(index)")
+            }
+        }
     }
 }
 

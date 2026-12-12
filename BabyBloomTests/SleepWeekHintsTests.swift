@@ -159,7 +159,7 @@ final class SleepWeekHintsSeedTests: XCTestCase {
     private func model(_ store: SeededStore, mode: SleepPlanMode = .fitted) -> HomeSleepModel {
         let week = self.week(store)
         return HomeSleepModel(settings: settings, context: { store.context }, storePutDown: { _ in },
-                              mode: { mode }, week: { _ in week })
+                              mode: { mode }, week: { _, _ in week })
     }
 
     // MARK: The order
@@ -227,7 +227,7 @@ final class SleepWeekHintsSeedTests: XCTestCase {
         var asked = 0
         func model(_ mode: SleepPlanMode) -> HomeSleepModel {
             HomeSleepModel(settings: settings, context: { store.context }, storePutDown: { _ in },
-                           mode: { mode }, week: { _ in asked += 1; return week })
+                           mode: { mode }, week: { _, _ in asked += 1; return week })
         }
         let table = model(.table)
         table.refresh(now: moment)
@@ -292,6 +292,33 @@ final class SleepWeekHintsSeedTests: XCTestCase {
         }
     }
 
+    // MARK: The actions
+
+    /// Each action stores the schedule it names, from Home, and the hint it
+    /// answered has nothing left to say.
+    func testTheActionsStoreTheirSchedule() throws {
+        let naps = try store(.napTransition, manualNaps: 3)
+        let (napsMoment, napsHint) = try firstMoment(naps, showing: .fewerNaps)
+        guard case .fewerNaps(let offer) = napsHint else { return XCTFail("\(napsHint)") }
+        let napsModel = model(naps)
+        napsModel.refresh(now: napsMoment)
+        napsModel.setNaps(offer.to, now: napsMoment)
+        XCTAssertEqual(naps.baby.sleepNapCountManual, offer.to)
+        if case .hint(let shown)? = try notice(naps, at: napsMoment) { XCTAssertNotEqual(shown.kind, .fewerNaps) }
+
+        let wake = try store(.wakeShift)
+        let (wakeMoment, wakeHint) = try firstMoment(wake, showing: .weekWake)
+        guard case .weekWake(.shift(_, let wakeMinutes, let bedtimeMinutes)) = wakeHint else {
+            return XCTFail("\(wakeHint)")
+        }
+        let wakeModel = model(wake)
+        wakeModel.refresh(now: wakeMoment)
+        wakeModel.moveBoth(wake: wakeMinutes, bedtime: bedtimeMinutes, now: wakeMoment)
+        XCTAssertEqual(wake.baby.sleepWakeMinutes, wakeMinutes)
+        XCTAssertEqual(wake.baby.sleepBedtimeMinutes, bedtimeMinutes)
+        if case .hint(let shown)? = try notice(wake, at: wakeMoment) { XCTAssertNotEqual(shown.kind, .weekWake) }
+    }
+
     func testHideForTodayOnTheBedtimeShiftIsAlsoItsNo() throws {
         let store = try store(.bedtimeShift)
         let (moment, hint) = try firstMoment(store, showing: .weekBedtime)
@@ -325,6 +352,35 @@ final class SleepWeekHintsSeedTests: XCTestCase {
         let shown = try XCTUnwrap(settings.bedtimeAdviceShown(babyID: store.baby.id))
         XCTAssertTrue(calendar.isDate(shown, inSameDayAs: moment))
         XCTAssertEqual(try notice(store, at: moment), .hint(hint), "it stays through the date it first showed")
+    }
+
+    /// Home's own week, read from the store: the advice's first date is
+    /// written once it has been on Home, not when the reading finds it.
+    func testWithTheStoredWeekTheAdvicesDateIsWrittenOnlyOnceOnHome() throws {
+        SleepWeekCache.shared.reset()
+        let store = try store(.bedtimeAdvice)
+        let (moment, hint) = try firstMoment(store, showing: .bedtimeAdvice)
+        let model = HomeSleepModel(settings: settings, context: { store.context }, storePutDown: { _ in },
+                                   mode: { .fitted })
+        model.refresh(now: moment)
+        XCTAssertEqual(model.reading?.now.notice, .hint(hint))
+        XCTAssertEqual(model.reading?.mode, .fitted)
+        XCTAssertNotNil(model.reading?.fitStatus)
+        XCTAssertNil(settings.bedtimeAdviceShown(babyID: store.baby.id))
+        model.refresh(now: moment.addingTimeInterval(60))
+        XCTAssertNil(settings.bedtimeAdviceShown(babyID: store.baby.id), "a second reading writes nothing either")
+        model.wasOnScreen(.hint(hint))
+        let shown = try XCTUnwrap(settings.bedtimeAdviceShown(babyID: store.baby.id))
+        XCTAssertTrue(calendar.isDate(shown, inSameDayAs: moment))
+    }
+
+    func testTheTablesReadingHasNoFitStatus() throws {
+        let store = try store(.bedtimeAdvice)
+        let model = HomeSleepModel(settings: settings, context: { store.context }, storePutDown: { _ in },
+                                   mode: { .table })
+        model.refresh(now: store.now)
+        XCTAssertEqual(model.reading?.mode, .table)
+        XCTAssertNil(model.reading?.fitStatus)
     }
 
     // MARK: Levers

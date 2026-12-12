@@ -314,7 +314,7 @@ final class MoreSettingsRowsWordFitTests: XCTestCase {
         let container = try container(babyName: babyName)
         let baby = try XCTUnwrap(try container.mainContext.fetch(FetchDescriptor<Baby>()).first)
         let view = NavigationStack { ProfileView() }
-            .environment(SubscriptionManager())
+            .environment(SubscriptionManager.forTests())
             .modelContainer(container)
         let root = try accessibility.host(view, size: screen, bold: bold)
         RunLoop.main.run(until: Date().addingTimeInterval(0.5))

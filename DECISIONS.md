@@ -14,6 +14,27 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — A Premium part is drawn from the last known answer, and gates nothing else
+
+Tomorrow, the fit switch and the week's four hidden-hint names are drawn only
+once Premium is known: the store's answer in this process, or before it the
+last answer this phone received, kept in the standard defaults on every
+answer, a lapse included. A first launch knows nothing and draws neither the
+part nor a lock. This mirror decides drawing only; the plan's mode keeps its
+own mirror and rule, and the history window, a purchase and the reminders
+never read this one.
+
+**Why.** StoreKit answers a moment after the first screen is drawn. Without a
+mirror, a Premium parent on every launch would see the free screen flash and
+change; with the mode's mirror alone, a Premium parent who switched the fit
+off would lose Tomorrow and the switch until the answer. The last answer is
+right on almost every launch and corrects itself within a second when it is
+not. It stays on the phone (not the App Group, not synced) because only this
+process draws these parts, and a stale answer on another device would be
+wrong for longer. Keeping it out of the mode, the history and the purchase
+means a wrong guess can show or hide a part for a moment, but never changes
+what is planned, stored or sold.
+
 ## 2026-12-11 — The week's hints wait for a calm moment and rest after a "no"
 
 The four hints read from the history (fewer naps may suit, the week's bedtime,

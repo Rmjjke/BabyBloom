@@ -24,11 +24,16 @@ private struct SleepScheduleForm: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(SubscriptionManager.self) private var store
     @State private var held = SleepScheduleEdit.Held()
     @State private var now = AppClock.now
     @State private var hiddenHints = SleepPlanDeviceSettings().hiddenHints
     @State private var earlierMinutes = SleepPlanDeviceSettings().earlierMinutes
     @State private var balanceOn = SleepPlanDeviceSettings().balanceOn
+    // The mode is not observable and a pinned clock never moves `now`, so
+    // both are read into state: at the start, on a refresh and on a switch.
+    @State private var fitOn = SleepPlanDeviceSettings().fitsPlan
+    @State private var fit: SleepFit?
     @AccessibilityFocusState private var focusedTime: SleepScheduleEdit.Time?
     @AccessibilityFocusState private var napsFocused: Bool
 
@@ -47,6 +52,9 @@ private struct SleepScheduleForm: View {
             }
             if edit.row != nil {
                 Section { naps(edit) }
+                if store.showsRhythmPremium {
+                    fitted(paused: false)
+                }
             }
             preview(edit)
             hints
@@ -58,6 +66,9 @@ private struct SleepScheduleForm: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             refresh()
         }
+        // A store answer can change the mode while the screen is open: a lapse
+        // must take the fitted preview away, a purchase bring it.
+        .onReceive(SleepPlanModeSync.publisher) { refresh() }
         .onChange(of: edit.ageMonths) { change { $0.settle() } }
     }
 
@@ -86,6 +97,30 @@ private struct SleepScheduleForm: View {
                           change { $0.backToAuto() }
                           afterVoiceOverMoves { napsFocused = true }
                       })
+    }
+
+    /// - Parameter paused: times are fixed by hand, so the fit waits. Nothing
+    ///   fixes them yet.
+    private func fitted(paused: Bool) -> some View {
+        Section {
+            SettingsSwitchRow(title: "schedule.fitted_switch".l,
+                              hint: "schedule.fitted_hint".l,
+                              systemImage: "sparkles",
+                              isOn: Binding(get: { fitOn },
+                                            set: { isOn in
+                                                SleepPlanModeSync.apply(SleepPlanModeSource.shared.setFitSwitch(isOn))
+                                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
+                                                    refresh()
+                                                }
+                                            }))
+                .tint(BBTheme.Colors.primary)
+                .accessibilityIdentifier("schedule.fitted")
+        } footer: {
+            if paused {
+                SleepScheduleFooter("schedule.fitted_paused".l)
+                    .accessibilityIdentifier("schedule.fitted.paused")
+            }
+        }
     }
 
     private func preview(_ edit: SleepScheduleEdit) -> some View {
@@ -122,9 +157,10 @@ private struct SleepScheduleForm: View {
                                             }))
                 .tint(BBTheme.Colors.primary)
                 .accessibilityIdentifier("schedule.hints")
-            NavigationLink(destination: HiddenHintsView(hidden: $hiddenHints, hintsOn: hintsOn)) {
+            NavigationLink(destination: HiddenHintsView(hidden: $hiddenHints, hintsOn: hintsOn,
+                                                        premium: store.showsRhythmPremium)) {
                 SettingsValueRowLabel(title: "planhint.hidden_title".l,
-                                      value: "\(HiddenHintsView.kinds(hiddenHints).count)",
+                                      value: "\(HiddenHintsView.kinds(hiddenHints, premium: store.showsRhythmPremium).count)",
                                       systemImage: "eye.slash.fill")
             }
             .accessibilityIdentifier("schedule.hidden")
@@ -179,7 +215,8 @@ private struct SleepScheduleForm: View {
                                  held: held.times(over: saved),
                                  ageMonths: SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
                                                                                gestationalWeeks: baby.gestationalWeeks,
-                                                                               now: moment))
+                                                                               now: moment),
+                                 fit: fit)
     }
 
     /// Applies one change at today's age, stores what it saved and keeps what
@@ -193,6 +230,8 @@ private struct SleepScheduleForm: View {
             now = moment
             SleepScheduleStore.save(after.saved, to: baby, from: .schedule, in: modelContext)
             held = SleepScheduleEdit.Held(times: after.held, over: after.saved)
+            // The saved times are part of what the fit reads.
+            fit = readFit(at: moment)
         }
         announce(after, saysNaps: saysNaps, saysFit: before.misfit == nil && after.misfit != nil)
     }
@@ -204,6 +243,13 @@ private struct SleepScheduleForm: View {
         hiddenHints = settings.hiddenHints
         earlierMinutes = settings.earlierMinutes
         balanceOn = settings.balanceOn
+        fitOn = settings.fitsPlan
+        fit = readFit(at: now)
+    }
+
+    private func readFit(at moment: Date) -> SleepFit? {
+        SleepFitSource.fit(mode: SleepPlanModeSource.shared.mode, in: modelContext, baby: baby, now: moment,
+                           calendar: .current)
     }
 
     // MARK: VoiceOver

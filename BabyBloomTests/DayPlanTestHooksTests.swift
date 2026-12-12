@@ -78,6 +78,8 @@ final class DayPlanTestHooksTests: XCTestCase {
             "BabyBloom/Core/SleepSchedule/SleepPlanDeviceSettings+Timer.swift",
             "BabyBloom/Services/SleepScheduleStore.swift",
             "BabyBloom/Features/Dashboard/HomeSleepModel.swift",
+            "BabyBloom/Features/DayPlan/DayPlanContent.swift",
+            "BabyBloom/Features/DayPlan/DayPlanView.swift",
             "BabyBloom/Features/Dashboard/HomeSleepSection.swift",
             "BabyBloom/Features/Dashboard/HomeSleepScreen.swift",
             "BabyBloom/Features/Dashboard/SleepCardContent.swift",
