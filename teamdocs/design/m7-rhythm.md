@@ -753,14 +753,14 @@ One field, the same in every place. The time is typed on the number pad and appl
 
 | part | spec |
 |---|---|
-| box | hugs its text, as the chip does. The chip on iOS 26.3, "09:00" at Large: 70 × 36 pt (±1). Padding at Large 12 at the sides, 8 at the top and bottom, both scaled with `.body` |
+| box | the width of the widest value on its clock ("00:00" on a 24-hour clock, "12:00 PM" on a 12-hour one, in the locale's format), at rest as in focus and while typing, so the box never changes width with its value; it does not hug its text. The text is centred in it. The chip on iOS 26.3, "09:00" at Large: 70 × 36 pt (±1), which a 24-hour value with monospaced digits fills exactly. Padding at Large 12 at the sides, 8 at the top and bottom, both scaled with `.body` |
 | shape | iOS 26: a capsule. iOS 17 and 18: the chip's rounded rectangle, its corner measured on an iOS 17 runtime |
 | fill | the chip's own, the system's tertiary fill (118, 118, 128 at 12 % in light and 24 % in dark; over BBSurface in light 239, 239, 240), so the field and the date chip beside it are one fill in every mode, Increase Contrast included (proposed: the one system colour in the app's views) |
 | text | the system font (SF Pro, the chip's; not rounded), 17 regular relative to `.body`, 20.0 pt line, letter-spacing 0, monospaced digits, BBTextPrimary, centred, one line, never cut or scaled down |
 | value | the locale's short time on the device's clock, as the chip writes it ("09:00", "9:00 AM", «09:00»); the AM or PM symbol where the locale's format puts it (after the digits in en, before them in ko, ja and zh) |
 | behind it | BBSurface in every place listed. The two lighter texts of an entry need it: BBTextSecondary and BBPrimary read 4.87 / 4.62 and 4.87 / 4.65 on the fill over BBSurface, and 4.47 over BBBackground in light |
 
-**Text sizes and 320 pt.** The text follows the app's sizes up to AX2: 17, 19, 21 and 23 from Large to xxxLarge, 28 at AX1, 33 at AX2, the padding with it. At AX2 "00:00" is about 136 wide and a 12-hour value ("12:00 PM") about 190. On a 320 pt phone a card's content is 256 (320 − 2 × 16 − 2 × 16): the date-and-time field is stacked from AX1 and the field stands alone on its line, whole. The schedule rows go to their stacked form at the sizes they do with the chip, since the field measures the same. The check: the field's frame matches the chip's within 1 pt at Large, xxxLarge, AX1 and AX2, in en and de, on both clocks, on a 320 pt and a 402 pt width.
+**Text sizes and 320 pt.** The text follows the app's sizes up to AX2: 17, 19, 21 and 23 from Large to xxxLarge, 28 at AX1, 33 at AX2, the padding with it. At AX2 "00:00" is about 136 wide and a 12-hour value ("12:00 PM") about 190. On a 320 pt phone a card's content is 256 (320 − 2 × 16 − 2 × 16): the date-and-time field is stacked from AX1 and the field stands alone on its line, whole. The schedule rows go to their stacked form at the sizes they do with the chip, since the field measures the same. The check: the field's frame matches the chip's within 1 pt when the chip shows the clock's widest value ("00:00", "12:00 PM"), at Large, xxxLarge, AX1 and AX2, in en and de, on both clocks, on a 320 pt and a 402 pt width; the field's width is the same for every value on one clock.
 
 **States.**
 
@@ -798,7 +798,7 @@ The colours change at once, with no animation and no shake.
 
 **How an entry ends** (numbered for the tests):
 
-1. An entry ends with "Done", Return on a hardware keyboard, Save on the screen, a tap outside the field, focus moving to another field (Tab included), or the pad swiped away. Escape on a hardware keyboard drops the entry: no change.
+1. An entry ends with "Done", Return on a hardware keyboard, Save on the screen, a touch-down anywhere outside the field (the start of a scroll included, read at the touch, not at its lift; a touch on Save is Save, so a wrong entry there stays open by rule 4 and is not put back by rule 5), focus moving to another field (Tab included), or the pad swiped away. Escape on a hardware keyboard drops the entry: no change.
 2. An entry that reads as a time inside the range, after the step, is applied at once and the field shows it. Nothing is applied while typing: the plan, the screen's checks and Save read the value only after the end.
 3. An entry with nothing typed ends with no change and no line. On a 12-hour clock, a half changed on the bar with no digit typed is an entry: the value with the other half, which goes through the range check (and the step) as any entry does, so it applies by rule 2 or is wrong by rules 4 and 5.
 4. A wrong entry ended by "Done", Return or Save does not end: the pad stays, the digits stay and are taken (the next digit starts again), the field shows its wrong state, the reason line appears, one error haptic plays (`UINotificationFeedbackGenerator`, `.error`) and VoiceOver announces the reason. Save saves nothing.
