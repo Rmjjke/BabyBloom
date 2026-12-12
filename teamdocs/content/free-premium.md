@@ -19,7 +19,7 @@ wrong too.
 | Pediatrician report | The report on screen (averages) | Its PDF (Share) |
 | Export | — | PDF and CSV |
 | Day plan (from 1.5) | The plan by the times usual at the baby's age: the next sleep and the next feeding on Home, the plan screen, the plan hints of 1.5, the notices, the sleep schedule | From 1.6: the plan fitted to the baby's last 7 full days (the strip that counts the days, the mark, the "Fit to Your Baby" switch), "Tomorrow", and the hints that read the sleep history (one nap fewer, bedtime and wake time over 7 days, the bedtime advice) |
-| Rhythm (from 1.6) | Sleep by Day (the day-by-day list, within the free 15 days), Baby's Energy, fixed times in the sleep schedule | Sleep trends; Day Rhythm with its day review and its notes |
+| Rhythm (from 1.6) | Sleep by Day (the day-by-day list, within the free 15 days; older days sit behind the history lock), Baby's Energy, Nap Times in the sleep schedule, the Time Entry and Age Format settings | Sleep Trends; Day Rhythm with its day review, its note at the top and the "Last 7 days" cards. Each has a named locked card for a free parent ("See …") |
 | Reminders | All of them | — |
 | Widgets, Live Activity | All of them, the widget's sleep button included | — |
 

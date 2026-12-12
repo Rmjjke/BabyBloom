@@ -949,7 +949,7 @@ calls `PluralFamily.ageDays.text(days)` and never builds a key. The category
 comes from the CLDR operands of the number **as shown** — n, i, v, f, t —
 through `SupportedLanguage.pluralCategory`, a table of the 15 languages' CLDR
 rules in code: «1,0» has v = 1, so ru reads «1,0 коридора» and es «1,0»
-takes `.one`. A decimal family (`trend.drop`) is shown with `appDecimal`'s
+takes `.one`. A decimal family (`trend.drop`, `age.months_decimal`) is shown with `appDecimal`'s
 digits and passed as `%@`; the category is read from those same digits, so
 0.96 shown as «1,0» is the 1.0 row. Lookup: the language's category → its
 `.other` → English's category for the number → English's `.other` → the key.

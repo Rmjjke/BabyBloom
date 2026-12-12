@@ -141,6 +141,20 @@ enum PluralFamily: String, CaseIterable, Sendable {
     /// The fewer-naps hint's two buttons: «Switch to 2 Naps», «Keep 3 Naps».
     case planHintSetNaps = "planhint.set_naps"
     case planHintKeepNaps = "planhint.keep_naps"
+    /// A day of the rhythm feed read aloud: «2 night wakings», «3 naps».
+    case rhythmWakings = "rhythm.a11y.wakings"
+    case rhythmNaps = "rhythm.a11y.naps"
+    /// Sleep trends: «average of 7 days» and the body of the not-enough card.
+    case rhythmTrendsAverageOf = "rhythm.trends.average_of"
+    case rhythmTrendsNotEnoughBody = "rhythm.trends.not_enough_body"
+    /// Day Rhythm: the days still needed, under the key line and in the
+    /// not-enough card; the day review's «compared with 7 days».
+    case dayRhythmMoreDays = "rhythm.day_rhythm.more_days"
+    case dayRhythmNotEnoughBody = "rhythm.day_rhythm.not_enough_body"
+    case rhythmReviewBasis = "rhythm.review.basis"
+    /// «2.5 months», the age in months with one decimal (the age format
+    /// setting). The decimal picks the category: ru «2,5 месяца».
+    case ageMonthsDecimal = "age.months_decimal"
 
     /// What the template's one argument is: an Int (`%d`), or a decimal shown
     /// with this many fraction digits and passed as text (`%@`).
@@ -151,7 +165,7 @@ enum PluralFamily: String, CaseIterable, Sendable {
 
     var kind: Kind {
         switch self {
-        case .trendDrop: return .decimal(fractionDigits: 1)
+        case .trendDrop, .ageMonthsDecimal: return .decimal(fractionDigits: 1)
         default: return .integer
         }
     }

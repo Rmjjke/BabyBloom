@@ -67,6 +67,23 @@ final class PluralRulesTests: XCTestCase {
         XCTAssertEqual(PluralFamily.trendDrop.text(1.5), "Ha bajado alrededor de\u{00A0}1.5\u{00A0}espacios" + tail)
     }
 
+    /// The age in decimal months: a shown decimal never reads singular in
+    /// Russian or English, while French singular runs below 2.
+    func testTheDecimalMonthsAge() {
+        let previous = LocalizationManager.shared.currentLanguage
+        defer { LocalizationManager.shared.setLanguage(previous) }
+        LocalizationManager.shared.setLanguage("ru")
+        XCTAssertEqual(PluralFamily.ageMonthsDecimal.text(2.5), "2,5\u{00A0}месяца")
+        XCTAssertEqual(PluralFamily.ageMonthsDecimal.text(5.0), "5,0\u{00A0}месяца")
+        LocalizationManager.shared.setLanguage("en")
+        XCTAssertEqual(PluralFamily.ageMonthsDecimal.text(1.0), "1.0\u{00A0}months")
+        LocalizationManager.shared.setLanguage("fr")
+        XCTAssertEqual(PluralFamily.ageMonthsDecimal.text(1.5), "1,5\u{00A0}mois")
+        LocalizationManager.shared.setLanguage("ru")
+        XCTAssertEqual(PluralFamily.rhythmWakings.text(21), "21 пробуждение")
+        XCTAssertEqual(PluralFamily.rhythmWakings.text(5), "5 пробуждений")
+    }
+
     // MARK: CLDR samples
 
     /// The integer samples CLDR lists for each category, per rule family.
@@ -157,8 +174,12 @@ final class PluralRulesTests: XCTestCase {
     }
 
     func testEveryFamilyNamesItsKind() {
-        XCTAssertEqual(PluralFamily.trendDrop.kind, .decimal(fractionDigits: 1))
-        for family in PluralFamily.allCases where family != .trendDrop {
+        let decimals: [PluralFamily] = [.trendDrop, .ageMonthsDecimal]
+        for family in decimals {
+            XCTAssertEqual(family.kind, .decimal(fractionDigits: 1), "\(family)")
+            XCTAssertEqual(family.arguments, ["1@"], "\(family)")
+        }
+        for family in PluralFamily.allCases where !decimals.contains(family) {
             XCTAssertEqual(family.kind, .integer, "\(family)")
         }
         XCTAssertEqual(PluralFamily.ageDays.key(.many), "age.days.many")

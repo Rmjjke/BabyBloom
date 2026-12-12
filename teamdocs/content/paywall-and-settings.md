@@ -54,6 +54,16 @@ Each row that looks tappable does one thing.
   names only what is sent and never says "anonymous", because the install
   keeps one random id. The rule for a switch's line: `voice.md` § Surface
   rules.
+- Time Entry (`settings.time_entry`, from 1.6) is a choice of two: Wheels /
+  «Прокрутка» and Keypad / «Клавиатура». Each has a second line that says
+  how a time is entered; it does not repeat the choice's word.
+- Age Format (`settings.age_format`, from 1.6): Automatic, Months and Days,
+  Months with a Decimal. The second line of each choice is the baby's own
+  age in that format, written by the app; before a baby exists it reads
+  "For example, %@" (`settings.age_format.sample_fmt`) with a sample age. No
+  number is typed into a text, so the decimal sign follows the locale. Months
+  with a Decimal is listed only in a language whose plural rules have a form
+  for a decimal.
 
 ## Changes
 
@@ -77,3 +87,5 @@ Each row that looks tappable does one thing.
 - 2026-12-11 — 1.6 (en, ru): new row f7 for the fitted plan and tomorrow's
   plan in place of f1; f5 names sleep trends and Day Rhythm; the headline
   is kept. The other 13 languages follow.
+- 2026-12-11 — 1.6, second wave (en, ru): the Time Entry and Age Format
+  settings.
