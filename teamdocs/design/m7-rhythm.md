@@ -79,11 +79,11 @@ The shell is the 1.5 shell: parts lg 24 apart, horizontal padding md 16, top md 
 
 It shows **only** with Premium, the fit on and no time fixed in My schedule, while fewer than 3 full days are counted. It is also absent at night-only (state 14 of the card): with no naps there is nothing to fit.
 
-| step | full days counted | segments | text (working) |
+| step | full days counted | segments | text (as built, en) |
 |---|---|---|---|
-| 0 | none | ▭ ▭ ▭ | "Log the sleeps" |
-| 1 | 1 | ▬ ▭ ▭ | "1 of 3 days counted" |
-| 2 | 2 | ▬ ▬ ▭ | "2 of 3 days counted" · second text "The plan is still approximate" |
+| 0 | none | ▭ ▭ ▭ | "Log every sleep of one day, from the morning wake to bedtime." (`dayplan.strip_start`) |
+| 1 | 1 | ▬ ▭ ▭ | "1 of 3 full days counted" (plural family `dayplan.strip_counted`) |
+| 2 | 2 | ▬ ▬ ▭ | "2 of 3 full days counted" · second text "The plan is still approximate." (`dayplan.strip_approx`) |
 | — | 3 or more | the strip is gone | the mark may show (§ 1.4) |
 
 | part | spec |
@@ -296,7 +296,7 @@ The texts of 1.6 are not written yet, so this section gives **budgets** and the 
 - **No working text yet:** Tomorrow's note, the paused line, the lapse notice's close label, and the four names of hints 9–12 in Hidden hints.
 - **Possible words, not final:** the strip's three steps, "Fitted to your baby", "Tomorrow", the locked card's title and teaser, "Fit to Your Baby" with its line, every hint 9–12 text, action and "no", and the lapse notice. Each direction of a hint is a whole text of its own.
 - **Reused as they are:** "Sleep Schedule" (the Settings row's words), "How This Plan Works", "Wake time", "Night Sleep", "Time awake", "In your schedule", `premium.locked_hint`, `premium.opens_a11y_hint`.
-- **A count is a plural family:** "Set 2 Naps", "Keep 3 Naps" and "1 of 3 days counted" each take one.
+- **A count is a plural family:** "Set 2 Naps", "Keep 3 Naps" and "1 of 3 full days counted" each take one.
 - **The word "fitted"** stands only where the mark may show, and in the switch and the locked card, which describe the feature. No strip step uses it.
 
 ### 1.16 Components
@@ -620,7 +620,7 @@ The current time awake, shown as zones on a time bar with a moving "now". Only t
 
 | part | spec |
 |---|---|
-| zone name | title type (`BBSteppedText`, title3 ≈ 20 semibold rounded, line 23.5 at Large), BBTextPrimary, wraps. Working names: "Calm start", "Best time to play", "Time to wind down" |
+| zone name | title type (`BBSteppedText`, title3 ≈ 20 semibold rounded, line 23.5 at Large), BBTextPrimary, wraps. Names as built (en): "Calm start", "Time to play", "Time to wind down" (`energy.zone.calm`, `.play`, `.wind_down`) |
 | until | xs 4 below: "Until ≈ 3:55 PM", the zone's planned end, text type (15 regular rounded relative to `.body`, line 17.7), BBTextSecondary. In the last zone this is the next sleep's planned time |
 | zone line | sm 8 below: one line of advice per zone †, text type, BBTextSecondary, wraps |
 | bar | sm 8 below: the bar row, 20 pt tall, full content width (256 on a 320 pt phone, 376 on 440) |
