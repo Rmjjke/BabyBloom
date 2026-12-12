@@ -62,10 +62,12 @@ struct WidgetSleepControl: View {
         return ViewThatFits(in: .horizontal) {
             WidgetCapsule(fontSize: 14) {
                 Image(systemName: state.glyph)
+                    .accessibilityHidden(true)
                 Text(words)
             }
             WidgetCapsule(fontSize: 12) {
                 Image(systemName: state.glyph)
+                    .accessibilityHidden(true)
                 Text(words)
             }
             WidgetCapsule(fontSize: 12) { Text(words) }

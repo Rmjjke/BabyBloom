@@ -143,6 +143,8 @@ struct BBOfferCard: View {
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
             .frame(minHeight: 44, alignment: .leading)
+            // The chevron inside the Text is not hideable; the words alone are spoken.
+            .accessibilityLabel("offer.cta".l)
     }
 }
 

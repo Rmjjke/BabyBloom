@@ -114,6 +114,7 @@ struct DiaperView: View {
                     Image(systemName: type.icon)
                         .font(BBTheme.Typography.scaled(28, relativeTo: .body, weight: .regular, design: .default))
                         .foregroundStyle(BBTheme.Colors.diaper)
+                        .accessibilityHidden(true)
                     Text(type.displayName.l)
                         .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .semibold, design: .rounded))
                         .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -204,6 +205,7 @@ struct DiaperView: View {
             HStack(spacing: 4) {
                 Image(systemName: "target")
                     .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .regular, design: .default))
+                    .accessibilityHidden(true)
                 Text(String(format: "diaper.norm.fmt".l, dailyNorm))
                     .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .medium, design: .rounded))
             }
@@ -466,6 +468,7 @@ struct AddDiaperSheet: View {
                 VStack(spacing: 6) {
                     Image(systemName: type.icon).font(BBTheme.Typography.scaled(22, relativeTo: .body, weight: .regular, design: .default))
                         .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : BBTheme.Colors.diaper)
+                        .accessibilityHidden(true)
                     Text(type.displayName.l).font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .medium, design: .rounded))
                         .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)
                 }
@@ -534,7 +537,7 @@ struct AddDiaperSheet: View {
                                                 .overlay(Circle().stroke(selectedColor == color ? BBTheme.Colors.primary : .clear, lineWidth: 2.5))
                                                 .overlay(
                                                     selectedColor == color
-                                                    ? Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: color.checkHex))
+                                                    ? Image(systemName: "checkmark").font(.system(size: 14, weight: .bold)).foregroundStyle(Color(hex: color.checkHex)).accessibilityHidden(true)
                                                     : nil
                                                 )
                                             Text(color.displayName.l)
@@ -554,6 +557,7 @@ struct AddDiaperSheet: View {
                                 // every size, so each size has one shape.
                                 HStack(alignment: .firstTextBaseline, spacing: 4) {
                                     Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                                        .accessibilityHidden(true)
                                     Text("diaper.color.warning".l)
                                         .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .regular, design: .rounded))
                                         .foregroundStyle(.orange)

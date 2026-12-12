@@ -143,4 +143,21 @@ final class OnboardingScheduleTests: XCTestCase {
             XCTAssertTrue(fact.key.l.contains("\(fact.number)"), "\(fact.key) lost its number")
         }
     }
+
+    /// A shown figure says what it counts; a figure that is one end of a range
+    /// is not shown at all.
+    func testEveryShownFigureHasItsCaptionAndRangeFactsShowNone() {
+        let original = LocalizationManager.shared.language
+        addTeardownBlock { LocalizationManager.shared.setLanguage(original) }
+        let captioned = OnboardingFacts.pool.filter { $0.captionKey != nil }.map(\.key)
+        XCTAssertEqual(captioned, ["onboarding.fact.newborn1", "onboarding.plan.fact_newborn2",
+                                   "onboarding.fact.infant1", "onboarding.fact.older1", "onboarding.fact.older2"])
+        for language in [SupportedLanguage.en, .ru] {
+            LocalizationManager.shared.setLanguage(language)
+            for fact in OnboardingFacts.pool {
+                guard let key = fact.captionKey else { continue }
+                XCTAssertNotEqual(key.l, key, "\(language) \(key) has no text")
+            }
+        }
+    }
 }

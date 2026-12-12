@@ -353,6 +353,7 @@ private struct SleepRemindersForm: View {
                     .multilineTextAlignment(.leading)
             } icon: {
                 Image(systemName: "plus.circle.fill")
+                    .accessibilityHidden(true)
             }
             .foregroundStyle(BBTheme.Colors.primary)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

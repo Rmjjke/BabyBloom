@@ -23,6 +23,20 @@ enum OnboardingFacts {
         /// (guideline 1.4.1) requires health information to cite its source,
         /// and a fact we cannot source does not belong in the pool.
         let source: URL
+
+        /// The words under the figure saying what it counts. Nil where the
+        /// figure is one end of a range («8–12», «3–4 hours»): a lone end
+        /// misleads, so that fact shows no figure. A plan variant shares its
+        /// fact's caption.
+        var captionKey: String? { Self.captionKeys[key] }
+
+        private static let captionKeys: [String: String] = [
+            "onboarding.fact.newborn1":      "onboarding.fact.newborn1_caption",
+            "onboarding.plan.fact_newborn2": "onboarding.fact.newborn2_caption",
+            "onboarding.fact.infant1":       "onboarding.fact.infant1_caption",
+            "onboarding.fact.older1":        "onboarding.fact.older1_caption",
+            "onboarding.fact.older2":        "onboarding.fact.older2_caption",
+        ]
     }
 
     private static let aapFeedingAmounts = URL(string: "https://www.healthychildren.org/English/ages-stages/baby/feeding-nutrition/Pages/how-often-and-how-much-should-your-baby-eat.aspx")!

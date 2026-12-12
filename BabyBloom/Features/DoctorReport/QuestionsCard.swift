@@ -167,6 +167,7 @@ struct QuestionsCard: View {
                             .foregroundStyle(BBTheme.Colors.textSecondary)
                             // Aligns the glyph with the first text line.
                             .padding(.top, 3)
+                            .accessibilityHidden(true)
                         BBTheme.Typography.callout(q.text)
                             .foregroundStyle(BBTheme.Colors.textSecondary)
                             .multilineTextAlignment(.leading)

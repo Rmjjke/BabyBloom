@@ -95,6 +95,7 @@ struct TimerLockScreenView: View {
                     Image(systemName: isSaved ? "checkmark.circle.fill" : state.title.glyph)
                         .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(Color("BBPrimary"))
+                        .accessibilityHidden(true)
                 }
                 .frame(width: 32, height: 32)
                 Text(state.title.key.l)

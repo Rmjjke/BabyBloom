@@ -133,11 +133,15 @@ struct DayPlanView: View {
         }
         if let top = content.top {
             section(top.header, .top, id: "dayplan.now") {
-                VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
-                    VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
-                        ForEach(Array(top.parts.enumerated()), id: \.offset) { _, part in self.part(part) }
+                // The action swaps with the parts: left outside, its button would
+                // go at the tap and shorten the card under the old text.
+                BBInPlaceSwap(value: NowFace(parts: top.parts, action: content.action)) { face in
+                    VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
+                        VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+                            ForEach(Array(face.parts.enumerated()), id: \.offset) { _, part in self.part(part) }
+                        }
+                        if let action = face.action { own(action) }
                     }
-                    if let action = content.action { own(action) }
                 }
             }
         }
@@ -233,7 +237,8 @@ struct DayPlanView: View {
     private func section<Content: View>(_ title: String, _ header: Header, id: String,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
-            BBTheme.Typography.title3(title)
+            // Now's header changes with the state, as its rows do.
+            BBInPlaceSwap(value: title) { BBTheme.Typography.title3($0) }
                 .foregroundStyle(BBTheme.Colors.textPrimary)
                 .wordFitTypesetting()
                 .fixedSize(horizontal: false, vertical: true)
@@ -344,19 +349,21 @@ struct DayPlanRows: View {
     let prefix: String
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                if index > 0 { Divider() }
-                Group {
-                    switch row {
-                    case .sleep(let type, let time, let duration, let inSchedule):
-                        BBPlanRow(type: type, time: time, duration: duration,
-                                  footer: inSchedule.map { BBPlanRow.Footer(label: $0.label, value: $0.value) })
-                    case .awake(let label, let value):
-                        BBPlanAwakeRow(label: label, value: value)
+        BBInPlaceSwap(value: rows) { rows in
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Divider() }
+                    Group {
+                        switch row {
+                        case .sleep(let type, let time, let duration, let inSchedule):
+                            BBPlanRow(type: type, time: time, duration: duration,
+                                      footer: inSchedule.map { BBPlanRow.Footer(label: $0.label, value: $0.value) })
+                        case .awake(let label, let value):
+                            BBPlanAwakeRow(label: label, value: value)
+                        }
                     }
+                    .accessibilityIdentifier("\(prefix).\(index)")
                 }
-                .accessibilityIdentifier("\(prefix).\(index)")
             }
         }
     }
@@ -394,4 +401,10 @@ struct DayPlanLinkRow: View {
         .buttonStyle(BBScaleButtonStyle())
         .accessibilityIdentifier(identifier)
     }
+}
+
+/// What the Now section shows, swapped as one.
+private struct NowFace: Equatable {
+    let parts: [DayPlanContent.Part]
+    let action: SleepCardContent.Action?
 }

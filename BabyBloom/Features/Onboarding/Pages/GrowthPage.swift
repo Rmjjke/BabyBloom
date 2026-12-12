@@ -141,6 +141,7 @@ struct GrowthPage: View {
             Image(systemName: "info.circle.fill")
                 .font(.system(size: 16))
                 .foregroundStyle(BBTheme.Colors.primary)
+                .accessibilityHidden(true)
             Text("onboarding.growth_unknown_note".l)
                 .font(BBTheme.Typography.scaled(14, relativeTo: .body,
                                                 weight: .regular, design: .rounded))

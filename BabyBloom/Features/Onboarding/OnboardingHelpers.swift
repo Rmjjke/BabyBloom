@@ -72,6 +72,7 @@ func onboardingHeroIcon(_ systemName: String, color: Color) -> some View {
         .foregroundStyle(color)
         .frame(width: 120, height: 120)
         .background(color.opacity(0.22), in: Circle())
+        .accessibilityHidden(true)
 }
 
 /// The bullet card of the info pages: one shape for all its rows, each text
@@ -104,6 +105,7 @@ struct OnboardingBulletList: View {
                     .foregroundStyle(tint)
                     .frame(width: 32, height: 32)
                     .background(tint.opacity(badgeOpacity), in: Circle())
+                    .accessibilityHidden(true)
                 if stacked {
                     VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
                         icon
@@ -201,6 +203,7 @@ func backButton(action: @escaping () -> Void) -> some View {
             HStack(spacing: 4) {
                 Image(systemName: "chevron.backward")
                     .font(.system(size: 14, weight: .semibold))
+                    .accessibilityHidden(true)
                 Text("button.back".l)
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .medium, design: .rounded))
             }

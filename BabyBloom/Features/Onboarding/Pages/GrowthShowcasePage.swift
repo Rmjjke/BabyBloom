@@ -127,6 +127,7 @@ struct GrowthShowcasePage: View {
                 Image(systemName: "scalemass.fill")
                     .font(.system(size: 16))
                     .foregroundStyle(BBTheme.Colors.growth)
+                    .accessibilityHidden(true)
                 Text(String(format: "onboarding.showcase.invite".l, name))
                     .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .regular, design: .rounded))
                     .foregroundStyle(BBTheme.Colors.textSecondary)

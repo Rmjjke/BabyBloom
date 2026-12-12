@@ -122,6 +122,7 @@ struct BBButtonLabel: View {
                 Image(systemName: icon)
                     .font(BBTheme.Typography.scaled(17, relativeTo: .body, weight: .semibold,
                                                     design: .default, for: category))
+                    .accessibilityHidden(true)
             }
             WordWrappingText(text: title)
                 .font(.system(size: size, weight: .semibold, design: .rounded))
@@ -148,6 +149,7 @@ struct BBQuickActionButton: View {
                     Image(systemName: icon)
                         .font(.system(size: 26, weight: .medium))
                         .foregroundStyle(color)
+                        .accessibilityHidden(true)
                 }
                 Text(title)
                     .font(BBTheme.Typography.scaled(12, relativeTo: .body, weight: .medium, design: .rounded))

@@ -287,6 +287,7 @@ struct AddWeighingButton: View {
                     Image(systemName: "plus.circle.fill")
                         .font(BBTheme.Typography.scaled(15, relativeTo: .body,
                                                         weight: .semibold, design: .rounded))
+                        .accessibilityHidden(true)
                     Text("growth.add_weighing".l)
                         .font(BBTheme.Typography.scaled(14, relativeTo: .body,
                                                         weight: .semibold, design: .rounded))
@@ -410,6 +411,7 @@ struct ExplainerSheet: View {
                         .foregroundStyle(explainer.tint)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.top, BBTheme.Spacing.lg)
+                        .accessibilityHidden(true)
 
                     BBTheme.Typography.title2(explainer.titleKey.l)
                         .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -439,6 +441,9 @@ struct ExplainerSheet: View {
                         ForEach(explainer.sources, id: \.url) { source in
                             Link(destination: source.url) {
                                 Text("\(source.labelKey.l) \(Image(systemName: "arrow.up.right"))")
+                                    // The arrow inside a Text cannot be hidden:
+                                    // the label leaves it unspoken.
+                                    .accessibilityLabel(source.labelKey.l)
                                     .multilineTextAlignment(.leading)
                                     .font(BBTheme.Typography.scaled(13, relativeTo: .caption1, weight: .medium, design: .rounded))
                                     .foregroundStyle(BBTheme.Colors.primary)
@@ -545,6 +550,7 @@ private struct FlagRow: View {
             Image(systemName: "exclamationmark.circle.fill")
                 .font(.system(size: 16))
                 .foregroundStyle(BBTheme.Colors.alert)
+                .accessibilityHidden(true)
             Text(text)
                 .font(.system(size: 13, weight: .medium, design: .rounded))
                 .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -583,6 +589,7 @@ struct NewbornProgressCard: View {
                         Image(systemName: "checkmark.circle.fill")
                             .font(.system(size: 20))
                             .foregroundStyle(BBTheme.Colors.success)
+                            .accessibilityHidden(true)
                     }
                 }
 
@@ -774,6 +781,7 @@ struct CentileTrendCard: View {
                 HStack(spacing: BBTheme.Spacing.sm) {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(BBTheme.Colors.success)
+                        .accessibilityHidden(true)
                     Text("trend.stable".l)
                         .font(.system(size: 14, weight: .medium, design: .rounded))
                         .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -787,6 +795,7 @@ struct CentileTrendCard: View {
                 HStack(spacing: BBTheme.Spacing.sm) {
                     Image(systemName: "arrow.up.right")
                         .foregroundStyle(BBTheme.Colors.textSecondary)
+                        .accessibilityHidden(true)
                     Text("trend.crossing_up".l)
                         .font(.system(size: 14, weight: .medium, design: .rounded))
                         .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -834,6 +843,7 @@ struct CorrectedAgeChip: View {
         HStack(spacing: 6) {
             Image(systemName: "info.circle.fill")
                 .font(.system(size: 12))
+                .accessibilityHidden(true)
             Text(String(format: "growth.corrected_age_fmt".l, description))
                 .font(.system(size: 12, weight: .medium, design: .rounded))
         }
@@ -864,6 +874,7 @@ struct WHOFootnote: View {
             // arrow lives inside the Text so it scales with the label.
             Link(destination: URL(string: "https://www.who.int/tools/child-growth-standards/standards")!) {
                 Text("\(SourceLine.text("source.who_standards".l)) \(Image(systemName: "arrow.up.right"))")
+                    .accessibilityLabel(SourceLine.text("source.who_standards".l))
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(BBTheme.Colors.primary)
                     .frame(minHeight: 44, alignment: .leading)

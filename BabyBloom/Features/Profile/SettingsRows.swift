@@ -213,6 +213,7 @@ struct SettingsBabyRowLabel: View {
         Image(systemName: "chevron.forward")
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.4))
+            .accessibilityHidden(true)
     }
 }
 
@@ -321,6 +322,7 @@ struct SettingsSwitchRow: View {
     private var icon: some View {
         Image(systemName: systemImage)
             .foregroundStyle(BBTheme.Colors.textPrimary)
+            .accessibilityHidden(true)
     }
 
     /// The system's text styles follow the environment's size, so a size
@@ -365,6 +367,7 @@ struct SettingsValueRowLabel: View {
                         } icon: {
                             Image(systemName: systemImage)
                                 .foregroundStyle(BBTheme.Colors.textPrimary)
+                                .accessibilityHidden(true)
                         }
                         Spacer(minLength: BBTheme.Spacing.sm)
                         valueText
@@ -436,6 +439,7 @@ struct SettingsChoiceRowLabel: View {
                     Text(title).fixedSize()
                 } icon: {
                     Image(systemName: systemImage)
+                        .accessibilityHidden(true)
                 }
                 Spacer(minLength: BBTheme.Spacing.sm)
                 Text(value).foregroundStyle(BBTheme.Colors.textSecondary).fixedSize()
@@ -447,6 +451,7 @@ struct SettingsChoiceRowLabel: View {
                 }
             } icon: {
                 Image(systemName: systemImage)
+                    .accessibilityHidden(true)
             }
         }
         .accessibilityElement(children: .ignore)

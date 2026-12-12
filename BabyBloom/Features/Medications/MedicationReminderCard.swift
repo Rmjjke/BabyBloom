@@ -131,6 +131,7 @@ struct MedicationReminderCard: View {
     private var bell: some View {
         Image(systemName: "bell.fill")
             .foregroundStyle(BBTheme.Colors.primary)
+            .accessibilityHidden(true)
     }
 
     /// The first turn-on asks iOS once, through the app's one ask. A refusal

@@ -96,6 +96,7 @@ struct BirthPage: View {
                     Image(systemName: g == .female ? "figure.stand.dress" : "figure.stand")
                         .font(BBTheme.Typography.scaled(34, relativeTo: .body, weight: .regular, design: .default))
                         .foregroundStyle(gender == g ? BBTheme.Colors.primary : BBTheme.Colors.textSecondary)
+                        .accessibilityHidden(true)
                     Text(g.displayName.l)
                         .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
                         .foregroundStyle(gender == g ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)

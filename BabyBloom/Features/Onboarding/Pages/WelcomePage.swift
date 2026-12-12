@@ -130,12 +130,14 @@ private struct WelcomeFeatureCard: View {
             .frame(width: 42, height: 42)
             .background(color.opacity(0.12))
             .cornerRadius(12)
+            .accessibilityHidden(true)
     }
 
     private var check: some View {
         Image(systemName: "checkmark.circle.fill")
             .foregroundStyle(color.opacity(0.7))
             .font(.system(size: 18))
+            .accessibilityHidden(true)
     }
 
     private func styled(_ label: some View) -> some View {

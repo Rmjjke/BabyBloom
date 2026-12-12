@@ -374,6 +374,7 @@ struct AddSleepSheet: View {
                 VStack(spacing: 4) {
                     Image(systemName: loc.icon).font(BBTheme.Typography.scaled(20, relativeTo: .body, weight: .regular, design: .default))
                         .foregroundStyle(BBTheme.Colors.primary)
+                        .accessibilityHidden(true)
                     Text(loc.displayName.l).font(BBTheme.Typography.scaled(11, relativeTo: .body, weight: .medium, design: .rounded))
                         .multilineTextAlignment(wrapAlignment)
                         .foregroundStyle(selectedLocation == loc ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)
@@ -403,6 +404,7 @@ struct AddSleepSheet: View {
                                     VStack(spacing: 6) {
                                         Image(systemName: type.icon).font(BBTheme.Typography.scaled(24, relativeTo: .body, weight: .regular, design: .default))
                                             .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : BBTheme.Colors.sleep)
+                                            .accessibilityHidden(true)
                                         Text(type.displayName.l).font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .medium, design: .rounded))
                                             .multilineTextAlignment(wrapAlignment)
                                             .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)

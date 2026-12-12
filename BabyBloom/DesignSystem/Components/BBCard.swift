@@ -80,6 +80,7 @@ struct BBStatCard: View {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(color)
+                .accessibilityHidden(true)
         }
     }
 
@@ -99,6 +100,7 @@ struct BBStatCard: View {
             Image(systemName: "chevron.forward")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.5))
+                .accessibilityHidden(true)
         }
     }
 
@@ -317,6 +319,7 @@ struct BBEventRow: View {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(iconColor)
+                .accessibilityHidden(true)
         }
     }
 
@@ -425,6 +428,7 @@ struct BBProgressCard: View {
                     Image(systemName: icon)
                         .font(Face.icon.font(for: category))
                         .foregroundStyle(color)
+                        .accessibilityHidden(true)
                     WordWrappingText(text: title)
                         .font(Face.title.font(for: category))
                         .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -521,6 +525,7 @@ struct SwipeToDeleteRow<Content: View>: View {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
                     .font(.system(size: 16, weight: .semibold))
+                    .accessibilityHidden(true)
                 // Scales with Dynamic Type inside the fixed-width button; a
                 // long label («Back to the list») shrinks before it clips.
                 Text(title.l)

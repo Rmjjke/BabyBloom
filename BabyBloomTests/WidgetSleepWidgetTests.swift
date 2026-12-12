@@ -104,10 +104,15 @@ final class WidgetSleepWidgetTests: XCTestCase {
 
     /// The capsules, not their titles: the title inside a capsule reads the
     /// same label, so only the outermost of nested matches is one control.
+    /// With the glyph hidden from VoiceOver the title can report the
+    /// capsule's own frame: matches on one frame are one control too.
     private func sleepControls(_ elements: [HostedAccessibility.Element]) -> [HostedAccessibility.Element] {
         let matches = elements.filter(isSleepControl)
-        return matches.filter { inner in
+        let outermost = matches.filter { inner in
             !matches.contains { $0.frame != inner.frame && $0.frame.contains(inner.frame) }
+        }
+        return outermost.reduce(into: []) { controls, match in
+            if !controls.contains(where: { $0.frame == match.frame }) { controls.append(match) }
         }
     }
 

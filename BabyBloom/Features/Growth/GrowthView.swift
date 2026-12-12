@@ -833,6 +833,7 @@ struct GrowthEntryRow: View {
             Image(systemName: "scalemass.fill")
                 .font(.system(size: 18))
                 .foregroundStyle(BBTheme.Colors.growth)
+                .accessibilityHidden(true)
         }
     }
 

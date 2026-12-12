@@ -24,6 +24,7 @@ struct BabyAvatarView: View {
                     Image(systemName: "figure.child")
                         .font(.system(size: size * 0.50))
                         .foregroundStyle(.white)
+                        .accessibilityHidden(true)
                 }
             }
         }
@@ -256,6 +257,7 @@ struct BabyProfileEditSheet: View {
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: gender == .male ? "figure.stand" : "figure.stand.dress")
+                        .accessibilityHidden(true)
                     Text(gender.displayName.l)
                         .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .medium, design: .rounded))
                 }

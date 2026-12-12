@@ -23,6 +23,7 @@ struct BBLockedHistoryFooter: View {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 15))
                     .foregroundStyle(BBTheme.Colors.primary)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(PluralFamily.historyFreeWindow.text(HistoryWindow.freeDays))
                         .font(BBTheme.Typography.scaled(13, relativeTo: .body,

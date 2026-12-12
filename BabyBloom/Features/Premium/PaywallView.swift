@@ -143,6 +143,7 @@ struct PaywallView: View {
             Image(systemName: "checkmark.seal.fill")
                 .font(.system(size: 26))
                 .foregroundStyle(BBTheme.Colors.primary)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("premium.active_status".l)
                     .font(BBTheme.Typography.scaled(17, relativeTo: .body, weight: .semibold, design: .rounded))
@@ -277,11 +278,13 @@ struct PremiumFeatureRow: View {
             .frame(width: 34, height: 34)
             .background(BBTheme.Colors.primary.opacity(0.1))
             .cornerRadius(9)
+            .accessibilityHidden(true)
     }
 
     private var check: some View {
         Image(systemName: "checkmark.circle.fill")
             .foregroundStyle(BBTheme.Colors.success)
+            .accessibilityHidden(true)
     }
 
     /// Its ideal width is its widest word, the width the list's `ViewThatFits`
