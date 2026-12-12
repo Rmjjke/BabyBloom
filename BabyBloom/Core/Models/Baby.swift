@@ -67,6 +67,8 @@ final class Baby {
 
     var ageDescription: String { Self.describeAge(from: birthDate) }
 
+    func ageDescription(_ format: AgeFormat) -> String { Self.describeAge(from: birthDate, format: format) }
+
     // MARK: Corrected age (prematurity)
 
     /// Born before 37 completed weeks — the threshold at which growth references
@@ -102,9 +104,11 @@ final class Baby {
 
     /// Corrected age for display, or `nil` for a baby born at term — the UI
     /// should only ever show a second age when it genuinely differs from the first.
-    var correctedAgeDescription: String? {
+    var correctedAgeDescription: String? { correctedAgeDescription(.current) }
+
+    func correctedAgeDescription(_ format: AgeFormat) -> String? {
         guard isPreterm else { return nil }
-        return Self.describeAge(from: correctedBirthDate)
+        return Self.describeAge(from: correctedBirthDate, format: format)
     }
 
     // MARK: Age helpers
@@ -165,14 +169,48 @@ final class Baby {
                                    to: ageCalendar.startOfDay(for: end)).month ?? 0
     }
 
+    /// The days since the `months`-th monthly birthday, and the length of the
+    /// month that birthday starts.
+    private static func daysPast(_ months: Int, from date: Date, to end: Date) -> (rest: Int, monthLength: Int) {
+        let birth = ageCalendar.startOfDay(for: date)
+        guard let birthday = ageCalendar.date(byAdding: .month, value: months, to: birth),
+              let next = ageCalendar.date(byAdding: .month, value: months + 1, to: birth) else { return (0, 30) }
+        return (max(0, days(from: birthday, to: end)), days(from: birthday, to: next))
+    }
+
     /// The number and its word are joined by a no-break space, so a wrapped
     /// line never starts with «месяца» alone (DECISIONS 2026-11-06); the glue
     /// is inside the `age.*` templates, so every caller gets it from here.
     /// - Parameter end: the moment the age is read at — today by default; the
     ///   weight chart passes a weighing's date to say how old the baby was then.
-    static func describeAge(from date: Date, to end: Date = AppClock.now) -> String {
+    /// - Parameter format: the parent's age format; a screen that shows the
+    ///   age passes the value it observes, so a change redraws it.
+    static func describeAge(from date: Date, to end: Date = AppClock.now,
+                            format: AgeFormat = .current) -> String {
         let days = max(0, self.days(from: date, to: end))
         let months = max(0, self.months(from: date, to: end))
+        // The two counted formats start the months at the first monthly
+        // birthday, so a February baby reads «1 month» on day 28, not «28 days».
+        // Automatic keeps its own day-30 rule below.
+        let underAMonth = months == 0
+        switch format {
+        case .automatic:
+            break
+        case .monthsDays:
+            if underAMonth { return PluralFamily.ageDays.text(days) }
+            let rest = daysPast(months, from: date, to: end).rest
+            guard rest > 0 else { return PluralFamily.ageMonths.text(months) }
+            return String(format: "age.months_days_fmt".l, PluralFamily.ageMonths.text(months),
+                          PluralFamily.ageDays.text(rest))
+        case .monthsDecimal:
+            if underAMonth { break }
+            let past = daysPast(months, from: date, to: end)
+            // Whole tenths, rounded down as an age is: a day before the next
+            // month is not yet «4.0». Counted in integers, since 3 + 0.3 is
+            // 3.2999… in binary.
+            let tenths = months * 10 + past.rest * 10 / max(1, past.monthLength)
+            return PluralFamily.ageMonthsDecimal.text(Double(tenths) / 10)
+        }
         if days < 7 {
             return PluralFamily.ageDays.text(days)
         } else if days < 30 || months == 0 {

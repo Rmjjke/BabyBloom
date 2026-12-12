@@ -11,6 +11,7 @@ struct GrowthView: View {
     @Environment(SubscriptionManager.self) private var store
     @State private var showAddSheet = false
     @State private var showPaywall = false
+    @AppStorage(AgeFormat.key) private var ageFormat = AgeFormat.automatic
 
     private var baby: Baby? { babies.first }
     private var latest: GrowthEntry? { entries.first }
@@ -36,7 +37,7 @@ struct GrowthView: View {
                 latestSection
                     .padding(.horizontal, BBTheme.Spacing.md)
 
-                if let baby, let corrected = baby.correctedAgeDescription {
+                if let baby, let corrected = baby.correctedAgeDescription(ageFormat) {
                     CorrectedAgeChip(description: corrected)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, BBTheme.Spacing.md)
@@ -365,7 +366,7 @@ struct GrowthView: View {
         let ageDays = Calendar.current.dateComponents([.day], from: correctedBirthDate, to: weighedOn).day ?? 0
         let ageLine = ageDays <= 0
             ? "percentile.by_who_newborn".l
-            : String(format: "percentile.by_who_fmt".l, Baby.describeAge(from: correctedBirthDate, to: weighedOn))
+            : String(format: "percentile.by_who_fmt".l, Baby.describeAge(from: correctedBirthDate, to: weighedOn, format: ageFormat))
         return ExplainerCard(explainer: .percentile) {
             // Both lines describe the WEIGHING. The age is the one the figure
             // was scored at, and the date says which weighing that was —
@@ -479,6 +480,7 @@ struct WeightChartView: View {
     /// pass `false`: those are different tables, and drawing a weight corridor
     /// under a length is not an approximation, it is the wrong standard.
     var showsWHOCorridor: Bool = true
+    @AppStorage(AgeFormat.key) private var ageFormat = AgeFormat.automatic
 
     /// The weighing the readout describes; nil means the latest. An index, not
     /// a date: a birth-date correction re-dates every birth-day entry to the
@@ -558,7 +560,7 @@ struct WeightChartView: View {
     /// reads for each point.
     private func caption(_ weighing: WeightMeasurement) -> String {
         let ageDays = Calendar.current.dateComponents([.day], from: birthDate, to: weighing.date).day ?? 0
-        let age = ageDays <= 0 ? "chart.at_birth".l : Baby.describeAge(from: birthDate, to: weighing.date)
+        let age = ageDays <= 0 ? "chart.at_birth".l : Baby.describeAge(from: birthDate, to: weighing.date, format: ageFormat)
         return weighing.date.appDayMonth + ReportFormat.listSeparator + age
     }
 

@@ -202,6 +202,7 @@ private struct MoreProfileRowLabel: View {
 struct ProfileView: View {
     @AppStorage("appLanguage") private var appLanguage = LocalizationManager.deviceDefault
     @AppStorage("appAppearance") private var appAppearance = AppAppearance.system.rawValue
+    @AppStorage(AgeFormat.key) private var ageFormat = AgeFormat.automatic
     /// Read-only here: the toggle writes through `Analytics.setEnabled`, which
     /// also tells the SDK. Same key, same default ON.
     @AppStorage(Analytics.enabledKey) private var analyticsEnabled = true
@@ -280,6 +281,20 @@ struct ProfileView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("settings.appearance")
+                // Shaped as the Language row. Not a Picker: its row repeats
+                // the whole choice, and each choice has a second line, the
+                // baby's own age in it (a sample before a baby exists).
+                NavigationLink {
+                    SettingsChoiceList(title: "settings.age_format".l, choices: AgeFormat.allCases,
+                                       selection: $ageFormat, identifier: "settings.age_format") { format in
+                        SettingsChoiceLabel(title: format.titleKey.l,
+                                            line: baby?.ageDescription(format) ?? format.sample)
+                    }
+                } label: {
+                    SettingsChoiceRowLabel(title: "settings.age_format".l, systemImage: "calendar",
+                                           value: ageFormat.titleKey.l)
+                }
+                .accessibilityIdentifier("settings.age_format")
             }
 
             Section("settings.notifications".l) {

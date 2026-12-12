@@ -28,8 +28,8 @@ final class AgeDescriptionTests: XCTestCase {
         Calendar.current.date(from: DateComponents(year: year, month: month, day: day, hour: 12))!
     }
 
-    private func age(_ from: Date, _ to: Date) -> String {
-        Baby.describeAge(from: from, to: to)
+    private func age(_ from: Date, _ to: Date, _ format: AgeFormat = .automatic) -> String {
+        Baby.describeAge(from: from, to: to, format: format)
     }
 
     // MARK: - The weeks → months boundary
@@ -125,5 +125,83 @@ final class AgeDescriptionTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // MARK: - The age format
+
+    func testMonthsAndDaysJoinsTwoFamiliesByTheLanguagesPattern() {
+        XCTAssertEqual(age(day(2026, 1, 1), day(2026, 4, 13), .monthsDays),
+                       String(format: "age.months_days_fmt".l, PluralFamily.ageMonths.text(3),
+                              PluralFamily.ageDays.text(12)))
+        XCTAssertEqual(age(day(2026, 1, 1), day(2026, 4, 1), .monthsDays), PluralFamily.ageMonths.text(3),
+                       "a monthly birthday has no «0 days»")
+    }
+
+    func testMonthsAndDaysUnderAMonthIsDaysOnly() {
+        XCTAssertEqual(age(day(2026, 1, 1), day(2026, 1, 20), .monthsDays), PluralFamily.ageDays.text(19))
+        XCTAssertEqual(age(day(2026, 7, 23), day(2026, 8, 22), .monthsDays), PluralFamily.ageDays.text(30),
+                       "day 30 of a 31-day month is not yet a month")
+    }
+
+    func testMonthsAndDaysStartsAtTheFirstMonthlyBirthday() {
+        // February has 28 days: the first monthly birthday comes on day 28.
+        XCTAssertEqual(age(day(2026, 2, 1), day(2026, 2, 28), .monthsDays), PluralFamily.ageDays.text(27))
+        XCTAssertEqual(age(day(2026, 2, 1), day(2026, 3, 1), .monthsDays), PluralFamily.ageMonths.text(1))
+        XCTAssertEqual(age(day(2026, 2, 1), day(2026, 3, 2), .monthsDays),
+                       String(format: "age.months_days_fmt".l, PluralFamily.ageMonths.text(1), PluralFamily.ageDays.text(1)))
+        XCTAssertEqual(age(day(2026, 2, 1), day(2026, 3, 1), .monthsDecimal), PluralFamily.ageMonthsDecimal.text(1.0))
+    }
+
+    func testMonthsWithADecimalCountsTenthsOfTheRunningMonth() {
+        // 12 of April's 30 days.
+        XCTAssertEqual(age(day(2026, 1, 1), day(2026, 4, 13), .monthsDecimal), PluralFamily.ageMonthsDecimal.text(3.4))
+        // 9 of 30 is 0.3 exactly, which binary arithmetic reads as 0.2999….
+        XCTAssertEqual(age(day(2026, 1, 1), day(2026, 4, 10), .monthsDecimal), PluralFamily.ageMonthsDecimal.text(3.3))
+        // The day before the monthly birthday is not yet the next month.
+        XCTAssertEqual(age(day(2026, 1, 1), day(2026, 4, 30), .monthsDecimal), PluralFamily.ageMonthsDecimal.text(3.9))
+    }
+
+    func testMonthsWithADecimalShowsTheDecimalInTheFractionsCategory() {
+        // Russian takes .other for any decimal, 5,0 included.
+        let phrase = age(day(2026, 1, 1), day(2026, 6, 1), .monthsDecimal)
+        XCTAssertEqual(phrase, String(format: "age.months_decimal.other".l, 5.0.appDecimal(1)))
+        XCTAssertTrue(phrase.hasPrefix("5,0"), phrase)
+    }
+
+    func testMonthsWithADecimalUnderAMonthIsAutomatic() {
+        XCTAssertEqual(age(day(2026, 1, 1), day(2026, 1, 20), .monthsDecimal), PluralFamily.ageWeeks.text(2))
+        XCTAssertEqual(age(day(2026, 1, 1), day(2026, 1, 4), .monthsDecimal), PluralFamily.ageDays.text(3))
+    }
+
+    func testEachFormatsSampleIsThreeMonthsAndTwelveDays() {
+        XCTAssertEqual(AgeFormat.automatic.sample, String(format: "settings.age_format.sample_fmt".l,
+                                                          PluralFamily.ageMonths.text(3)))
+        XCTAssertTrue(AgeFormat.monthsDays.sample.contains(PluralFamily.ageDays.text(12)), AgeFormat.monthsDays.sample)
+        XCTAssertTrue(AgeFormat.monthsDecimal.sample.contains("3,4"), AgeFormat.monthsDecimal.sample)
+    }
+
+    func testTimeEntryReadsWheelsUntilTheTypedFieldExists() {
+        let stored = UserDefaults.standard.string(forKey: TimeEntry.key)
+        addTeardownBlock { UserDefaults.standard.set(stored, forKey: TimeEntry.key) }
+        UserDefaults.standard.removeObject(forKey: TimeEntry.key)
+        XCTAssertEqual(TimeEntry.current, .wheels)
+    }
+
+    /// Each setting has one reader: its key is written out in its own file
+    /// only, and every screen goes through the type.
+    func testNoScreenReadsEitherSettingsKeyItself() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        let sources = root.appending(path: "BabyBloom")
+        let owners = ["\"ageFormat\"": "AgeFormat.swift", "\"timeEntry\"": "TimeEntry.swift"]
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: sources, includingPropertiesForKeys: nil))
+        var checked = 0
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            checked += 1
+            for (key, owner) in owners where file.lastPathComponent != owner {
+                XCTAssertFalse(text.contains(key), "\(file.lastPathComponent) reads \(key) itself")
+            }
+        }
+        XCTAssertGreaterThan(checked, 100, "the sources were not found")
     }
 }

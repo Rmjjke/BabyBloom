@@ -1085,6 +1085,20 @@ digits and passed as `%@`; the category is read from those same digits, so
 A family may leave out a category its rule names when no count it shows
 reaches it (es and fr `.many` is whole millions); `.other` is always there.
 
+**The age in words** is `Baby.describeAge(from:to:format:)` in the parent's
+`AgeFormat` (Settings › Appearance, a device setting, `Core/Models/AgeFormat.swift`
+the one reader of its key): Automatic (days, then weeks, then months),
+Months and Days (two families, `age.months` and `age.days`, joined by
+`age.months_days_fmt`) and Months with a Decimal (`age.months_decimal`,
+whole tenths of the running month rounded down). Both count months from the
+first monthly birthday: before it, Months and Days reads days and Months with
+a Decimal reads as Automatic. A screen that keeps an age on screen (Home's
+header, Settings' baby row, Growth's corrected-age chip, percentile caption
+and weight-chart readout) observes `AgeFormat.key` and passes the value, so a
+change redraws it; the export and the doctor's report read `AgeFormat.current`
+when they are made. `TimeEntry` (`Core/Models/TimeEntry.swift`) is the reader
+of the time-entry setting; it reads Wheels until a typed field exists.
+
 A family's arguments are declared in `PluralFamily.arguments`: one count for
 most (`["1d"]`, `["1@"]` for a decimal), and two for the 24-hour medication
 line (`["1@", "2d"]`: the dose phrase, then the prescribed count that picks
