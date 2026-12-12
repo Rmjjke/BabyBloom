@@ -65,7 +65,7 @@ struct QuestionsCard: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.forward")
                             .font(.system(size: chevron, weight: .semibold))
                             .foregroundStyle(BBTheme.Colors.textSecondary)
                             .accessibilityHidden(true)
@@ -167,6 +167,7 @@ struct QuestionsCard: View {
                             .foregroundStyle(BBTheme.Colors.textSecondary)
                             // Aligns the glyph with the first text line.
                             .padding(.top, 3)
+                            .accessibilityHidden(true)
                         BBTheme.Typography.callout(q.text)
                             .foregroundStyle(BBTheme.Colors.textSecondary)
                             .multilineTextAlignment(.leading)

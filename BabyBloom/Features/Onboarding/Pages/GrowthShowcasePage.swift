@@ -77,12 +77,16 @@ struct GrowthShowcasePage: View {
                 }
                 .padding(.horizontal, BBTheme.Spacing.lg)
                 .padding(.vertical, BBTheme.Spacing.xl)
-                .frame(maxWidth: .infinity)
+                .bbReadableColumn()
             }
+            // No bar above the page: the title scrolls out under the top
+            // edge, never under the clock.
+            .clipped()
 
             BBPrimaryButton("button.next".l, icon: "arrow.right", action: onContinue)
                 .accessibilityIdentifier("onboarding.next")
                 .padding(.horizontal, BBTheme.Spacing.lg)
+                .bbReadableColumn()
                 .padding(.bottom, 36)
                 .opacity(appear ? 1 : 0)
         }
@@ -123,6 +127,7 @@ struct GrowthShowcasePage: View {
                 Image(systemName: "scalemass.fill")
                     .font(.system(size: 16))
                     .foregroundStyle(BBTheme.Colors.growth)
+                    .accessibilityHidden(true)
                 Text(String(format: "onboarding.showcase.invite".l, name))
                     .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .regular, design: .rounded))
                     .foregroundStyle(BBTheme.Colors.textSecondary)

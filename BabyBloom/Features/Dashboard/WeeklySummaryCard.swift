@@ -209,6 +209,7 @@ struct WeeklySummaryCard: View {
                         .foregroundStyle(BBTheme.Colors.primary)
                         .rotationEffect(.degrees(expanded ? 180 : 0))
                         .frame(width: 28, height: 28)
+                        .accessibilityHidden(true)
                 }
                 .frame(minHeight: 44, alignment: .top)
                 .contentShape(Rectangle())
@@ -350,6 +351,7 @@ struct WeeklySummaryCard: View {
         HStack(spacing: 2) {
             Image(systemName: delta.up ? "arrow.up" : "arrow.down")
                 .font(.system(size: arrow, weight: .semibold))
+                .accessibilityHidden(true)
             BBTheme.Typography.caption(delta.text)
                 .monospacedDigit()
         }

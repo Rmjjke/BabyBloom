@@ -33,13 +33,11 @@ struct GrowthPage: View {
     let onBack: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            backButton(action: onBack)
-
+        onboardingBackPage(onBack: onBack) {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: BBTheme.Spacing.lg) {
                     onboardingHeroIcon("ruler.fill", color: BBTheme.Colors.growth)
-                        .padding(.top, BBTheme.Spacing.md)
+                        .padding(.top, BBTheme.Spacing.md - BBTheme.Spacing.sm)
 
                     VStack(spacing: BBTheme.Spacing.sm) {
                         BBSteppedTitle("onboarding.growth_title".l)
@@ -94,6 +92,7 @@ struct GrowthPage: View {
                 }
                 .padding(.horizontal, BBTheme.Spacing.lg)
                 .padding(.bottom, 20)
+                .bbReadableColumn()
             }
         }
     }
@@ -142,6 +141,7 @@ struct GrowthPage: View {
             Image(systemName: "info.circle.fill")
                 .font(.system(size: 16))
                 .foregroundStyle(BBTheme.Colors.primary)
+                .accessibilityHidden(true)
             Text("onboarding.growth_unknown_note".l)
                 .font(BBTheme.Typography.scaled(14, relativeTo: .body,
                                                 weight: .regular, design: .rounded))

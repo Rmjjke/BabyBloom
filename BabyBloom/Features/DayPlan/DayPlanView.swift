@@ -54,6 +54,7 @@ struct DayPlanView: View {
             .padding(.horizontal, BBTheme.Spacing.md)
             .padding(.top, BBTheme.Spacing.md)
             .padding(.bottom, BBTheme.Spacing.xl)
+            .bbReadableColumn()
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25),
                        value: content.map {
                            Shape(state: reading?.now.card.state, notes: $0.notes.map(\.id), summary: $0.summary != nil,
@@ -132,11 +133,16 @@ struct DayPlanView: View {
         }
         if let top = content.top {
             section(top.header, .top, id: "dayplan.now") {
-                VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
-                    VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
-                        ForEach(Array(top.parts.enumerated()), id: \.offset) { _, part in self.part(part) }
+                // The action swaps with the parts: left outside, its button would
+                // go at the tap and shorten the card under the old text.
+                BBInPlaceSwap(value: NowFace(state: home.reading?.now.card.state, parts: top.parts,
+                                             action: content.action), key: \.key) { face in
+                    VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
+                        VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
+                            ForEach(Array(face.parts.enumerated()), id: \.offset) { _, part in self.part(part) }
+                        }
+                        if let action = face.action { own(action) }
                     }
-                    if let action = content.action { own(action) }
                 }
             }
         }
@@ -232,7 +238,8 @@ struct DayPlanView: View {
     private func section<Content: View>(_ title: String, _ header: Header, id: String,
                                         @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
-            BBTheme.Typography.title3(title)
+            // Now's header changes with the state, as its rows do.
+            BBInPlaceSwap(value: title) { BBTheme.Typography.title3($0) }
                 .foregroundStyle(BBTheme.Colors.textPrimary)
                 .wordFitTypesetting()
                 .fixedSize(horizontal: false, vertical: true)
@@ -343,19 +350,21 @@ struct DayPlanRows: View {
     let prefix: String
 
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
-                if index > 0 { Divider() }
-                Group {
-                    switch row {
-                    case .sleep(let type, let time, let duration, let inSchedule):
-                        BBPlanRow(type: type, time: time, duration: duration,
-                                  footer: inSchedule.map { BBPlanRow.Footer(label: $0.label, value: $0.value) })
-                    case .awake(let label, let value):
-                        BBPlanAwakeRow(label: label, value: value)
+        BBInPlaceSwap(value: rows) { rows in
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Divider() }
+                    Group {
+                        switch row {
+                        case .sleep(let type, let time, let duration, let inSchedule):
+                            BBPlanRow(type: type, time: time, duration: duration,
+                                      footer: inSchedule.map { BBPlanRow.Footer(label: $0.label, value: $0.value) })
+                        case .awake(let label, let value):
+                            BBPlanAwakeRow(label: label, value: value)
+                        }
                     }
+                    .accessibilityIdentifier("\(prefix).\(index)")
                 }
-                .accessibilityIdentifier("\(prefix).\(index)")
             }
         }
     }
@@ -369,8 +378,8 @@ struct DayPlanLinkRow: View {
     let identifier: String
     let action: () -> Void
 
-    /// A glyph that points along the reading order; 1.5 drew `.right`.
-    private var chevron: String { ReleaseFlag.rhythm.isOn ? "chevron.forward" : "chevron.right" }
+    /// Points along the reading order, so a right-to-left layout mirrors it.
+    private var chevron: String { "chevron.forward" }
 
     var body: some View {
         Button(action: action) {
@@ -392,5 +401,30 @@ struct DayPlanLinkRow: View {
         }
         .buttonStyle(BBScaleButtonStyle())
         .accessibilityIdentifier(identifier)
+    }
+}
+
+/// What the Now section shows, swapped as one.
+private struct NowFace: Equatable {
+    let state: SleepCard.State?
+    let parts: [DayPlanContent.Part]
+    let action: SleepCardContent.Action?
+
+    /// Another card is another state, action, or part title or label; a
+    /// line's words and a value's time (the minutes to go) change in place.
+    var key: Key {
+        Key(state: state, action: action, parts: parts.map {
+            switch $0 {
+            case .title(let title): "title:" + title
+            case .value(let value): "value:" + value.label
+            case .text: "text"
+            }
+        })
+    }
+
+    struct Key: Equatable {
+        let state: SleepCard.State?
+        let action: SleepCardContent.Action?
+        let parts: [String]
     }
 }

@@ -7,9 +7,12 @@ import SwiftUI
 // The wordmark is drawn as text, never baked into the PNG, so rebranding is a
 // localization-token change only.
 struct SplashView: View {
+    static let darkVeil = 0.6
+
     let onDone: () -> Void
 
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.colorScheme) private var colorScheme
     @State private var bgVisible = false
     @State private var titleVisible = false
     @State private var taglineVisible = false
@@ -38,6 +41,13 @@ struct SplashView: View {
                     Image("BBSplashBg")
                         .resizable()
                         .frame(width: layout.artFrame.width, height: layout.artFrame.height)
+                        // No bright frame at night: in dark the art lies under the
+                        // background. At 60 % the cream words read 4.85 at worst
+                        // under the tagline; at 50 % no ink reaches 4.5. The launch
+                        // colour's dark appearance is the field under the same veil.
+                        .overlay {
+                            if colorScheme == .dark { BBTheme.Colors.background.opacity(Self.darkVeil) }
+                        }
                         .mask {
                             // Only the alpha counts: a faded side shows the
                             // launch colour behind the art.
@@ -82,9 +92,9 @@ struct SplashView: View {
                     }
                     .environment(\.layoutDirection, direction)
                     .onGeometryChange(for: CGSize.self) { $0.size } action: { wordsSize = $0 }
-                    // Their ink is a deep violet in both modes: the art does not
-                    // change with the mode, and cream over the field and its white
-                    // clouds read 1.0–1.2.
+                    // Their ink is a deep violet in light: cream over the field and
+                    // its white clouds reads 1.0–1.2. In dark, over the veiled art,
+                    // it is cream.
                     .position(layout.stackCenter)
                 }
                 // The layout's frames are absolute and the art is never mirrored,

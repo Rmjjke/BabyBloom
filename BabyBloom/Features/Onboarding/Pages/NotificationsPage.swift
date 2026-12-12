@@ -63,8 +63,11 @@ struct NotificationsPage: View {
                 }
                 .padding(.horizontal, BBTheme.Spacing.lg)
                 .padding(.vertical, BBTheme.Spacing.xl)
-                .frame(maxWidth: .infinity)
+                .bbReadableColumn()
             }
+            // No bar above the page: the title scrolls out under the top
+            // edge, never under the clock.
+            .clipped()
 
             VStack(spacing: BBTheme.Spacing.sm) {
                 BBPrimaryButton("onboarding.notify.cta".l, icon: "bell.fill") { ask() }
@@ -78,6 +81,7 @@ struct NotificationsPage: View {
                 .accessibilityIdentifier("onboarding.skip")
             }
             .padding(.horizontal, BBTheme.Spacing.lg)
+            .bbReadableColumn()
             .padding(.bottom, 36)
             .opacity(appear ? 1 : 0)
         }

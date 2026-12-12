@@ -28,16 +28,16 @@ struct BBStatCard: View {
     private var cardContent: some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
             if let trend {
-                // The trend («59 мин назад») stands beside the plate while each of
-                // its words fits the room there, wrapping between words; else it
-                // takes its own line under the plate. In two columns on a 320-pt
-                // screen that room is about 32 pt of text at Large, and «59 мин»,
-                // «13 дней» and even «назад» broke inside a word.
+                // The trend («59 мин назад») stands beside the plate while it fits
+                // there whole on one line; else it takes the tile's width under
+                // the plate, wrapping between words. Wrapped beside the chevron,
+                // «hace / 17 h 25 min» read as two capsules, and in two columns on
+                // a 320-pt screen «59 мин» and «назад» broke inside a word.
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         plate
                         Spacer()
-                        trendCapsule(trend)
+                        trendCapsule(Text(verbatim: trend).lineLimit(1).fixedSize())
                         marks
                     }
                     VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
@@ -46,7 +46,7 @@ struct BBStatCard: View {
                             Spacer()
                             marks
                         }
-                        trendCapsule(trend)
+                        trendCapsule(WordWrappingText(text: trend))
                     }
                 }
             } else {
@@ -80,11 +80,12 @@ struct BBStatCard: View {
             Image(systemName: icon)
                 .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(color)
+                .accessibilityHidden(true)
         }
     }
 
-    private func trendCapsule(_ trend: String) -> some View {
-        WordWrappingText(text: trend)
+    private func trendCapsule(_ words: some View) -> some View {
+        words
             .font(BBTheme.Typography.scaled(12, relativeTo: .body, weight: .medium, design: .rounded))
             .foregroundStyle(BBTheme.Colors.primary)
             .padding(.horizontal, 8)
@@ -96,9 +97,10 @@ struct BBStatCard: View {
     @ViewBuilder
     private var marks: some View {
         if action != nil {
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.5))
+                .accessibilityHidden(true)
         }
     }
 
@@ -317,6 +319,7 @@ struct BBEventRow: View {
             Image(systemName: icon)
                 .font(.system(size: 18, weight: .medium))
                 .foregroundStyle(iconColor)
+                .accessibilityHidden(true)
         }
     }
 
@@ -425,6 +428,7 @@ struct BBProgressCard: View {
                     Image(systemName: icon)
                         .font(Face.icon.font(for: category))
                         .foregroundStyle(color)
+                        .accessibilityHidden(true)
                     WordWrappingText(text: title)
                         .font(Face.title.font(for: category))
                         .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -521,6 +525,7 @@ struct SwipeToDeleteRow<Content: View>: View {
             VStack(spacing: 4) {
                 Image(systemName: systemImage)
                     .font(.system(size: 16, weight: .semibold))
+                    .accessibilityHidden(true)
                 // Scales with Dynamic Type inside the fixed-width button; a
                 // long label («Back to the list») shrinks before it clips.
                 Text(title.l)

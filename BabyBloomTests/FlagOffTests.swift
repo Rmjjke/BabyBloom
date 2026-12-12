@@ -41,13 +41,39 @@ final class FlagOffTests: XCTestCase {
     func testThePaywallSellsTheFittedPlanOnlyWithTheFlag() {
         forceRhythm(false)
         XCTAssertEqual(PremiumFeatureList.features.map(\.key),
-                       ["onboarding.premium.f1", "onboarding.premium.f5", "onboarding.premium.f6", "onboarding.premium.f3"])
+                       ["onboarding.premium.f1", "onboarding.premium.f5_released", "onboarding.premium.f6", "onboarding.premium.f3"])
         XCTAssertEqual(PremiumFeatureList.features.first?.icon, "infinity")
 
         forceRhythm(true)
         XCTAssertEqual(PremiumFeatureList.features.map(\.key),
                        ["onboarding.premium.f7", "onboarding.premium.f5", "onboarding.premium.f6", "onboarding.premium.f3"])
         XCTAssertEqual(PremiumFeatureList.features.first?.icon, "sparkles")
+    }
+
+    /// Row 2 sells what the build has: 1.5.0's charts of feeds, sleep and
+    /// diapers with the flag off, the trends and Day Rhythm with it on.
+    func testThePaywallListReadsEachBuildsOwnTextInEnglish() {
+        let original = LocalizationManager.shared.language
+        addTeardownBlock { LocalizationManager.shared.setLanguage(original) }
+        LocalizationManager.shared.setLanguage(.en)
+
+        // The report row keeps its dash off the line's start with a no-break space.
+        let report = "Pediatrician report and data export\u{00A0}— PDF, CSV"
+        forceRhythm(false)
+        XCTAssertEqual(PremiumFeatureList.features.map { $0.key.l }, [
+            "Unlimited tracking history",
+            "Weekly charts of feeds, sleep and diapers",
+            "Weekly gain in grams and centile trend",
+            report,
+        ])
+
+        forceRhythm(true)
+        XCTAssertEqual(PremiumFeatureList.features.map { $0.key.l }, [
+            "A day plan fitted to your baby's logged days, and tomorrow's plan",
+            "Weekly charts, sleep trends and Day Rhythm",
+            "Weekly gain in grams and centile trend",
+            report,
+        ])
     }
 }
 

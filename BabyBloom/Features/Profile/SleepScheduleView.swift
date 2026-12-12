@@ -64,6 +64,7 @@ private struct SleepScheduleForm: View {
             hints
             planSettings
         }
+        .bbReadableList()
         .bbScreenTitle("schedule.title".l)
         .onAppear(perform: refresh)
         // A new day can be a new age, with other defaults and limits.

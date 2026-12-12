@@ -54,6 +54,9 @@ struct FactPage: View {
                     // The arrow rides inside the Text so it scales with type.
                     Link(destination: fact.source) {
                         Text("\(SourceLine.text(fact.sourceKey.l)) \(Image(systemName: "arrow.up.right"))")
+                            // The arrow inside a Text cannot be hidden: the label
+                            // leaves it unspoken.
+                            .accessibilityLabel(SourceLine.text(fact.sourceKey.l))
                             .multilineTextAlignment(.center)
                             .font(BBTheme.Typography.scaled(12, relativeTo: .caption1, weight: .medium, design: .rounded))
                             .foregroundStyle(BBTheme.Colors.primary)
@@ -75,6 +78,7 @@ struct FactPage: View {
             }
             .accessibilityIdentifier("onboarding.next")
             .padding(.horizontal, BBTheme.Spacing.lg)
+            .bbReadableColumn()
             .padding(.bottom, 40)
             .opacity(appear ? 1 : 0)
         }
@@ -89,7 +93,8 @@ struct FactPage: View {
             withAnimation(.spring(response: 0.6, dampingFraction: 0.8).delay(0.1)) {
                 appear = true
             }
-            startCounting(to: fact.number)
+            // A range fact shows no figure, so nothing counts up.
+            if fact.captionKey != nil { startCounting(to: fact.number) }
             guard !reduceMotion else { return }
             withAnimation(.easeInOut(duration: 6).repeatForever(autoreverses: true)) {
                 drift = true
@@ -104,33 +109,54 @@ struct FactPage: View {
     /// and the brand symbols drift slowly — both stop under Reduce Motion
     /// (the number then just appears).
     private var illustration: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: BBTheme.Radius.xl)
-                .fill(
-                    LinearGradient(
-                        colors: [BBTheme.Colors.primary.opacity(drift ? 0.20 : 0.14),
-                                 BBTheme.Colors.accent.opacity(drift ? 0.16 : 0.22)],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(height: 200)
-
-            driftingSymbol("heart.fill",  tint: BBTheme.Colors.feeding, x: -110, size: 16, phase: 0)
-            driftingSymbol("moon.fill",   tint: BBTheme.Colors.sleep,   x: 116,  size: 18, phase: 1)
-            driftingSymbol("drop.fill",   tint: BBTheme.Colors.diaper,  x: -60,  size: 13, phase: 2)
-            driftingSymbol("sparkles",    tint: BBTheme.Colors.accent,  x: 70,   size: 14, phase: 3)
-
-            VStack(spacing: BBTheme.Spacing.sm) {
-                Image(systemName: "leaf.fill")
-                    .font(.system(size: 40))
-                    .foregroundStyle(BBTheme.Colors.primary)
-                Text("\(shownNumber)")
-                    .font(BBTheme.Typography.scaled(44, relativeTo: .largeTitle, weight: .bold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(BBTheme.Colors.primary)
-                    .contentTransition(.numericText())
+        VStack(spacing: BBTheme.Spacing.sm) {
+            Image(systemName: "leaf.fill")
+                .font(.system(size: 40))
+                .foregroundStyle(BBTheme.Colors.primary)
+                .accessibilityHidden(true)
+            if let captionKey = fact.captionKey {
+                figure(caption: captionKey.l)
             }
         }
+        .padding(.vertical, BBTheme.Spacing.lg)
+        // At least 200 tall; a caption at the large text sizes grows the card.
+        .frame(maxWidth: .infinity, minHeight: 200)
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: BBTheme.Radius.xl)
+                    .fill(
+                        LinearGradient(
+                            colors: [BBTheme.Colors.primary.opacity(drift ? 0.20 : 0.14),
+                                     BBTheme.Colors.accent.opacity(drift ? 0.16 : 0.22)],
+                            startPoint: .topLeading,
+                            endPoint: .bottomTrailing
+                        )
+                    )
+                driftingSymbol("heart.fill",  tint: BBTheme.Colors.feeding, x: -110, size: 16, phase: 0)
+                driftingSymbol("moon.fill",   tint: BBTheme.Colors.sleep,   x: 116,  size: 18, phase: 1)
+                driftingSymbol("drop.fill",   tint: BBTheme.Colors.diaper,  x: -60,  size: 13, phase: 2)
+                driftingSymbol("sparkles",    tint: BBTheme.Colors.accent,  x: 70,   size: 14, phase: 3)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// A figure says what it counts, and VoiceOver reads the two as one.
+    private func figure(caption: String) -> some View {
+        VStack(spacing: BBTheme.Spacing.xs) {
+            Text("\(shownNumber)")
+                .font(BBTheme.Typography.scaled(44, relativeTo: .largeTitle, weight: .bold, design: .rounded).monospacedDigit())
+                .foregroundStyle(BBTheme.Colors.primary)
+                .contentTransition(.numericText())
+            Text(caption)
+                .font(BBTheme.Typography.scaled(13, relativeTo: .footnote, weight: .medium, design: .rounded))
+                .foregroundStyle(BBTheme.Colors.textPrimary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, BBTheme.Spacing.lg)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text("\(fact.number) \(caption)"))
     }
 
     private func driftingSymbol(_ name: String, tint: Color, x: CGFloat, size: CGFloat, phase: Double) -> some View {

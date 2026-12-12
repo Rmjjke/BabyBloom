@@ -69,6 +69,7 @@ private struct SleepRemindersForm: View {
             planSection
             ownSection
         }
+        .bbReadableList()
         .bbScreenTitle("sleepreminders.title".l)
         .animation(motion, value: denied)
         .animation(motion, value: notAsked)
@@ -145,7 +146,7 @@ private struct SleepRemindersForm: View {
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
                     .multilineTextAlignment(.leading)
                 if chevron {
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(BBTheme.Typography.scaled(13, relativeTo: .footnote, weight: .semibold, design: .default))
                         .accessibilityHidden(true)
                 }
@@ -352,6 +353,7 @@ private struct SleepRemindersForm: View {
                     .multilineTextAlignment(.leading)
             } icon: {
                 Image(systemName: "plus.circle.fill")
+                    .accessibilityHidden(true)
             }
             .foregroundStyle(BBTheme.Colors.primary)
             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)

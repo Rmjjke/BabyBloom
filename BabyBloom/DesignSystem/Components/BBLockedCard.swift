@@ -62,6 +62,7 @@ struct BBLockedCard: View {
             Image(systemName: "lock.fill")
                 .font(.system(size: BBTheme.Typography.scaledPointSize(15, relativeTo: .footnote)))
                 .foregroundStyle(BBTheme.Colors.primary)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
                 if let reason {
                     line(reason, weight: .regular, color: BBTheme.Colors.textPrimary)

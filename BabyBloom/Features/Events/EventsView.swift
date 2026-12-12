@@ -48,6 +48,7 @@ struct EventsView: View {
                     .padding(.horizontal, BBTheme.Spacing.md)
             }
             .padding(.bottom, BBTheme.Spacing.xl)
+            .bbReadableColumn()
         }
         // One shot, after the push has ended: a scroll during UIKit's push
         // (about 0.35 s) would be lost.
@@ -112,6 +113,7 @@ struct EventsView: View {
                             Image(systemName: type.icon)
                                 .font(BBTheme.Typography.scaled(26, relativeTo: .body, weight: .regular, design: .default))
                                 .foregroundStyle(Color(hex: type.colorHex))
+                                .accessibilityHidden(true)
                             Text(type.displayName.l)
                                 .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .semibold, design: .rounded))
                                 .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -238,6 +240,9 @@ struct EventsView: View {
                                           hiddenMessageKey: "confirm.delete_message_events_hidden") {
                         deleteAll(model.events.deletable)
                     }
+                    // Apart from what it deletes: one tap away from the last row
+                    // is too near a button that erases the lot.
+                    .padding(.top, BBTheme.Spacing.xl - BBTheme.Spacing.md)
                 }
             }
         }
@@ -341,6 +346,7 @@ struct AddEventSheet: View {
                                     Image(systemName: type.icon)
                                         .font(BBTheme.Typography.scaled(22, relativeTo: .body, weight: .regular, design: .default))
                                         .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : Color(hex: type.colorHex))
+                                        .accessibilityHidden(true)
                                     Text(type.displayName.l)
                                         .font(BBTheme.Typography.scaled(11, relativeTo: .body, weight: .medium, design: .rounded))
                                         .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)
@@ -374,6 +380,7 @@ struct AddEventSheet: View {
                                             Image(systemName: mood.icon)
                                                 .font(BBTheme.Typography.scaled(24, relativeTo: .body, weight: .regular, design: .default))
                                                 .foregroundStyle(selectedMood == mood ? BBTheme.Colors.primary : BBTheme.Colors.accent)
+                                                .accessibilityHidden(true)
                                             Text(mood.displayName.l)
                                                 .font(BBTheme.Typography.scaled(11, relativeTo: .body, weight: .medium, design: .rounded))
                                                 .foregroundStyle(selectedMood == mood ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)

@@ -7,6 +7,12 @@ struct MainTabView: View {
     @Binding var pendingDestination: DeepLink.Destination?
     @Query private var babies: [Baby]
 
+    /// In the bar's order; the probe below speaks them in place of the
+    /// symbols' system descriptions.
+    private static var tabTitles: [String] {
+        ["tab.home", "tab.feeding", "tab.sleep", "tab.diapers", "tab.more"].map(\.l)
+    }
+
     var body: some View {
         // The identifiers sit on each tab's CONTENT, not inside .tabItem —
         // SwiftUI drops an identifier set inside that closure. Only the
@@ -50,7 +56,7 @@ struct MainTabView: View {
                 .tag(Tab.more)
         }
         .tint(BBTheme.Colors.primary)
-        .background(TabBarIdentifiers(selection: selectedTab).frame(width: 0, height: 0))
+        .background(TabBarIdentifiers(selection: selectedTab, titles: Self.tabTitles).frame(width: 0, height: 0))
         // Inside the review prompt's host: its sheet is an entry sheet.
         .sleepStopQuestion()
         // Here and not at the app root: onboarding must never see a live
@@ -141,6 +147,7 @@ struct MoreView: View {
                     .accessibilityIdentifier("more.medications")
                 }
             }
+            .bbReadableList()
             .bbScreenTitle("tab.more".l)
         }
     }
@@ -390,14 +397,16 @@ struct ProfileView: View {
                             Image(systemName: "crown.fill")
                         }
                         .foregroundStyle(BBTheme.Colors.primary)
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.forward")
                             .font(.system(size: 13, weight: .semibold))
                             .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.4))
+                            .accessibilityHidden(true)
                     }
                 }
                 .accessibilityIdentifier("settings.premium")
             }
         }
+        .bbReadableList()
         .bbScreenTitle("nav.profile".l)
         .task { await store.refreshEntitlements() }
         .sheet(isPresented: $showPaywall) {
@@ -452,8 +461,13 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
     /// what makes SwiftUI call `updateUIViewController`. A probe with no input
     /// compares equal to itself and is skipped on a tab switch.
     let selection: MainTabView.Tab
+    /// The app's own words for the tabs: a bar button left to itself reads its
+    /// symbol's description in the device's language («love» for a heart).
+    let titles: [String]
 
     final class Probe: UIViewController {
+        var titles: [String] = []
+
         override func viewDidAppear(_ animated: Bool) {
             super.viewDidAppear(animated)
             applyWhenTheBarIsUp(attempts: 20)
@@ -486,11 +500,14 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
             guard let root = view.window?.rootViewController,
                   let controller = Self.tabBarController(in: root) else { return false }
             // The tab's own screen is skipped: the bar is never inside it.
-            let floating = Self.labelFloatingItems(in: controller.view, skipping: controller.selectedViewController?.view)
+            let floating = labelFloatingItems(in: controller.view, skipping: controller.selectedViewController?.view)
             let bar = controller.tabBar
             guard let items = bar.items, !items.isEmpty else { return floating }
-            for (item, id) in zip(items, TabBarIdentifiers.ids) where item.accessibilityIdentifier != id {
-                item.accessibilityIdentifier = id
+            for (index, (item, id)) in zip(items, TabBarIdentifiers.ids).enumerated() {
+                if item.accessibilityIdentifier != id { item.accessibilityIdentifier = id }
+                if let title = titles[safe: index], item.accessibilityLabel != title {
+                    item.accessibilityLabel = title
+                }
             }
             // The button class is private: matched by name, so a renamed class
             // costs the ids, never a crash. Each layer is one row, in item order
@@ -498,8 +515,11 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
             let rightToLeft = bar.effectiveUserInterfaceLayoutDirection == .rightToLeft
             for row in Self.buttonRows(in: bar).values {
                 let ordered = row.sorted { rightToLeft ? $0.frame.minX > $1.frame.minX : $0.frame.minX < $1.frame.minX }
-                for (button, id) in zip(ordered, TabBarIdentifiers.ids) where button.accessibilityIdentifier != id {
-                    button.accessibilityIdentifier = id
+                for (index, (button, id)) in zip(ordered, TabBarIdentifiers.ids).enumerated() {
+                    if button.accessibilityIdentifier != id { button.accessibilityIdentifier = id }
+                    if let title = titles[safe: index], button.accessibilityLabel != title {
+                        button.accessibilityLabel = title
+                    }
                 }
             }
             return true
@@ -508,7 +528,7 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
         /// The iPad's floating bar (iOS 18 on) does not draw the `UITabBar`'s
         /// buttons: each tab is a cell of a collection view, which reads the
         /// tab's symbol name as its identifier. The cell's index is the tab's.
-        private static func labelFloatingItems(in view: UIView, skipping skipped: UIView?) -> Bool {
+        private func labelFloatingItems(in view: UIView, skipping skipped: UIView?) -> Bool {
             guard view !== skipped else { return false }
             if let collection = view as? UICollectionView,
                String(describing: type(of: collection)).contains("FloatingTabBar") {
@@ -521,7 +541,7 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
                 var labeled = false
                 for cell in collection.visibleCells {
                     guard let path = collection.indexPath(for: cell), path.section == tabs else { continue }
-                    label(cell, TabBarIdentifiers.ids[path.item])
+                    Self.label(cell, TabBarIdentifiers.ids[path.item], title: titles[safe: path.item])
                     labeled = true
                 }
                 return labeled
@@ -530,11 +550,12 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
         }
 
         /// The cell and the item view nested in it are elements of their own.
-        private static func label(_ view: UIView, _ id: String) {
-            if view.isAccessibilityElement, view.accessibilityIdentifier != id {
-                view.accessibilityIdentifier = id
+        private static func label(_ view: UIView, _ id: String, title: String?) {
+            if view.isAccessibilityElement {
+                if view.accessibilityIdentifier != id { view.accessibilityIdentifier = id }
+                if let title, view.accessibilityLabel != title { view.accessibilityLabel = title }
             }
-            view.subviews.forEach { label($0, id) }
+            view.subviews.forEach { label($0, id, title: title) }
         }
 
         private static func buttonRows(in bar: UITabBar) -> [ObjectIdentifier: [UIView]] {
@@ -551,15 +572,24 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
         }
     }
 
-    func makeUIViewController(context: Context) -> Probe { Probe() }
+    func makeUIViewController(context: Context) -> Probe {
+        let probe = Probe()
+        probe.titles = titles
+        return probe
+    }
     // A tab switch rebuilds the selected layer's buttons while the selection
     // animates, so one pass right after the switch can label buttons that are
     // about to go: label again at points across the transition.
     func updateUIViewController(_ controller: Probe, context: Context) {
+        controller.titles = titles
         for delay in [0.0, 0.15, 0.35, 0.7] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 controller.applyWhenTheBarIsUp(attempts: 5)
             }
         }
     }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

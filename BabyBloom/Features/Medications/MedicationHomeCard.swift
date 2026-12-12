@@ -54,11 +54,15 @@ struct MedicationHomeCard: View {
     var body: some View {
         let rows = medicines.map { (name: $0.name, status: $0.lines(now: now).primary) }
         NavigationLink {
-            if medicines.count == 1, let medicine = medicines.first {
-                MedicationDetailView(medicine: medicine)
-            } else {
-                MedicationsListView()
+            Group {
+                if medicines.count == 1, let medicine = medicines.first {
+                    MedicationDetailView(medicine: medicine)
+                } else {
+                    MedicationsListView()
+                }
             }
+            // Home's title is hidden text: the back button shows the chevron alone.
+            .toolbarRole(.editor)
         } label: {
             HStack(alignment: .top, spacing: BBTheme.Spacing.md) {
                 MedicationDisc()

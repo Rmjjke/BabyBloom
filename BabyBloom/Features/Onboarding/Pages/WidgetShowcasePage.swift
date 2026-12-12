@@ -86,6 +86,7 @@ struct WidgetShowcasePage: View {
                 .disabled(isFinishing)
                 .accessibilityIdentifier("onboarding.next")
                 .padding(.horizontal, BBTheme.Spacing.lg)
+                .bbReadableColumn()
                 .padding(.bottom, 40)
                 .opacity(appear ? 1 : 0)
         }

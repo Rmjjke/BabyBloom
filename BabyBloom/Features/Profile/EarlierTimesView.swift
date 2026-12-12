@@ -14,6 +14,7 @@ struct EarlierTimesView: View {
                 SleepScheduleFooter("sleeplog.earlier_times_footer".l)
             }
         }
+        .bbReadableList()
         .bbScreenTitle("sleeplog.earlier_times".l)
     }
 

@@ -156,13 +156,14 @@ struct DashboardView: View {
                 }
                 .padding(.horizontal, BBTheme.Spacing.md)
                 .padding(.bottom, BBTheme.Spacing.xl)
+                .bbReadableColumn()
                 .homeSleepMotion()
             }
             .homeSleepUpdates(sleepScreen, isInFront: isInFront)
             // On the always-drawn scroll view, not in the section: the section
             // is absent on a day with no event, and a save dated yesterday
             // still pushes Events.
-            .navigationDestination(isPresented: $showEvents) { EventsView(highlight: eventsHighlight) }
+            .navigationDestination(isPresented: $showEvents) { EventsView(highlight: eventsHighlight).toolbarRole(.editor) }
             .onChange(of: showEvents) { _, shown in
                 if !shown { eventsHighlight = nil }
             }
@@ -192,6 +193,9 @@ struct DashboardView: View {
                 }
                 .allowsHitTesting(false)
             }
+            // The hidden bar still names the screen: a pushed screen's back
+            // button reads this title, in the app's language, to VoiceOver.
+            .navigationTitle("tab.home".l)
             .navigationBarHidden(true)
         }
         // `entrySheet`: a save inside any of these asks for the review prompt
@@ -460,7 +464,7 @@ struct DashboardView: View {
                         Button("dashboard.events.open".l) { openEvents() }
                     }
                 Spacer()
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.4))
                     .accessibilityHidden(true)
@@ -528,7 +532,7 @@ struct DashboardView: View {
                             Button("dashboard.growth.open".l) { showGrowth = true }
                         }
                     Spacer()
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.4))
                         // Decoration: the named action above is the reachable
@@ -541,7 +545,7 @@ struct DashboardView: View {
             // answer taps without this.
             .contentShape(Rectangle())
             .onTapGesture { showGrowth = true }
-            .navigationDestination(isPresented: $showGrowth) { GrowthView() }
+            .navigationDestination(isPresented: $showGrowth) { GrowthView().toolbarRole(.editor) }
 
             // A permanent teaser, not a free-first-days window: a section that
             // vanished after two days would read as breakage, in the one domain
@@ -894,6 +898,7 @@ struct ActiveTimerCard: View {
                 Image(systemName: icon)
                     .font(.system(size: 20))
                     .foregroundStyle(color)
+                    .accessibilityHidden(true)
             }
             // The text beside the timer while both fit one line, else
             // above it. On a 320-pt screen at Large that is above at any

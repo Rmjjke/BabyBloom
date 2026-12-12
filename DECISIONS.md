@@ -14,6 +14,81 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — The splash in dark: the art under a 60 % veil, cream words
+
+With the dark appearance the splash art lies under `BBBackground` at 60 %,
+the wordmark and the tagline are cream #F7F1E4 (a dark appearance of
+`BBSplashText`), and `BBLaunchBackground` gets a dark appearance, its light
+value under the same veil, so the system's launch frame and a wide window's
+faded sides are dark too. Light is unchanged. This narrows "One brand gradient
+for both modes" (2026-11-05) for the splash only: its one ink for both modes
+held while the art was the same in both.
+
+**Why.** The light art at full strength was a bright frame at 3 a.m. The veil
+is the least that keeps the tagline, live text, at 4.5: measured on every
+pixel under the words, at 60 % the tagline reads 4.85 at worst (a 320-pt
+phone) and 5.69 or more beside the figure in the wide layout. Not taken: 50 %,
+where no ink reaches 4.5 under the tagline (cream 3.62, the deep violet 1.86);
+the violet kept in dark (under any veil it loses contrast as the field
+darkens); a dark copy of the art (a new brand image for a five-second screen).
+The wordmark, a logotype, reads 4.28 at worst on the 320-pt phone and needs
+no ratio.
+
+## 2026-12-12 — Content stands in a 672-pt column; lists narrow by their margins
+
+Every scroll screen's content and every settings-style list stands in a
+column at most 672 pt wide, centred, the background full-bleed. A list takes
+the column through its scroll content's margins (`bbReadableList()`), not a
+frame. The medicines screens' own leading 600-pt frame is gone in favour of
+the shared column.
+
+**Why.** On an iPad and a phone in landscape a row's label stood up to
+1300 pt from its value and a paragraph ran ~120 characters a line. 672 pt
+keeps a body line near 75 characters and is wide enough for every card the
+app has. A frame on a `List` would move its scroll indicator and its swipe
+area into the column; margins keep the list full-width and only move the
+rows. One column for every screen, rather than a width per screen, so a
+pushed screen never jumps sideways. Bars, the tab bar and the add button stay
+at the screen's edges, as the system draws them; sheets keep the system's
+sheet width.
+
+## 2026-12-12 — Add Sleep opens on the age's usual nap, not two equal times
+
+Opened with no time handed in, Add Sleep's Woke Up is now and Fell Asleep is
+now minus the age's usual nap length from the plan's table (the row's day
+sleep over its naps, rounded down to 5 min), never before the end of the last
+logged sleep. An age whose row has no nap takes the oldest row that has one;
+a nap count set in the schedule does not move it.
+
+**Why.** Both times at now asked for two changes on every sleep logged after
+it ended, the common case. The table's row is the same at every launch and
+needs no history, so the default never depends on what happened to be logged;
+the last sleep's end keeps the default from opening on an overlap the check
+would refuse. The schedule's own nap count is left out because a parent's 0
+there means "no planned naps", not "naps last zero minutes".
+
+## 2026-12-12 — Home's back label comes from a hidden title; pushed screens show the chevron alone
+
+Home keeps `navigationTitle` with its bar hidden, and every screen Home pushes
+takes `.toolbarRole(.editor)`.
+
+**Why.** With no title on Home the system wrote its own "Back" in the device's
+language, so VoiceOver read a word the app never chose. A title gives the
+button the app's word; the editor role keeps it from drawing "Home" in a bar
+Home itself never shows. Not taken: a custom back button on each pushed
+screen (it loses the system's swipe-back and its VoiceOver escape gesture).
+
+## 2026-12-12 — A part replaced in place fades out, then in
+
+On the day plan, a section's header, Now's lines and every section's rows
+change through `BBInPlaceSwap`: out in 0.12 s ease-in, then in in 0.12 s
+ease-out, at once with Reduce Motion.
+
+**Why.** The 0.25 s cross-dissolve drew the old and the new text over each
+other, which read as a double exposure; the total stays at a quarter second.
+Not taken: a content transition on each text (still both at once), a slide
+(the rows did not move, so motion would suggest they had).
+
 ## 2026-12-12 — The widget's Woke Up runs the record check; the Lock Screen's stop does not
 
 The widget's sleep buttons save through the app's own start and stop, with

@@ -99,6 +99,7 @@ struct SleepView: View {
             // Extra bottom clearance so the history period-selector / delete-all
             // button never tucks under the tab bar.
             .padding(.bottom, BBFab.contentInset)
+            .bbReadableColumn()
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .overlay(alignment: .bottomTrailing) {
@@ -287,6 +288,11 @@ struct AddSleepSheet: View {
     @State private var selectedLocation: SleepEntry.SleepLocation?
     @State private var times: SleepFormTimes
     @State private var stillAsleep = false
+    /// Fell asleep as the sheet opened with it: a time the parent has not
+    /// touched follows the still-asleep switch, one they have set stays.
+    @State private var defaultStart: Date?
+    @State private var defaultEnd: Date?
+    @Query(sort: \Baby.createdAt) private var babies: [Baby]
     @State private var problem: SleepRecordProblem?
     @State private var showsProblem = false
     /// A second tap on Save would find the sleep the first one has just saved.
@@ -306,6 +312,41 @@ struct AddSleepSheet: View {
         _times = State(initialValue: SleepFormTimes(start: record?.start ?? now, end: record?.end ?? now))
     }
 
+    /// The opening times for a new sleep; an edited one keeps its own.
+    private func openingTimes(stillAsleep: Bool) -> (start: Date, end: Date)? {
+        guard editedID == nil else { return nil }
+        let now = AppClock.now
+        var latest = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.endTime != nil },
+                                                 sortBy: [SortDescriptor(\.endTime, order: .reverse)])
+        latest.fetchLimit = 1
+        let lastEnd = (try? modelContext.fetch(latest))?.first?.endTime
+        let month = babies.first.map {
+            SleepUsualTable.correctedAgeMonths(birthDate: $0.birthDate, gestationalWeeks: $0.gestationalWeeks, now: now)
+        } ?? 0
+        return SleepAddDefaults.times(now: now, month: month, lastSleepEnd: lastEnd, stillAsleep: stillAsleep)
+    }
+
+    private func applyOpeningTimes() {
+        guard let opening = openingTimes(stillAsleep: false) else { return }
+        defaultStart = opening.start
+        defaultEnd = opening.end
+        times = SleepFormTimes(start: opening.start, end: opening.end)
+    }
+
+    /// Each time the parent has not touched is read again at the flip, the end
+    /// too: a start moved to a later now over an old end would shorten the sleep.
+    private func followDefault(stillAsleep on: Bool) {
+        guard let opening = openingTimes(stillAsleep: on) else { return }
+        if let current = defaultStart, times.start == SleepWallTime(current) {
+            times.start = SleepWallTime(opening.start)
+            defaultStart = opening.start
+        }
+        if let current = defaultEnd, times.end == SleepWallTime(current) {
+            times.end = SleepWallTime(opening.end)
+            defaultEnd = opening.end
+        }
+    }
+
     private var title: String { (editedID == nil ? "sheet.add_sleep" : "sleeprecord.edit_title").l }
 
     /// There is one sleep timer, so none is offered while a sleep runs. The
@@ -319,6 +360,7 @@ struct AddSleepSheet: View {
     private var stillAsleepSwitch: Binding<Bool> {
         Binding(get: { stillAsleep }, set: { on in
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { stillAsleep = on }
+            followDefault(stillAsleep: on)
         })
     }
 
@@ -335,6 +377,7 @@ struct AddSleepSheet: View {
                 VStack(spacing: 4) {
                     Image(systemName: loc.icon).font(BBTheme.Typography.scaled(20, relativeTo: .body, weight: .regular, design: .default))
                         .foregroundStyle(BBTheme.Colors.primary)
+                        .accessibilityHidden(true)
                     Text(loc.displayName.l).font(BBTheme.Typography.scaled(11, relativeTo: .body, weight: .medium, design: .rounded))
                         .multilineTextAlignment(wrapAlignment)
                         .foregroundStyle(selectedLocation == loc ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)
@@ -364,6 +407,7 @@ struct AddSleepSheet: View {
                                     VStack(spacing: 6) {
                                         Image(systemName: type.icon).font(BBTheme.Typography.scaled(24, relativeTo: .body, weight: .regular, design: .default))
                                             .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : BBTheme.Colors.sleep)
+                                            .accessibilityHidden(true)
                                         Text(type.displayName.l).font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .medium, design: .rounded))
                                             .multilineTextAlignment(wrapAlignment)
                                             .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)
@@ -416,6 +460,7 @@ struct AddSleepSheet: View {
                 }
             }
             .bbSheetTitle(title)
+            .onAppear { if defaultStart == nil { applyOpeningTimes() } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     BBBarButton(.cancel) { dismiss() }

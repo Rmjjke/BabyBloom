@@ -150,8 +150,8 @@ private struct HomeSleepUpdates: ViewModifier {
                 home.refresh()
             }
             .onDisappear { screen.isShown = false }
-            .navigationDestination(isPresented: $screen.showsSchedule) { SleepScheduleView() }
-            .navigationDestination(isPresented: $screen.showsPlan) { DayPlanView(from: .home) }
+            .navigationDestination(isPresented: $screen.showsSchedule) { SleepScheduleView().toolbarRole(.editor) }
+            .navigationDestination(isPresented: $screen.showsPlan) { DayPlanView(from: .home).toolbarRole(.editor) }
     }
 }
 

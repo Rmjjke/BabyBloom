@@ -536,7 +536,18 @@ wake) `SleepDaySummary` reads the day that ended as the plan read it at the
 night's start; the screen then shows its totals and Done lists that day,
 midnight or not. The screen refreshes with Home's triggers
 (`sleepPlanRefresh`) but announces nothing; after its action VoiceOver goes to
-the top section's header, or to the first header left.
+the top section's header, or to the first header left. A section's header,
+Now's lines with its action and every section's rows change through
+`BBInPlaceSwap` (the action inside Now's swap, so its button does not leave
+before the lines fade and shorten the card under them): the old
+content fades out in 0.12 s, its size settles in 0.12 s while nothing shows
+(so the sections below slide), then the new one fades in in 0.12 s, never
+both at once (a cross-dissolve of two texts read as a double exposure); with
+Reduce Motion the swap is at once. A header and a section's rows fade on
+any change of their text (a re-plan moves the times of every row after it).
+Now fades only on a replacement: its swap's key is the state, the action
+and the parts' titles and labels, so the minutes of "In ≈ N min" change in
+place and the card does not blink at every refresh.
 
 "Baby's Energy" (with the rhythm switch on, free for everyone) is a section
 after the fit's strip or mark and before the summary. `BabyEnergy`
@@ -615,7 +626,15 @@ sleep's exact second where the two meet, so a record saved from a form touches
 its neighbour instead of sharing its seconds (in one minute only the start is
 joined, and an end it passes moves with it). A draft with no end (the "still
 asleep" switch, absent while a sleep runs) is saved as a running sleep, so its
-timer starts where the parent said. `AddSleepSheet(editing:)` is the same form
+timer starts where the parent said. For a new sleep, Add Sleep's times come
+from `SleepAddDefaults` (`Core/SleepRecords/`, pure): Woke up is now and Fell
+asleep now minus the age's usual nap from the plan's table (the row's day
+sleep over its naps, rounded down to 5 min; an age past the table takes the
+oldest row that has a nap), never before the end of the last logged sleep;
+with the still-asleep switch on, Fell asleep is now. A time the parent has not
+touched follows the switch (both times are read again at the flip, so the
+sleep never shortens while the sheet stays open); one the parent set stays.
+`AddSleepSheet(editing:)` is the same form
 for a finished record. Its times are `SleepFormTimes`, two `SleepWallTime`s:
 the wall clock laid on GMT, shown by pickers that count in GMT
 (`sleepWallClock()`) and resolved to dates on save, in the zone the form
@@ -1416,6 +1435,19 @@ delete-history button has a red stroke and no red wash, the purchase error's
 words are `textPrimary` beside a red glyph, and no card has an over-limit red
 state.
 
+**Content stands in a readable column** (`BBReadableColumn.swift`): at
+most 672 pt wide, centred, with the screen's background full-bleed behind it,
+so a row's label and value stay close on an iPad or a phone in landscape. A
+scroll screen applies `bbReadableColumn()` to its content stack; a `List` or
+`Form` takes `bbReadableList()`, which sets the scroll content's horizontal
+margins from the list's own width, so the rows narrow while the list (and its
+scroll indicator) keeps the full width. Where the column leaves 24 pt or less
+on a side (a phone in portrait) the margin is `nil`, the system's: a set
+margin replaces the grouped list's own side inset, and 0 would put the rows
+against the screen edge. Navigation bars, large titles, the
+tab bar and `BBFab` (an overlay at the screen's trailing corner) stay outside
+the column; sheets and the paywall are left as they are.
+
 **The brand gradient (`BBGradientStart` → `BBGradientEnd`, `premiumGradient`
 and the widget's `WidgetBackground`) has one value in light and dark**, and
 every word and glyph on it is white at full strength: white reads 4.67:1 at
@@ -1425,10 +1457,14 @@ white at an opacity; the widget's one tap target is a `BBSurface` capsule
 with `BBPrimary` words. An unselected or unchecked mark (the Export screen's
 range circle and category square, the visit sheet's questions, the plan
 picker) is `textSecondary` at full strength, 5.62 light and 6.11 dark on the
-surface; the checked one is `BBPrimary`. The splash words are `BBSplashText`
-#4A357E in both modes, because the art does not change with the mode; in
-portrait they sit on its lavender field, the tagline at 4.61 or more
-(DECISIONS 2026-11-05 "One brand gradient for both modes").
+surface; the checked one is `BBPrimary`. The splash words are `BBSplashText`:
+#4A357E in light, on the art's lavender field, the tagline at 4.61 or more
+in portrait. In dark the art lies under `BBBackground` at 60 %
+(`SplashView.darkVeil`) and the words are cream #F7F1E4, the tagline at 4.85
+or more on every portrait screen and 5.69 beside the figure;
+`BBLaunchBackground`'s dark appearance is its light value under the same
+veil, so the launch frame and a wide window's faded sides are dark as well
+(DECISIONS 2026-12-12 "The splash in dark").
 
 **The splash places its words by the art's figure** (`SplashLayout`, in
 `SplashView.swift`). `BBSplashBg` fills the window and the words stand centred
@@ -2209,6 +2245,14 @@ is resolved by the app root (see Premium), not by any page. The step is
 `@State` and never persisted, so a kill restarts the quiz at welcome, a
 suspend keeps the answers, and an update from a version with more pages has no
 stored step to land on (DECISIONS 2026-11-20).
+
+A page with Back (Name, Birth, Schedule, Feeding, Growth) is built by
+`onboardingBackPage(onBack:content:)`: Back stands in the readable column and
+the page's scroll area starts sm 8 under it, clipped there, so scrolled text
+never passes under Back or the status bar; Next stands under the scroll view,
+never over it. A page with no bar clips its scroll area at the top safe-area
+edge. The progress bar, the shared nav and the pinned buttons take the
+column's width.
 
 `OnboardingView` stacks one `OnboardingBackground` under the page switcher in
 a `ZStack`, which lays every child out in its own bounds, so one child larger
@@ -3126,6 +3170,14 @@ bar items and their private button views; on the iPad (iOS 18 on) the floating
 bar draws each tab as a cell of a private collection view, which would read
 the tab's symbol name (`house.fill`) and never the item's id: the probe also
 labels the cells of the section with one cell per tab, by index.
+
+**Home's back label.** Home's bar is hidden, but Home still sets
+`navigationTitle("tab.home".l)`: the back button of a screen it pushes reads
+that title to VoiceOver, in the app's language, as a screen pushed from More
+reads "More". Each destination Home pushes (Events, Growth, the sleep
+schedule, the day plan, the medicines) takes `.toolbarRole(.editor)`, so the
+button draws the chevron alone and no "Home" appears in a bar Home itself
+never shows.
 
 **Where a saved event shows.** Home's Events section lists the three newest
 of today's events of every type, doses included (`HomeEvents`, pure), and is

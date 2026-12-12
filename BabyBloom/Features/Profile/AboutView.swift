@@ -30,6 +30,7 @@ struct AboutView: View {
                     .accessibilityIdentifier("settings.about.privacy")
             }
         }
+        .bbReadableList()
         .navigationTitle("settings.about".l)
         .navigationBarTitleDisplayMode(.inline)
     }

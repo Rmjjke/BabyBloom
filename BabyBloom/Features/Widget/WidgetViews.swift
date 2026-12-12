@@ -291,6 +291,7 @@ struct WidgetFeedControl: View {
     private func idleCapsule(_ text: String, size: CGFloat) -> some View {
         capsule(fontSize: size) {
             Image(systemName: "play.fill")
+                .accessibilityHidden(true)
             Text(text)
         }
     }
@@ -650,6 +651,7 @@ struct BabyBloomMediumWidgetView: View {
             Image(systemName: icon)
                 .font(.system(size: 14))
                 .foregroundStyle(.white)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
                     .font(.system(size: 10, weight: .medium, design: .rounded))

@@ -14,9 +14,7 @@ struct FeedingPage: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            backButton(action: onBack)
-
+        onboardingBackPage(onBack: onBack) {
             onboardingCenteredScroll {
             VStack(spacing: BBTheme.Spacing.xl) {
                 onboardingHeroIcon("heart.fill", color: BBTheme.Colors.feeding)
@@ -71,6 +69,7 @@ struct FeedingPage: View {
             .frame(width: 46, height: 46)
             .background(selected ? BBTheme.Colors.primary.opacity(0.22) : BBTheme.Colors.primary.opacity(0.1))
             .cornerRadius(12)
+            .accessibilityHidden(true)
         // Hidden on the other rows rather than left out: every name has the
         // same room, so picking a row never changes the shape or breaks a name.
         // Silent: the row's ring carries the Selected trait, said once.

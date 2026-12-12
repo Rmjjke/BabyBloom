@@ -84,6 +84,7 @@ struct ExportView: View {
                 .padding(.bottom, BBTheme.Spacing.xl)
             }
             .padding(BBTheme.Spacing.md)
+            .bbReadableColumn()
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .bbScreenTitle("settings.export".l)
@@ -113,6 +114,7 @@ struct ExportView: View {
                 Image(systemName: fmt == .pdf ? "doc.richtext.fill" : "tablecells.fill")
                     .font(.system(size: 26, weight: .medium))
                     .foregroundStyle(selected ? BBTheme.Colors.primary : BBTheme.Colors.textSecondary)
+                    .accessibilityHidden(true)
                 Text(fmt == .pdf ? "PDF" : "CSV")
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .bold, design: .rounded))
                     .foregroundStyle(selected ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)
@@ -155,6 +157,7 @@ struct ExportView: View {
                 if selected {
                     Image(systemName: "checkmark.circle.fill")
                         .foregroundStyle(BBTheme.Colors.primary)
+                        .accessibilityHidden(true)
                 } else {
                     Circle()
                         .stroke(BBTheme.Colors.textSecondary, lineWidth: 1.5)
@@ -167,6 +170,8 @@ struct ExportView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        // The checkmark is hidden, so the trait carries the state.
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     // MARK: - Category toggle
@@ -185,6 +190,7 @@ struct ExportView: View {
                     .frame(width: 30, height: 30)
                     .background(BBTheme.Colors.primary.opacity(0.1))
                     .cornerRadius(8)
+                    .accessibilityHidden(true)
                 // At the accessibility sizes the «0» goes under the title.
                 BBValueRow {
                     Text(cat.rawValue.l)
@@ -200,6 +206,7 @@ struct ExportView: View {
                 Image(systemName: isOn && !isEmpty ? "checkmark.square.fill" : "square")
                     .font(.system(size: 20))
                     .foregroundStyle(isOn && !isEmpty ? BBTheme.Colors.primary : BBTheme.Colors.textSecondary)
+                    .accessibilityHidden(true)
             }
             .padding(.vertical, 10)
             .contentShape(Rectangle())
@@ -207,6 +214,7 @@ struct ExportView: View {
         }
         .buttonStyle(.plain)
         .disabled(isEmpty)
+        .accessibilityAddTraits(isOn && !isEmpty ? .isSelected : [])
     }
 
     /// Number of records for a category within the currently selected range.

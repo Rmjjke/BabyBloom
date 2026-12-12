@@ -72,6 +72,7 @@ func onboardingHeroIcon(_ systemName: String, color: Color) -> some View {
         .foregroundStyle(color)
         .frame(width: 120, height: 120)
         .background(color.opacity(0.22), in: Circle())
+        .accessibilityHidden(true)
 }
 
 /// The bullet card of the info pages: one shape for all its rows, each text
@@ -104,6 +105,7 @@ struct OnboardingBulletList: View {
                     .foregroundStyle(tint)
                     .frame(width: 32, height: 32)
                     .background(tint.opacity(badgeOpacity), in: Circle())
+                    .accessibilityHidden(true)
                 if stacked {
                     VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
                         icon
@@ -143,15 +145,19 @@ struct OnboardingBulletList: View {
 /// the field whole with sm clear under it (a two-line title with Bold Text),
 /// the page scrolls just that far. Where it can, nothing moves, since a
 /// scroll never passes the content's top.
-func onboardingCenteredScroll<Content: View>(keepsFieldInView: Bool = false,
+@MainActor func onboardingCenteredScroll<Content: View>(keepsFieldInView: Bool = false,
                                              @ViewBuilder _ content: @escaping () -> Content) -> some View {
     GeometryReader { geo in
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 content()
+                    .bbReadableColumn()
                     .frame(maxWidth: .infinity, minHeight: geo.size.height)
             }
             .scrollBounceBehavior(.basedOnSize)
+            // A page with no bar sits at the top edge, where a scroll view
+            // would draw its text under the clock; the frame stops it there.
+            .clipped()
             // The keyboard rises after the page appears and shrinks the space.
             .onChange(of: geo.size.height) {
                 if keepsFieldInView { proxy.scrollTo(OnboardingKeptInView.id, anchor: .bottom) }
@@ -177,12 +183,27 @@ private enum OnboardingKeptInView {
     static let id = "onboarding.kept-in-view"
 }
 
+/// The frame of a page with Back: the label, then the scroll area sm below
+/// it, which ends where the page does, at the top of the Next band that
+/// stands under the page. The clip keeps scrolled content inside that area.
+@MainActor func onboardingBackPage<Content: View>(onBack: @escaping () -> Void,
+                                       @ViewBuilder _ content: () -> Content) -> some View {
+    VStack(spacing: 0) {
+        backButton(action: onBack)
+            .bbReadableColumn()
+        content()
+            .padding(.top, BBTheme.Spacing.sm)
+            .clipped()
+    }
+}
+
 func backButton(action: @escaping () -> Void) -> some View {
     HStack {
         Button(action: action) {
             HStack(spacing: 4) {
-                Image(systemName: "chevron.left")
+                Image(systemName: "chevron.backward")
                     .font(.system(size: 14, weight: .semibold))
+                    .accessibilityHidden(true)
                 Text("button.back".l)
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .medium, design: .rounded))
             }

@@ -64,9 +64,7 @@ struct DoctorReportView: View {
                 }
             }
             .padding(BBTheme.Spacing.md)
-            // iPad: one readable column, leading.
-            .frame(maxWidth: 600, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .bbReadableColumn()
         }
         .accessibilityIdentifier("doctor.report")
         .background(BBTheme.Colors.background.ignoresSafeArea())
@@ -126,7 +124,7 @@ struct DoctorReportView: View {
                         .foregroundStyle(BBTheme.Colors.textSecondary)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(BBTheme.Colors.textSecondary)
                         .accessibilityHidden(true)

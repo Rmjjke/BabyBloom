@@ -82,6 +82,9 @@ struct BBHistorySection<Entry: PersistentModel & Identifiable, Row: View>: View 
                     BBDeleteHistoryButton(deletesHiddenRows: model.deletesRowsNotShown) {
                         onDeleteAll(model.deletable)
                     }
+                    // Apart from what it deletes: one tap away from the last row
+                    // is too near a button that erases the lot.
+                    .padding(.top, BBTheme.Spacing.xl - BBTheme.Spacing.md)
                 }
             }
         }

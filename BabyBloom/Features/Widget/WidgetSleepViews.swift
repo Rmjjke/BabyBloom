@@ -62,10 +62,12 @@ struct WidgetSleepControl: View {
         return ViewThatFits(in: .horizontal) {
             WidgetCapsule(fontSize: 14) {
                 Image(systemName: state.glyph)
+                    .accessibilityHidden(true)
                 Text(words)
             }
             WidgetCapsule(fontSize: 12) {
                 Image(systemName: state.glyph)
+                    .accessibilityHidden(true)
                 Text(words)
             }
             WidgetCapsule(fontSize: 12) { Text(words) }
@@ -95,6 +97,8 @@ struct WidgetRefusalLine: View {
             .font(.system(size: fontSize, weight: .semibold, design: .rounded))
             .foregroundStyle(.white)
             .lineLimit(lineLimit)
+            // Both lines start at the column's edge; a link's label centres them.
+            .multilineTextAlignment(.leading)
             .minimumScaleFactor(0.8)
             .accessibilityIdentifier("widget.refusal")
             // It explains the capsule's state, so it is read first.

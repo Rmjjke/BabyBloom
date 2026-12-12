@@ -31,6 +31,7 @@ struct BBRhythmDayCell: View {
                 Image(systemName: band.mark)
                     .font(.system(size: 8, weight: .semibold))
                     .foregroundStyle(band.markColor)
+                    .accessibilityHidden(true)
             }
         }
         .padding(.top, 5)

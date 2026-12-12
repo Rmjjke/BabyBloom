@@ -8,9 +8,7 @@ struct NamePage: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(spacing: 0) {
-            backButton(action: onBack)
-
+        onboardingBackPage(onBack: onBack) {
             onboardingCenteredScroll(keepsFieldInView: true) {
             VStack(spacing: BBTheme.Spacing.xl) {
                 onboardingHeroIcon("person.text.rectangle", color: BBTheme.Colors.primary)

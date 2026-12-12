@@ -67,6 +67,7 @@ struct FeedingView: View {
                 // Extra bottom clearance so the history period-selector / delete-all
                 // button never tucks under the tab bar.
                 .padding(.bottom, BBFab.contentInset)
+                .bbReadableColumn()
             }
             .background(BBTheme.Colors.background.ignoresSafeArea())
             .overlay(alignment: .bottomTrailing) {
@@ -142,6 +143,7 @@ struct FeedingView: View {
                         .frame(width: 44, height: 44)
                         .background(BBTheme.Colors.feeding.opacity(0.22))
                         .cornerRadius(12)
+                        .accessibilityHidden(true)
                     Text(type.displayName.l)
                         .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .semibold, design: .rounded))
                         .foregroundStyle(BBTheme.Colors.textPrimary)
@@ -399,6 +401,7 @@ struct AddFeedingSheet: View {
                     Image(systemName: type.icon)
                         .font(BBTheme.Typography.scaled(22, relativeTo: .body, weight: .regular, design: .default))
                         .foregroundStyle(BBTheme.Colors.primary)
+                        .accessibilityHidden(true)
                     Text(type.displayName.l)
                         .font(BBTheme.Typography.scaled(12, relativeTo: .body, weight: .medium, design: .rounded))
                         .foregroundStyle(selectedType == type ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)
@@ -425,6 +428,7 @@ struct AddFeedingSheet: View {
                 // (67.6 pt in 64.3).
                 HStack(spacing: BBTheme.Spacing.xs) {
                     Image(systemName: side.icon)
+                        .accessibilityHidden(true)
                     Text(side.displayName.l)
                 }
                 .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .medium, design: .rounded))
@@ -636,6 +640,7 @@ struct EmptyStateView: View {
                 Image(systemName: icon)
                     .font(.system(size: 32, weight: .medium))
                     .foregroundStyle(color.opacity(0.6))
+                    .accessibilityHidden(true)
             }
             // A word never breaks: at AX2 with Bold Text es «medicamentos»
             // outgrew the card's line on a 320-pt screen. The title steps down

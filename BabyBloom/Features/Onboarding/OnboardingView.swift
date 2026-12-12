@@ -50,6 +50,7 @@ struct OnboardingView: View {
                 if step.isQuiz {
                     progressBar
                         .padding(.horizontal, BBTheme.Spacing.lg)
+                        .bbReadableColumn()
                         .padding(.top, 16)
                         .transition(.opacity)
                 }
@@ -102,6 +103,7 @@ struct OnboardingView: View {
                 if step.isQuiz {
                     bottomNav
                         .padding(.horizontal, BBTheme.Spacing.lg)
+                        .bbReadableColumn()
                         .padding(.bottom, 36)
                 }
             }

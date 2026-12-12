@@ -72,6 +72,7 @@ struct PlanPickerSection: View {
             Image(systemName: "wifi.exclamationmark")
                 .font(.system(size: 34))
                 .foregroundStyle(BBTheme.Colors.textSecondary)
+                .accessibilityHidden(true)
             Text("premium.error_load".l)
                 .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .medium, design: .rounded))
                 .foregroundStyle(BBTheme.Colors.textSecondary)

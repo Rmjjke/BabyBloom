@@ -19,13 +19,11 @@ struct BirthPage: View {
     static let pretermHintKey = "form.preterm_plan_hint"
 
     var body: some View {
-        VStack(spacing: 0) {
-            backButton(action: onBack)
-
+        onboardingBackPage(onBack: onBack) {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: BBTheme.Spacing.xl) {
                     onboardingHeroIcon("calendar", color: BBTheme.Colors.primary)
-                        .padding(.top, BBTheme.Spacing.md)
+                        .padding(.top, BBTheme.Spacing.md - BBTheme.Spacing.sm)
 
                     VStack(spacing: BBTheme.Spacing.sm) {
                         BBSteppedTitle("onboarding.birth_title".l)
@@ -82,6 +80,7 @@ struct BirthPage: View {
                 }
                 .padding(.horizontal, BBTheme.Spacing.lg)
                 .padding(.bottom, 20)
+                .bbReadableColumn()
             }
         }
     }
@@ -97,6 +96,7 @@ struct BirthPage: View {
                     Image(systemName: g == .female ? "figure.stand.dress" : "figure.stand")
                         .font(BBTheme.Typography.scaled(34, relativeTo: .body, weight: .regular, design: .default))
                         .foregroundStyle(gender == g ? BBTheme.Colors.primary : BBTheme.Colors.textSecondary)
+                        .accessibilityHidden(true)
                     Text(g.displayName.l)
                         .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
                         .foregroundStyle(gender == g ? BBTheme.Colors.primary : BBTheme.Colors.textPrimary)
