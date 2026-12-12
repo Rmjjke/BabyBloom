@@ -24,7 +24,7 @@ final class TypedTimeFieldFitTests: XCTestCase {
     }
 
     func testTheFieldIsTheChipsSizeAtTheWidestValue() throws {
-        let locales = ["en_US@hours=h23", "ru_RU", "en_US"].map(Locale.init(identifier:))
+        let locales = ["en_US@hours=h23", "ru_RU", "de_DE", "en_US"].map(Locale.init(identifier:))
         for locale in locales {
             for size in [UIContentSizeCategory.large, .extraExtraExtraLarge, .accessibilityMedium, .accessibilityLarge] {
                 try assertChipSize(locale, size)

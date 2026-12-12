@@ -139,7 +139,7 @@ final class TypedTimeTextField: UITextField, UITextFieldDelegate {
     private var outsidePending = false
     private var outsideTouch: OutsideTouch?
 
-    private let halves = UISegmentedControl()
+    let halves = UISegmentedControl()
     private lazy var bar = makeBar()
     private lazy var halvesItem = UIBarButtonItem(customView: halves)
     private lazy var doneItem: UIBarButtonItem = {
@@ -205,6 +205,9 @@ final class TypedTimeTextField: UITextField, UITextFieldDelegate {
     func start(_ token: Int) {
         guard token != started else { return }
         started = token
+        // Called from a SwiftUI update: the begin's reports wait for the next turn.
+        configuring = true
+        defer { configuring = false }
         if !isFirstResponder, isEnabled { _ = becomeFirstResponder() }
     }
 
@@ -299,7 +302,9 @@ final class TypedTimeTextField: UITextField, UITextFieldDelegate {
         guard let target else { return }
         let primary = UIColor(BBTheme.Colors.textPrimary), secondary = UIColor(BBTheme.Colors.textSecondary)
         let shown: NSAttributedString
-        if isEditing, !digits.isEmpty, !digits.taken || isWrong {
+        // Digits kept after a wrong end stay shown through a half change:
+        // the end reads them, so the box never shows another time.
+        if isEditing, !digits.isEmpty {
             let runs = TypedTimeReading.preview(digits.text, twelveHour: twelveHour, half: half, locale: appLocale)
             let text = NSMutableAttributedString()
             for run in runs {
@@ -428,6 +433,8 @@ final class TypedTimeTextField: UITextField, UITextFieldDelegate {
             finish(.drop)
             return true
         }
+        // The same wrong entry ended again: its line is already up and read out.
+        let repeated = isWrong
         let read = TypedTimeReading.read(digits.text, twelveHour: twelveHour, half: half, value: target.shown)
         let reason: String
         let outcome: String
@@ -458,9 +465,13 @@ final class TypedTimeTextField: UITextField, UITextFieldDelegate {
             }
         }
         log(outcome)
-        UINotificationFeedbackGenerator().notificationOccurred(.error)
-        report(reason: reason)
-        UIAccessibility.post(notification: .announcement, argument: reason)
+        if !repeated || kind == .confirm {
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+        }
+        if !repeated {
+            report(reason: reason)
+            UIAccessibility.post(notification: .announcement, argument: reason)
+        }
         if kind == .confirm {
             isWrong = true
             digits.take()

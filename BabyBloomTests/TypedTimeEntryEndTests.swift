@@ -81,8 +81,55 @@ final class TypedTimeEntryEndTests: XCTestCase {
         XCTAssertEqual(previews.last, .some(nil), "the row still reads the preview after the end")
     }
 
-    /// The field at 10:00 with a range to 10:00, on 24 hours, its digits typed.
-    private func typing(_ digits: String) throws -> TypedTimeTextField {
+    /// On 12 hours, a half tapped after a wrong end reads the kept digits in
+    /// that half: the box shows them, and Done applies what it shows.
+    func testAHalfTappedAfterAWrongEndShowsAndAppliesTheKeptDigits() throws {
+        let field = try typing("4", value: 14 * 60, range: 0...(15 * 60), locale: "en_US")
+        XCTAssertFalse(field.end(.confirm), "4 PM is past the range and was taken")
+        field.halves.selectedSegmentIndex = 0
+        field.halves.sendActions(for: .valueChanged)
+        let shown = try XCTUnwrap(field.text)
+        XCTAssertTrue(shown.hasPrefix("4"), "the box shows \(shown), not the kept digits")
+        XCTAssertTrue(field.end(.confirm))
+        XCTAssertEqual(applied, [4 * 60], "Done applied a time the box did not show")
+    }
+
+    /// A wrong entry ended again unchanged keeps its line: no second
+    /// announcement, the same reason.
+    func testTheSameWrongEntryEndedAgainReportsNothingNew() throws {
+        let field = try typing("1930")
+        XCTAssertFalse(field.end(.confirm))
+        settle()
+        let first = try XCTUnwrap(reason)
+        reason = nil
+        XCTAssertFalse(field.end(.confirm), "the wrong entry was applied")
+        settle()
+        XCTAssertNil(reason, "the line was reported again")
+        XCTAssertEqual(applied, [])
+        XCTAssertFalse(first.isEmpty)
+    }
+
+    /// A value past its bound shows the bound; a typed time reads on the
+    /// bound's day, not on the value's.
+    func testADateTimeReadsOnTheDayOfTheTimeShown() throws {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = try XCTUnwrap(TimeZone(identifier: "GMT"))
+        let today = calendar.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 10))!
+        var value = calendar.date(byAdding: .hour, value: 23, to: today)!
+        let selection = Binding(get: { value }, set: { value = $0 })
+        let target = TypedTimeTarget.dateTime(selection: selection, lower: { nil }, upper: { today },
+                                              timeZone: calendar.timeZone)
+        XCTAssertEqual(target.shown, 10 * 60)
+        XCTAssertEqual(target.bounds(), 0...(10 * 60))
+        XCTAssertEqual(target.evaluate(9 * 60), .accept(9 * 60), "a time before the bound was refused")
+        target.apply(9 * 60)
+        XCTAssertEqual(value, calendar.date(byAdding: .hour, value: -1, to: today))
+    }
+
+    /// The field at `value` with `range` on the locale's clock, its digits
+    /// typed; by default 10:00 to 10:00 on 24 hours.
+    private func typing(_ digits: String, value: Int = 10 * 60, range: ClosedRange<Int> = 0...(10 * 60),
+                        locale: String = "en_US@hours=h23") throws -> TypedTimeTextField {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 390, height: 300)
@@ -92,11 +139,11 @@ final class TypedTimeEntryEndTests: XCTestCase {
         let field = TypedTimeTextField()
         field.frame = CGRect(x: 20, y: 40, width: 120, height: 44)
         window.rootViewController!.view.addSubview(field)
-        let target = TypedTimeTarget.minutes(value: 10 * 60, range: { 0...(10 * 60) }) { [weak self] in
+        let target = TypedTimeTarget.minutes(value: value, range: { range }) { [weak self] in
             self?.applied.append($0)
         }
         field.configure(target: target, identifier: "test.clock", label: "Time",
-                        locale: Locale(identifier: "en_US@hours=h23"), size: .large, enabled: true) { [weak self] in
+                        locale: Locale(identifier: locale), size: .large, enabled: true) { [weak self] in
             self?.reason = $0
         }
         XCTAssertTrue(field.becomeFirstResponder(), "the field took no focus")

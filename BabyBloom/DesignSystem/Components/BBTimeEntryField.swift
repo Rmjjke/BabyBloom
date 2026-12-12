@@ -38,12 +38,14 @@ extension TypedTimeTarget {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let value = selection.wrappedValue
+        // The day of the time shown, not of the binding: a value past a bound
+        // shows the bound, and a typed time reads on that bound's day.
         let shown = clamp(value, lower(), upper())
 
         /// A bound as a moment, its minute taken whole: a lower bound inside
         /// a minute still lets that minute be typed.
         func resolved(_ minutes: Int) -> Date? {
-            guard let date = TypedTimeDay.date(on: value, minutes: minutes, calendar: calendar) else { return nil }
+            guard let date = TypedTimeDay.date(on: shown, minutes: minutes, calendar: calendar) else { return nil }
             let low = lower().map { calendar.dateInterval(of: .minute, for: $0)!.start }
             if let low, date < low { return nil }
             if let high = upper(), date > high { return nil }
@@ -56,14 +58,14 @@ extension TypedTimeTarget {
             bounds: {
                 let low = lower(), high = upper()
                 guard low != nil || high != nil else { return nil }
-                let day = calendar.dateInterval(of: .day, for: value)!
+                let day = calendar.dateInterval(of: .day, for: shown)!
                 let first = low.map { $0 > day.start ? TypedTimeDay.minutes(of: $0, calendar: calendar) : 0 } ?? 0
                 let last = high.map { $0 < day.end ? TypedTimeDay.minutes(of: $0, calendar: calendar) : 24 * 60 - 1 }
                     ?? 24 * 60 - 1
                 return first...max(first, last)
             },
             evaluate: { minutes in
-                guard let date = TypedTimeDay.date(on: value, minutes: minutes, calendar: calendar),
+                guard let date = TypedTimeDay.date(on: shown, minutes: minutes, calendar: calendar),
                       !isSkipped(date) else { return .skipped }
                 return resolved(minutes) == nil ? .outside : .accept(minutes)
             },

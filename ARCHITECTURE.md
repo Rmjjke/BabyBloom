@@ -1132,7 +1132,8 @@ when they are made. `TimeEntry` (`Core/Models/TimeEntry.swift`) is the reader
 of the time-entry setting: a view reads it through `TimeEntryChoice` (stored
 through `@AppStorage`, so a change redraws), anything else through
 `TimeEntry.current`; with the 1.6 flag off a stored Keypad reads as Wheels.
-No screen reads the key itself (`AgeDescriptionTests` greps for it).
+The Time Entry row in Settings holds the key itself, as its writer; no other
+screen reads it (`AgeDescriptionTests` greps for it).
 
 A family's arguments are declared in `PluralFamily.arguments`: one count for
 most (`["1d"]`, `["1@"]` for a decimal), and two for the 24-hour medication
