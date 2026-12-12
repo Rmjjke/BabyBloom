@@ -188,8 +188,11 @@ final class LiveActivitySync {
     /// Records a start only when iOS accepted it: a request made from a
     /// background launch throws, and must not use up the entry's one start.
     private func request(_ timer: RunningTimer, isCounted: Bool) -> Bool {
+        var first = FetchDescriptor<Baby>(sortBy: [SortDescriptor(\.createdAt)])
+        first.fetchLimit = 1
+        let baby = (try? SharedStore.container.mainContext.fetch(first))?.first
         let attributes = TimerActivityAttributes(entryID: timer.entryID, kind: timer.kind,
-                                                 startTime: timer.startTime)
+                                                 startTime: timer.startTime, girl: baby?.isGirl)
         let content = ActivityContent(
             state: TimerActivityAttributes.ContentState(title: timer.title, endedAt: nil),
             staleDate: timer.startTime.addingTimeInterval(LiveActivityPlanner.maxAge),

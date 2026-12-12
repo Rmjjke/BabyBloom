@@ -11,11 +11,17 @@ struct BBSleepLogBlock: View {
     let onCancelSleep: () -> Void
     /// nil: there is no sleep to continue.
     let onContinue: (() -> Void)?
+    /// The baby's, for the verbs that agree with it; nil: no baby.
+    var girl: Bool? = nil
+
+    static func primaryWords(isAsleep: Bool, girl: Bool?) -> String {
+        L.gendered(isAsleep ? "button.woke_up" : "sleeplog.fell_asleep", girl: girl)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: BBTheme.Spacing.sm) {
             // No icon: the label gets the whole width.
-            BBPrimaryButton((isAsleep ? "button.woke_up" : "sleeplog.fell_asleep").l, action: onLog)
+            BBPrimaryButton(Self.primaryWords(isAsleep: isAsleep, girl: girl), action: onLog)
                 .accessibilityIdentifier("sleep.log.primary")
             HStack(spacing: BBTheme.Spacing.sm) {
                 Button(action: onEarlier) { BBActionLabel("sleeplog.earlier".l) }

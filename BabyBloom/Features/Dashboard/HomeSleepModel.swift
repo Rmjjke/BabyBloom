@@ -34,8 +34,9 @@ final class HomeSleepModel {
         /// fit (nil in the table's mode).
         let mode: SleepPlanMode
         let fitStatus: SleepFitStatus?
+        var girl: Bool? = nil
 
-        var card: SleepCardContent { SleepCardContent(now, schedule: schedule) }
+        var card: SleepCardContent { SleepCardContent(now, schedule: schedule, girl: girl) }
         /// The day-plan screen's list, from the same moment as the card.
         var list: SleepPlanList { SleepPlanList(now, summary: summary) }
 
@@ -110,7 +111,7 @@ final class HomeSleepModel {
                           running: plan.running, continuable: plan.continuable, summary: plan.summary,
                           feeding: feedingLine(baby, now: now), day: Calendar.current.startOfDay(for: now),
                           tomorrow: plan.showsTomorrow ? plan.tomorrow : nil,
-                          mode: plan.mode, fitStatus: plan.fitStatus)
+                          mode: plan.mode, fitStatus: plan.fitStatus, girl: baby.isGirl)
         if new != reading { reading = new }
     }
 

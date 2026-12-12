@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// The Sleep screen's card: the logging block, with the running sleep above
@@ -121,6 +122,7 @@ struct SleepLogControls: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.reviewPrompt) private var reviewPrompt
+    @Query(sort: \Baby.createdAt) private var babies: [Baby]
 
     var body: some View {
         let action = running.map(SleepLogAction.wokeUp) ?? .fellAsleep
@@ -139,7 +141,7 @@ struct SleepLogControls: View {
                 model.continueSleep(sleep.id, in: modelContext)
                 onLogged()
             }
-        })
+        }, girl: babies.first?.isGirl)
     }
 
     private func log(_ action: SleepLogAction) {

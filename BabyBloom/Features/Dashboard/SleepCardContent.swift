@@ -48,7 +48,8 @@ struct SleepCardContent: Equatable {
     var rows: [Value] = []
     var action: Action?
 
-    init(_ now: SleepNow, schedule: SleepSchedule) {
+    /// - Parameter girl: the baby's, for the titles that agree with it.
+    init(_ now: SleepNow, schedule: SleepSchedule, girl: Bool? = nil) {
         let card = now.card
         let soft = card.weakEvidence
         let last = now.today.lastFinished
@@ -133,7 +134,7 @@ struct SleepCardContent: Equatable {
         case .justWoke, .soon, .nextSleep:
             layout = .next
             switch card.state {
-            case .justWoke: title = "nextsleep.woke_recently".l
+            case .justWoke: title = L.gendered("nextsleep.woke_recently", girl: girl)
             case .soon: title = (soft ? "nextsleep.sleep_soon_soft" : "nextsleep.sleep_soon").l
             default: title = "nextsleep.next_sleep".l
             }
