@@ -12,7 +12,8 @@
 # Ids drive the screens; the one text is the running card's button, from -e
 # (Maestro 2.x lets a header `env:` override -e):
 #   en: maestro test -e APP_LANG=en -e WOKE="Woke Up" SLEEP-start-stop-questions.yaml
-#   ru: maestro test -e APP_LANG=ru -e WOKE="Проснулся" SLEEP-start-stop-questions.yaml
+#   ru: maestro test -e APP_LANG=ru -e WOKE="Проснулась" SLEEP-start-stop-questions.yaml
+#   (the seeded baby is a girl, so the ru button takes the feminine form)
 appId: com.nenita.app
 tags: [regression, day-plan]
 ---

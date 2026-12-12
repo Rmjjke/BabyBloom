@@ -224,7 +224,8 @@ final class SleepReminderSync {
         for kind in SleepPlanDeviceSettings.ReminderKind.allCases { kinds[kind] = settings.reminder(kind) }
         return SleepReminderPlan.Input(today: reading.today, plan: reading.plan, tomorrow: reading.tomorrow,
                                        row: reading.row, schedule: reading.schedule, fit: reading.fit,
-                                       settings: kinds, own: settings.ownReminders, now: now, calendar: calendar)
+                                       settings: kinds, own: settings.ownReminders, now: now, calendar: calendar,
+                                       girl: reading.baby.isGirl)
     }
 
     /// The requests left for sleep: the limit, less the ids the notification
@@ -284,6 +285,7 @@ final class SleepReminderSync {
         switch text {
         case .literal(let words): return words
         case .key(let key, let args): return args.isEmpty ? key.l : String(format: key.l, arguments: args)
+        case .gendered(let key, let girl): return L.gendered(key, girl: girl)
         }
     }
 

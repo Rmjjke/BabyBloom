@@ -1,3 +1,4 @@
+import SwiftData
 import SwiftUI
 
 /// A past time for the sleep timer. "Earlier…" offers "N min ago" rows, each
@@ -12,6 +13,7 @@ struct SleepLogTimeSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.reviewPrompt) private var reviewPrompt
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Query(sort: \Baby.createdAt) private var babies: [Baby]
     @State private var detent: PresentationDetent
     @State private var saver = SleepLogSaver()
     /// Set as the sheet opens: while a baby sleeps more rows become possible,
@@ -174,10 +176,12 @@ struct SleepLogTimeSheet: View {
         return .start
     }
 
-    private var title: String {
-        switch sheet.action {
-        case .fellAsleep: "sleeplog.fell_asleep_earlier".l
-        case .wokeUp: "sleeplog.woke_up_earlier".l
+    private var title: String { Self.title(for: sheet.action, girl: babies.first?.isGirl) }
+
+    static func title(for action: SleepLogAction, girl: Bool?) -> String {
+        switch action {
+        case .fellAsleep: L.gendered("sleeplog.fell_asleep_earlier", girl: girl)
+        case .wokeUp: L.gendered("sleeplog.woke_up_earlier", girl: girl)
         case .changeStart: "sleeplog.change_start".l
         }
     }

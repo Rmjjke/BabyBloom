@@ -1071,6 +1071,16 @@ language that wrote it, so a key the language lacks reads English's plain
 an English `<key>` for every `_fem`, never requires one, and holds its
 arguments to the same language's `<key>` (English's while the language
 lacks it).
+The sleep verbs read it on every surface from the first baby's
+`Baby.isGirl`: the log buttons and the "Earlier" sheet (a `@Query` of the
+baby), Home's just-woke title (`HomeSleepModel.Reading.girl`), the widget's
+button (`BabyBloomEntry.girl`, read from the App Group store by the
+provider), the Live Activity's stop (`TimerActivityAttributes.girl`, set
+when the activity starts, so a profile edit mid-sleep shows from the next
+activity; an activity from an older build decodes nil and shows the plain
+word), "Still sleeping?" (`SleepReminderPlan.Text.gendered`, resolved when
+the request is written) and onboarding's widget preview (the sex picked on
+the Birth page).
 
 **The app's name is filled in at load.** A sentence that names the app
 writes `{brand}`; `LocalizationManager.branded` replaces it with the

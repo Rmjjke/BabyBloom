@@ -271,7 +271,16 @@ final class SleepReminderPlanTests: XCTestCase {
         XCTAssertEqual(reminder.trigger, .after(reminder.fireDate))
         XCTAssertEqual(reminder.kind, .stillSleeping)
         XCTAssertEqual(reminder.title, .key("notification.sleep_active_title", []))
-        XCTAssertEqual(reminder.body, .key("notification.sleep_active_body", []))
+        XCTAssertEqual(reminder.body, .gendered("notification.sleep_active_body", girl: nil))
+    }
+
+    func testStillSleepingQuotesTheButtonInTheBabysForm() throws {
+        for girl in [true, false] {
+            var input = input(usualDays() + [nap(0, 570, nil)], at: 600)
+            input.girl = girl
+            let reminder = try XCTUnwrap(make(input).first { $0.id == "bb.sleep.active" })
+            XCTAssertEqual(reminder.body, .gendered("notification.sleep_active_body", girl: girl))
+        }
     }
 
     func testAtNightStillSleepingWaitsForTheTablesNightLength() throws {

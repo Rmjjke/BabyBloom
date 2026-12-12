@@ -43,8 +43,10 @@ struct TimerElapsedText: View {
 struct TimerStopButton: View {
     let attributes: TimerActivityAttributes
 
-    private var word: String {
-        attributes.kind == .feeding ? "button.finish".l : "button.woke_up".l
+    private var word: String { Self.word(kind: attributes.kind, girl: attributes.girl) }
+
+    static func word(kind: TimerKind, girl: Bool?) -> String {
+        kind == .feeding ? "button.finish".l : L.gendered("button.woke_up", girl: girl)
     }
 
     var body: some View {

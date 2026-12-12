@@ -8,6 +8,8 @@ final class Baby {
     var name: String = ""
     var birthDate: Date = Date()
     var gender: Gender = Gender.female
+    /// For the words that agree with the baby (ru «уснула», `L.gendered`).
+    var isGirl: Bool { gender == .female }
     var feedingType: FeedingType = FeedingType.breast
     var photoData: Data?
     var createdAt: Date = Date()

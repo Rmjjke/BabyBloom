@@ -52,6 +52,9 @@ struct BabyBloomEntry: TimelineEntry {
     /// The 1.6 release, as the extension reads its App Group mirror. Off, the
     /// medium and a placed Sleep widget draw exactly as 1.5.0 did.
     var rhythmOn = false
+    /// The baby's, from the App Group store, for the sleep words that agree
+    /// with it (ru «Уснула»); nil before onboarding.
+    var girl: Bool? = nil
 
     /// The moment every duration and "today" is counted from.
     var now: Date { pinnedNow ?? date }
@@ -82,7 +85,8 @@ struct BabyBloomEntry: TimelineEntry {
                        hasLoggedASleep: hasLoggedASleep,
                        refusal: refusal,
                        refusalUntil: refusalUntil,
-                       rhythmOn: rhythmOn)
+                       rhythmOn: rhythmOn,
+                       girl: girl)
     }
 
     /// One fetch spread over the refresh window: one entry per minute, plus

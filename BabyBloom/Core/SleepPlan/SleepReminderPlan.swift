@@ -21,6 +21,8 @@ enum SleepReminderPlan {
     enum Text: Equatable, Sendable {
         /// A localization key and its already formatted arguments.
         case key(String, [String])
+        /// A key with a girl's form; `girl` nil when no baby is known.
+        case gendered(String, girl: Bool?)
         /// The parent's own words.
         case literal(String)
     }
@@ -60,6 +62,8 @@ enum SleepReminderPlan {
         var own: [SleepPlanDeviceSettings.OwnReminder]
         var now: Date
         var calendar: Calendar
+        /// The baby's, for "Still sleeping?"'s quoted button name.
+        var girl: Bool? = nil
     }
 
     /// The lengths "Still sleeping?" waits for when the baby is past the
@@ -172,7 +176,7 @@ enum SleepReminderPlan {
            fire > input.now {
             out.append(Reminder(id: stillSleepingID, kind: .stillSleeping, fireDate: fire,
                                 title: .key("notification.sleep_active_title", []),
-                                body: .key("notification.sleep_active_body", []),
+                                body: .gendered("notification.sleep_active_body", girl: input.girl),
                                 trigger: .after(fire), timeSensitive: true))
         }
 

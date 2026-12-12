@@ -166,7 +166,8 @@ struct BabyBloomProvider: TimelineProvider {
             hasLoggedASleep: lastSleep != nil,
             refusal: refusal?.reason,
             refusalUntil: refusal?.until,
-            rhythmOn: ReleaseFlag.rhythm.isOn
+            rhythmOn: ReleaseFlag.rhythm.isOn,
+            girl: baby.isGirl
         )
     }
 }

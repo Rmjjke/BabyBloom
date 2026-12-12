@@ -26,6 +26,9 @@ enum WidgetSleepState: Equatable {
         if case .wokeUp = self { return "button.woke_up" }
         return "sleeplog.fell_asleep"
     }
+
+    /// In the baby's form, as the app's button reads.
+    func words(girl: Bool?) -> String { L.gendered(wordsKey, girl: girl) }
 }
 
 /// "Fell Asleep" / "Woke Up", in the feeding capsule's shape. The tap runs
@@ -58,7 +61,7 @@ struct WidgetSleepControl: View {
     /// glyph and the words at 14, then at 12, then the words alone, which
     /// may scale down. Never a shorter word: the words are the state.
     private func capsule(_ state: WidgetSleepState) -> some View {
-        let words = state.wordsKey.l
+        let words = state.words(girl: entry.girl)
         return ViewThatFits(in: .horizontal) {
             WidgetCapsule(fontSize: 14) {
                 Image(systemName: state.glyph)

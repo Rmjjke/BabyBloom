@@ -47,6 +47,9 @@ struct TimerActivityAttributes: ActivityAttributes {
     let entryID: UUID
     let kind: TimerKind
     let startTime: Date
+    /// The baby's at the start, for "Woke Up" in its form; an activity
+    /// started before this field decodes it as nil and reads the plain word.
+    var girl: Bool? = nil
 
     struct ContentState: Codable, Hashable, Sendable {
         var title: TimerTitle
