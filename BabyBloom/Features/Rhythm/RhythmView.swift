@@ -12,7 +12,7 @@ struct RhythmView: View {
         case dayRhythm = "day_rhythm"
 
         /// The parts built, in the picker's order.
-        static let built: [Part] = [.days]
+        static let built: [Part] = [.days, .trends]
 
         var word: String { identifier.l }
         var identifier: String { "rhythm.part.\(rawValue)" }
@@ -21,12 +21,15 @@ struct RhythmView: View {
     @Environment(\.modelContext) private var context
     @Environment(SubscriptionManager.self) private var store
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \Baby.createdAt) private var babies: [Baby]
     /// It opens on Days every time: the part chosen is not stored.
     @State private var part: Part = .days
     /// nil until the first read, so the empty card never flashes.
     @State private var reading: SleepDayFeed.Reading?
-    @State private var showsPaywall = false
+    /// The dates the trends read, for a Premium parent only; nil until read.
+    @State private var trendsHistory: [DayRhythm.Day]?
+    @State private var paywall: AnalyticsEvent.PaywallSource?
 
     /// A save from the widget or a Live Activity. The store can send several
     /// for one, and on any queue.
@@ -35,24 +38,31 @@ struct RhythmView: View {
         .map { _ in }
         .debounce(for: .milliseconds(500), scheduler: DispatchQueue.main)
 
+    private static let top = "rhythm.top"
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: BBTheme.Spacing.lg) {
-                BBScreenHeading(title: "rhythm.title".l, topPadding: 0)
-                if Part.built.count > 1 {
-                    BBPartPicker(parts: Part.built, selected: $part)
-                }
-                if let reading {
-                    switch part {
-                    case .days: RhythmDaysView(reading: reading) { showsPaywall = true }
-                    case .trends, .dayRhythm: EmptyView()
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(alignment: .leading, spacing: BBTheme.Spacing.lg) {
+                    BBScreenHeading(title: "rhythm.title".l, topPadding: 0)
+                        .id(Self.top)
+                    if Part.built.count > 1 {
+                        BBPartPicker(parts: Part.built, selected: $part)
                     }
+                    content
+                        .id(part)
+                        .transition(.opacity)
                 }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: part)
+                .padding(.horizontal, BBTheme.Spacing.md)
+                .padding(.top, BBTheme.Spacing.md)
+                .padding(.bottom, BBTheme.Spacing.xl)
+                .bbReadableColumn()
             }
-            .padding(.horizontal, BBTheme.Spacing.md)
-            .padding(.top, BBTheme.Spacing.md)
-            .padding(.bottom, BBTheme.Spacing.xl)
-            .bbReadableColumn()
+            .onChange(of: part) { _, part in
+                scroll.scrollTo(Self.top, anchor: .top)
+                if part == .trends { refreshTrends() }
+            }
         }
         .background(BBTheme.Colors.background.ignoresSafeArea())
         .accessibilityIdentifier("rhythm.screen")
@@ -67,17 +77,50 @@ struct RhythmView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refresh() }
         }
-        // The 15 dates of an unknown entitlement widen, or lock, once the store answers.
+        // The 15 dates of an unknown entitlement widen, or lock, once the store
+        // answers; a purchase brings the trends in.
         .onChange(of: store.rhythmPremium) { refresh() }
-        .sheet(isPresented: $showsPaywall) { PaywallView(source: .historyLock) }
+        .sheet(item: $paywall) { PaywallView(source: $0) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if let reading {
+            switch part {
+            case .days:
+                RhythmDaysView(reading: reading) { paywall = .historyLock }
+            case .trends:
+                let baby = babies.first?.sleepTerms
+                RhythmTrendsView(premium: store.rhythmPremium, history: trendsHistory,
+                                 month: { baby?.month(on: $0) ?? 0 }) { paywall = .lockedCard }
+            case .dayRhythm:
+                EmptyView()
+            }
+        }
     }
 
     private func refresh() {
         guard let baby = babies.first else {
             reading = SleepDayFeed.Reading(rows: [], footer: nil)
+            trendsHistory = []
             return
         }
         reading = SleepDayFeed.read(in: context, baby: baby, access: .init(rhythmPremium: store.rhythmPremium),
                                     now: AppClock.now, calendar: .current)
+        if part == .trends { refreshTrends() }
+    }
+
+    /// The trends read a year of history: only when they show, and never for
+    /// a parent who would see the locked card.
+    private func refreshTrends() {
+        guard store.rhythmPremium == true else {
+            trendsHistory = nil
+            return
+        }
+        guard let baby = babies.first else {
+            trendsHistory = []
+            return
+        }
+        trendsHistory = SleepTrends.history(in: context, baby: baby, now: AppClock.now, calendar: .current)
     }
 }

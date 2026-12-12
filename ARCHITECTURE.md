@@ -133,6 +133,8 @@ days into `DayRhythm.Day`:
 - the total (night plus day sleep);
 - the bedtime offset (the night start's clock minutes from the date's
   midnight, so 00:30 reads 24:30, less that date's schedule bedtime).
+- time awake (the sum of the day's wake windows, from the morning wake to
+  the night start: naps out, night wakings not in it).
 
 A date's reference days are the full days among the 14 dates before it, the
 latest 7. Under 3 gives no figure; a date that is not full, today included,
@@ -194,6 +196,27 @@ save, a remote store change, foregrounding, a significant time change
 picker (`BBPartPicker`, DesignSystem) takes segments when the widest word fits
 one segment less 8 pt and a menu otherwise, measured, never by language; the
 screen draws it only once it has two parts.
+
+**Sleep trends** (`Core/SleepDay/SleepTrends.swift`, pure; the views
+`Features/Rhythm/RhythmTrendsView` and `DesignSystem/Components/BBTrendChart`).
+One history of `DayRhythm.Day` from the earliest first date of the four periods
+through yesterday (one fetch, one `SleepFullDay.days`) is cut in memory into the
+period's points: Week, 7 dates ending yesterday; Month, 30 dates; 6 Months, 26
+Monday weeks ending with yesterday's week; Year, 12 calendar months ending with
+this one. Today is never in it. Five metrics read the same `Day`: total, night,
+day sleep, naps, time awake. A date that is not full is a gap, never 0; a week
+shows a value from 3 full days, a month from 10, a period at all from 3
+(`SleepTrends.minFullDaysPer…`), else the "not enough full days yet" card. The
+card's figure is the mean over every full day of the period, including those of
+a week or month under its threshold. The band is the usual range of the
+corrected age each point reads: a date its own, a week or month its middle date,
+held to yesterday. Time awake's usual range is the table's day length (default
+bedtime less default wake) less the day-sleep range, its lower edge never under
+0. The period is kept in `UserDefaults` (`rhythm.trends.period`, default Month).
+Free parents see a locked card in Trends' place (paywall source `locked_card`);
+an unknown entitlement draws nothing under the picker. The chart splits the line
+at every gap, draws the band as a step area under the points, and carries an
+`AXChartDescriptor` with the baby's series and the usual range's.
 `SleepDay+PeriodSummary.swift` (app only) fills
 `PeriodSummary.Input.sleepsOnDays`: each piece whole, filed on its sleep
 day's date, so totals stay time asleep and the longest sleep stays the

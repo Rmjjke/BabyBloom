@@ -24,36 +24,74 @@ enum HistoryFilter: String, CaseIterable {
 
 // MARK: - Filter Picker
 
-struct BBHistoryFilterPicker: View {
-    @Binding var selected: HistoryFilter
+/// One choice of a filter picker: its word, and the id its segment carries
+/// (nil for none).
+protocol BBFilterOption: Hashable {
+    var word: String { get }
+    var identifier: String? { get }
+}
+
+extension HistoryFilter: BBFilterOption {
+    var word: String { rawValue.l }
+    var identifier: String? { nil }
+}
+
+/// Equal segments on a track, fixed at 13 pt. The options are passed in: the
+/// history lists take the four `HistoryFilter` periods, the sleep trends
+/// their own.
+struct BBHistoryFilterPicker<Option: BBFilterOption>: View {
+    let options: [Option]
+    @Binding var selected: Option
 
     var body: some View {
         HStack(spacing: 2) {
-            ForEach(HistoryFilter.allCases, id: \.self) { filter in
+            ForEach(options, id: \.self) { option in
                 Button {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
-                        selected = filter
+                        selected = option
                     }
                 } label: {
-                    Text(filter.rawValue.l)
-                        .font(.system(size: 13, weight: selected == filter ? .semibold : .medium, design: .rounded))
-                        .foregroundStyle(selected == filter ? BBTheme.Colors.onPrimary : BBTheme.Colors.textSecondary)
+                    Text(option.word)
+                        .font(.system(size: 13, weight: selected == option ? .semibold : .medium, design: .rounded))
+                        .foregroundStyle(selected == option ? BBTheme.Colors.onPrimary : BBTheme.Colors.textSecondary)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 7)
                         .background(
                             Group {
-                                if selected == filter {
+                                if selected == option {
                                     RoundedRectangle(cornerRadius: 10).fill(BBTheme.Colors.primary)
                                 }
                             }
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(selected == option ? .isSelected : [])
+                .modifier(OptionIdentifier(identifier: option.identifier))
             }
         }
         .padding(4)
         .background(BBTheme.Colors.primary.opacity(0.08))
         .cornerRadius(14)
+    }
+}
+
+extension BBHistoryFilterPicker where Option == HistoryFilter {
+    init(selected: Binding<HistoryFilter>) {
+        self.init(options: HistoryFilter.allCases, selected: selected)
+    }
+}
+
+/// An option's id when it has one; none otherwise, so the history lists keep
+/// the tree they have.
+private struct OptionIdentifier: ViewModifier {
+    let identifier: String?
+
+    func body(content: Content) -> some View {
+        if let identifier {
+            content.accessibilityIdentifier(identifier)
+        } else {
+            content
+        }
     }
 }
 

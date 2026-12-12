@@ -14,6 +14,24 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — Sleep trends: time awake, the period's mean and the band's age
+
+Time awake is the sum of a full day's wake windows from the morning wake to the
+night start; its usual range is the table's day length (default bedtime less
+default wake) less the day-sleep range, the lower edge held at 0. A card's
+figure is the mean over every full day of the period, a week or month under its
+own threshold included. A week or month point's band reads the corrected age of
+its middle date, held to yesterday.
+
+**Why.** Night wakings are not logged reliably enough to count, and the window
+sum is the figure the plan already reasons in; the range comes from the same
+table row as the other bands, so the five cards never disagree on an age. The
+mean over all full days keeps the figure honest when one sparse week hides its
+point: dropping those days would move the average on the presentation, not the
+data. The middle date makes a week that spans a month birthday read the age
+most of its days had, and holding it to yesterday keeps the current week or
+month from reading an age the baby has not reached yet.
+
 ## 2026-12-12 — Baby's Energy: a short window keeps calm start and gives the rest to wind down
 
 When the middle zone would be under 20 minutes there are two zones: calm start
