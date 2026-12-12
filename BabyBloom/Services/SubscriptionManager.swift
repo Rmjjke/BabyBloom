@@ -128,8 +128,10 @@ final class SubscriptionManager {
     /// draws what the last one did instead of nothing. A first launch has
     /// neither and draws neither. `-BBForcePremium` is known at once.
     ///
-    /// It decides drawing only, never the history window, a purchase or the
-    /// plan's mode, which keeps its own mirror.
+    /// It decides drawing only, never the history lists' window, a purchase or
+    /// the plan's mode, which keeps its own mirror. The Rhythm screen's Days
+    /// draws by it: while it is nil they show the free window's dates with
+    /// nothing locked, not every date.
     var knownPremium: Bool? {
         if hasResolvedEntitlements { return isPremium }
         #if targetEnvironment(simulator)

@@ -161,6 +161,39 @@ The chronic note and the cards carry the stem of their copy keys.
 `DayRhythm.read(in:baby:from:through:now:calendar:)` fetches once from
 `fetchStart` and calls the pure reading. The feed, trends and the screen
 take every figure from here.
+
+**The days feed** (`Core/SleepDay/SleepDayFeed.swift`, app only: it reads
+`HistoryWindow`, which the widget does not compile, so `project.yml` leaves the
+file out of the widget's sources). Rhythm's Days lists today back to the date
+of the first record: 15 dates unless Premium is known to be on, 120 with it.
+`SleepDayFeed.read(in:baby:access:now:calendar:)` fetches the first record and
+the records from `fetchStart`, then reads the whole window once: one
+`SleepFullDay.days`, and a full date's figure is `DayRhythm.Day.total`, the
+number Day rhythm and Trends read. A date that is not full, and today, show a
+dash; their VoiceOver value says what is logged instead. Each date's strip is
+its own clock 00–24: a night that crosses midnight is cut there and drawn on
+both dates, and pieces are fractions of the date's real length, so a
+daylight-saving date of 23 or 25 hours keeps its clock; its 06, 12 and 18 ticks
+move with it (`Row.ticks`). A piece no date files
+(tonight's night, filed on tomorrow) draws by its type. Nothing is stored:
+`SleepDayFeedTests` holds 120 and 365 dates of records inside 250 ms. The end
+of the list follows `SubscriptionManager.rhythmPremium`: false with records
+older than the window, the history lock (`BBLockedHistoryFooter`); true, the
+end line; nil, nothing (the free window's dates, nothing locked). A row's
+"Today" and "Yesterday" are the medication schedule's day words
+(`medication.day_today`, `medication.day_yesterday`), reused so two screens
+never name the same day differently; any other date is its weekday and day in
+the app's language. On a column of 400 pt or more, below AX1, a row is one
+line; its date and figure columns are at least 120 and 104 pt and grow to the
+language's longest date and figure, measured, so neither is cut, and the row
+takes the phone form before its strip would fall under 200 pt. A phone row
+whose date and figure do not fit one line puts the figure under the date.
+The screen (`Features/Rhythm/RhythmView`) re-reads on a
+save, a remote store change, foregrounding, a significant time change
+(midnight, a new time zone) and an entitlement answer. Its part
+picker (`BBPartPicker`, DesignSystem) takes segments when the widest word fits
+one segment less 8 pt and a menu otherwise, measured, never by language; the
+screen draws it only once it has two parts.
 `SleepDay+PeriodSummary.swift` (app only) fills
 `PeriodSummary.Input.sleepsOnDays`: each piece whole, filed on its sleep
 day's date, so totals stay time asleep and the longest sleep stays the
@@ -435,7 +468,10 @@ none: the new screen has it.
 **The day-plan screen lists the same reading.** `DayPlanView`
 (`Features/DayPlan/`) is pushed by the card's "Day Plan" row (`home.day_plan`)
 and by the Sleep tab's (`sleep.day_plan`, a card under the logging block; in
-`SleepQuickSheet` it pushes inside the sheet's own stack). It reads
+`SleepQuickSheet` it pushes inside the sheet's own stack). With the rhythm switch on, the
+Sleep tab's card carries a second row, "Rhythm" (`sleep.rhythm`), that pushes
+`RhythmView`, and both cards' chevrons point along the reading order
+(`chevron.forward`). It reads
 `HomeSleepModel.shared` and computes nothing: `SleepPlanList` (`Core/SleepPlan/`,
 pure) takes the same `SleepNow` as the card and says what is on top (the
 running sleep, what to settle, the sleep that is due, or the stretch awake
@@ -3178,7 +3214,9 @@ App Group, never synced), nil on a first launch, and at once under
 only drawing: Tomorrow, the fit switch on the schedule screen and the week's
 four names under the hidden hints; never the mode, the history or a
 purchase. `rhythmPremium` is the same question with its three answers, for a
-screen that draws a lock in the part's place: false the lock, nil neither. Tests build the store with `SubscriptionManager.forTests()`, over a
+screen that draws a lock in the part's place: false the lock, nil neither. Rhythm's
+Days takes its window from it too (nil: the free 15 dates, nothing locked);
+the history lists keep `isPremium`. Tests build the store with `SubscriptionManager.forTests()`, over a
 suite of their own. A change goes to
 `SleepPlanModeSync.apply`, which reloads the widget, plans the reminder
 chain again, so a lapse returns the chain to the table's, and posts

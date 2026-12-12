@@ -350,22 +350,27 @@ struct DayPlanRows: View {
 }
 
 /// "Day Plan" with its chevron: the way to the plan screen from Home's card
-/// and from the Sleep tab. The whole row is the target.
+/// and from the Sleep tab; on the Sleep tab "Rhythm" takes the same row. The
+/// whole row is the target.
 struct DayPlanLinkRow: View {
+    var title = "dayplan.title"
     let identifier: String
     let action: () -> Void
+
+    /// A glyph that points along the reading order; 1.5 drew `.right`.
+    private var chevron: String { ReleaseFlag.rhythm.isOn ? "chevron.forward" : "chevron.right" }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: BBTheme.Spacing.sm) {
-                Text("dayplan.title".l)
+                Text(title.l)
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
                     .foregroundStyle(BBTheme.Colors.primary)
                     .multilineTextAlignment(.leading)
                     .wordFitTypesetting()
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: BBTheme.Spacing.sm)
-                Image(systemName: "chevron.right")
+                Image(systemName: chevron)
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(BBTheme.Colors.textSecondary)
                     .accessibilityHidden(true)

@@ -186,11 +186,13 @@ targets:
           - "**/.DS_Store"
       # Records read as sleep days (a night joined and filed on its morning),
       # so the widget can count sleep the way the app does. The PeriodSummary
-      # adapter stays in the app: the widget builds no period summaries.
+      # adapter stays in the app: the widget builds no period summaries, and
+      # the Rhythm screen's feed reads the history window the widget lacks.
       - path: BabyBloom/Core/SleepDay
         excludes:
           - "**/.DS_Store"
           - "*+PeriodSummary.swift"
+          - "SleepDayFeed.swift"
       # The usual-sleep table and the base plan: the night join and the
       # schedule defaults above read the table, so the widget needs it too.
       - path: BabyBloom/Core/SleepPlan

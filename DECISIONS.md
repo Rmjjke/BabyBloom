@@ -14,6 +14,25 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — Rhythm's Days takes its window from the known Premium answer
+
+While the store has not answered, Days shows the free 15 dates with no lock
+row and no older dates; the history lists keep reading `isPremium`.
+
+**Why.** An unresolved answer must fail open without promising anything: a
+paying parent never meets a lock before the store answers, and a free parent
+never sees 120 days that vanish a second later. The history lists predate the
+known answer and their window is settled; changing them is its own decision.
+
+## 2026-12-12 — The Rhythm screen draws its part picker only once it has two parts
+
+The picker is built and tested with the first part, but Days alone draws no
+picker; it appears with the second part.
+
+**Why.** A picker with one choice is noise, and a choice that opens an empty
+part promises what is not there. Building it now means the next part adds a
+case to the list, not a component and its fit rules.
+
 ## 2026-12-12 — The paywall list names the fitted plan and Tomorrow in place of the whole history
 
 It stays at four rows: the first row is now the plan fitted to the baby with
