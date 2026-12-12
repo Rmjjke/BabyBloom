@@ -20,7 +20,9 @@ struct SleepPlanReading {
     let continuable: SleepPiece?
     /// The day that ended, while its night lasts.
     let summary: SleepDaySummary?
-    /// Which plan the day follows.
+    /// Which plan the day follows: the table's while the parent has a nap
+    /// time fixed, whatever the switch and Premium say, so the fit, its
+    /// strip and mark and the hints that read history pause with it.
     let mode: SleepPlanMode
     /// The baby's fit, which every plan of the reading is laid with: nil in
     /// the table's mode and before the first full day.
@@ -64,7 +66,6 @@ struct SleepPlanReading {
         }
 
         self.baby = baby
-        self.mode = mode
         running = entries.filter(\.isActive).max { $0.startTime < $1.startTime }.map(SleepPiece.init)
         continuable = SleepContinue.candidate(among: entries.map(SleepPiece.init), now: now)
         // One age for all three, `now`'s: today's would mix two ages when
@@ -73,6 +74,8 @@ struct SleepPlanReading {
                                                    gestationalWeeks: baby.gestationalWeeks, now: now)
         row = SleepUsualTable.row(month: month)
         schedule = baby.sleepSchedule(correctedAgeMonths: month)
+        let mode: SleepPlanMode = schedule.hasFixedTimes ? .table : mode
+        self.mode = mode
         fit = SleepFitSource.fit(mode: mode, in: context, baby: baby, recent: (entries, since), ignoring: ignored,
                                  now: now, calendar: calendar)
         tomorrow = Self.tomorrow(after: calendar.startOfDay(for: now), baby: baby, fit: fit, calendar: calendar)

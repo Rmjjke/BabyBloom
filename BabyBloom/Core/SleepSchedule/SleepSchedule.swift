@@ -15,6 +15,26 @@ struct SleepSchedule: Equatable, Sendable {
     /// set time never does.
     var wakeIsSet: Bool
     var bedtimeIsSet: Bool
+    /// The nap times the parent fixed, two per nap of the parent's count
+    /// (start, then end), nil where the plan fills the time; empty when none
+    /// is fixed. Only beside a count the parent chose.
+    var fixedNapTimes: [Int?] = []
+
+    var hasFixedTimes: Bool { fixedNapTimes.contains { $0 != nil } }
+
+    /// The stored form: -1 for a time the plan fills, nil with none fixed.
+    var storedFixedNapTimes: [Int]? { hasFixedTimes ? fixedNapTimes.map { $0 ?? -1 } : nil }
+
+    /// The fixed times as stored, read beside a count: a value that is not
+    /// a minute of the day is free, a missing one too, and the naps past
+    /// the count are dropped.
+    static func fixedTimes(stored: [Int]?, napCount: Int?) -> [Int?] {
+        guard let stored, let count = napCount, count > 0 else { return [] }
+        let points = (0..<2 * count).map { i -> Int? in
+            i < stored.count && (0..<1440).contains(stored[i]) ? stored[i] : nil
+        }
+        return points.contains { $0 != nil } ? points : []
+    }
 
     /// The schedule for a baby's stored fields, `nil` fields read from
     /// `defaults` at the corrected age in months.
@@ -28,6 +48,7 @@ struct SleepSchedule: Equatable, Sendable {
                         bedtimeMinutes: Int?,
                         napCountManual: Int?,
                         hintsOn: Bool?,
+                        fixedNapTimes: [Int]? = nil,
                         correctedAgeMonths: Int,
                         defaults: any SleepScheduleDefaults = SleepScheduleDefaultsSource.current) -> SleepSchedule {
         let byAge = defaults.schedule(correctedAgeMonths: correctedAgeMonths)
@@ -39,12 +60,14 @@ struct SleepSchedule: Equatable, Sendable {
             wake = wake.clamped(to: SleepScheduleLimits.wakes(bedtimeMinutes: bedtime))
         }
         let readsAsAuto = napCountManual == 0 && correctedAgeMonths < SleepUsualRow.firstMonthWithNoNaps
+        let count = readsAsAuto ? nil : napCountManual
         return SleepSchedule(wakeMinutes: wake,
                              bedtimeMinutes: bedtime,
-                             napCount: readsAsAuto ? nil : napCountManual,
+                             napCount: count,
                              hintsOn: hintsOn ?? true,
                              wakeIsSet: wakeMinutes != nil,
-                             bedtimeIsSet: bedtimeMinutes != nil)
+                             bedtimeIsSet: bedtimeMinutes != nil,
+                             fixedNapTimes: fixedTimes(stored: fixedNapTimes, napCount: count))
     }
 }
 
@@ -93,6 +116,7 @@ extension Baby {
                               bedtimeMinutes: sleepBedtimeMinutes,
                               napCountManual: sleepNapCountManual,
                               hintsOn: sleepHintsOn,
+                              fixedNapTimes: sleepFixedNapTimes,
                               correctedAgeMonths: correctedAgeMonths)
     }
 }

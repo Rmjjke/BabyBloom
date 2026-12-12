@@ -8,7 +8,8 @@ import SwiftData
 /// the store.
 final class SleepScheduleModelTests: XCTestCase {
 
-    private let scheduleFields = ["sleepWakeMinutes", "sleepBedtimeMinutes", "sleepNapCountManual", "sleepHintsOn"]
+    private let scheduleFields = ["sleepWakeMinutes", "sleepBedtimeMinutes", "sleepNapCountManual", "sleepHintsOn",
+                                  "sleepFixedNapTimes"]
 
     // MARK: The model
 
@@ -133,18 +134,45 @@ final class SleepScheduleModelTests: XCTestCase {
         XCTAssertNil(baby.sleepBedtimeMinutes)
         XCTAssertNil(baby.sleepNapCountManual)
         XCTAssertNil(baby.sleepHintsOn)
+        XCTAssertNil(baby.sleepFixedNapTimes)
         XCTAssertEqual(baby.sleepSchedule.wakeMinutes, 420)
         XCTAssertEqual(baby.sleepSchedule.bedtimeMinutes, 1215, "6 months: 20:15")
     }
 
-    /// The current model with the schedule fields taken off the profile, as
-    /// 1.4.0 stored it, written through Core Data the way SwiftData does.
-    private func writeEarlierStore(at url: URL, birthDate: Date) throws {
+    /// A store as 1.5.0 wrote it (the schedule, no fixed nap times) opens with
+    /// the parent's schedule kept and no time fixed.
+    @MainActor
+    func testAStoreFromBeforeTheFixedNapTimesOpensWithNoneFixed() throws {
+        let url = FileManager.default.temporaryDirectory.appending(path: "nap-times-shape-\(UUID().uuidString).store")
+        defer {
+            for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
+        }
+        let birth = try XCTUnwrap(Calendar.current.date(byAdding: .month, value: -6, to: AppClock.now))
+        try writeEarlierStore(at: url, birthDate: birth, without: ["sleepFixedNapTimes"],
+                              values: ["sleepWakeMinutes": 400, "sleepNapCountManual": 3])
+
+        let configuration = ModelConfiguration(schema: AppSchema.schema, url: url, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: AppSchema.schema, configurations: [configuration])
+        let baby = try XCTUnwrap(container.mainContext.fetch(FetchDescriptor<Baby>()).first)
+        XCTAssertEqual(baby.sleepWakeMinutes, 400)
+        XCTAssertEqual(baby.sleepNapCountManual, 3)
+        XCTAssertNil(baby.sleepFixedNapTimes)
+        XCTAssertFalse(baby.sleepSchedule.hasFixedTimes)
+        XCTAssertEqual(baby.sleepSchedule.fixedNapTimes, [])
+        XCTAssertEqual(baby.sleepSchedule.napCount, 3)
+    }
+
+    /// The current model with `without` taken off the profile (by default
+    /// every schedule field, as 1.4.0 stored it), written through Core Data
+    /// the way SwiftData does.
+    private func writeEarlierStore(at url: URL, birthDate: Date, without fields: [String]? = nil,
+                                   values: [String: Any] = [:]) throws {
+        let fields = fields ?? scheduleFields
         let current = try XCTUnwrap(NSManagedObjectModel.makeManagedObjectModel(for: AppSchema.models))
         let earlier = try XCTUnwrap(current.copy() as? NSManagedObjectModel)
         let baby = try XCTUnwrap(earlier.entitiesByName["Baby"])
-        baby.properties = baby.properties.filter { !scheduleFields.contains($0.name) }
-        XCTAssertEqual(baby.attributesByName.keys.filter { $0.hasPrefix("sleep") }, [])
+        baby.properties = baby.properties.filter { !fields.contains($0.name) }
+        XCTAssertEqual(baby.attributesByName.keys.filter { fields.contains($0) }, [])
 
         let coordinator = NSPersistentStoreCoordinator(managedObjectModel: earlier)
         let store = try coordinator.addPersistentStore(type: .sqlite, at: url)
@@ -154,6 +182,7 @@ final class SleepScheduleModelTests: XCTestCase {
         profile.setValue(UUID(), forKey: "id")
         profile.setValue("Mia", forKey: "name")
         profile.setValue(birthDate, forKey: "birthDate")
+        for (key, value) in values { profile.setValue(value, forKey: key) }
         let sleep = NSEntityDescription.insertNewObject(forEntityName: "SleepEntry", into: context)
         sleep.setValue(UUID(), forKey: "id")
         sleep.setValue(birthDate.addingTimeInterval(86_400), forKey: "startTime")

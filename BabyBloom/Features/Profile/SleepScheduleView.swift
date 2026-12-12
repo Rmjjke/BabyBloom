@@ -36,6 +36,7 @@ private struct SleepScheduleForm: View {
     @State private var fit: SleepFit?
     @AccessibilityFocusState private var focusedTime: SleepScheduleEdit.Time?
     @AccessibilityFocusState private var napsFocused: Bool
+    @AccessibilityFocusState private var focusedNapPoint: Int?
 
     var body: some View {
         let edit = edit(at: now)
@@ -53,8 +54,11 @@ private struct SleepScheduleForm: View {
             if edit.row != nil {
                 Section { naps(edit) }
                 if store.showsRhythmPremium {
-                    fitted(paused: false)
+                    fitted(paused: edit.shown.hasFixedTimes)
                 }
+            }
+            if let content = SleepNapTimesContent(edit) {
+                napTimes(content)
             }
             preview(edit)
             hints
@@ -89,7 +93,8 @@ private struct SleepScheduleForm: View {
                                                      isAuto: edit.isAutoNaps,
                                                      canDecrease: edit.canDecreaseNaps,
                                                      canIncrease: edit.canIncreaseNaps,
-                                                     note: napNote(edit)),
+                                                     note: napNote(edit),
+                                                     canGoBackToAuto: edit.canGoBackToAuto),
                       valueFocus: $napsFocused,
                       onDecrease: { change(saysNaps: true) { $0.decreaseNaps() } },
                       onIncrease: { change(saysNaps: true) { $0.increaseNaps() } },
@@ -99,8 +104,7 @@ private struct SleepScheduleForm: View {
                       })
     }
 
-    /// - Parameter paused: times are fixed by hand, so the fit waits. Nothing
-    ///   fixes them yet.
+    /// - Parameter paused: nap times are fixed by hand, so the fit waits.
     private func fitted(paused: Bool) -> some View {
         Section {
             SettingsSwitchRow(title: "schedule.fitted_switch".l,
@@ -121,6 +125,28 @@ private struct SleepScheduleForm: View {
                     .accessibilityIdentifier("schedule.fitted.paused")
             }
         }
+    }
+
+    private func napTimes(_ content: SleepNapTimesContent) -> some View {
+        SleepNapTimesSection(content: content,
+                             focus: $focusedNapPoint,
+                             onSet: { point in
+                                 change(saysMoved: true) { $0.setNapTime(point) }
+                                 afterVoiceOverMoves { focusedNapPoint = point }
+                             },
+                             onFix: { point, minutes in
+                                 change(saysMoved: true) { $0.fixNapTime(point, at: minutes) }
+                             },
+                             onClear: { point in change(saysMoved: true) { $0.clearNapTime(point) } },
+                             onClearAll: {
+                                 change { $0.clearAllNapTimes() }
+                                 afterVoiceOverMoves { focusedNapPoint = 0 }
+                             },
+                             onFreeNamed: {
+                                 let point = content.noFit?.point
+                                 change(saysMoved: true) { $0.freeNamedNapTime() }
+                                 afterVoiceOverMoves { focusedNapPoint = point }
+                             })
     }
 
     private func preview(_ edit: SleepScheduleEdit) -> some View {
@@ -213,6 +239,7 @@ private struct SleepScheduleForm: View {
         let saved = SleepScheduleEdit.Saved(baby)
         return SleepScheduleEdit(saved: saved,
                                  held: held.times(over: saved),
+                                 heldNaps: held.naps(over: saved),
                                  ageMonths: SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
                                                                                gestationalWeeks: baby.gestationalWeeks,
                                                                                now: moment),
@@ -221,19 +248,30 @@ private struct SleepScheduleForm: View {
 
     /// Applies one change at today's age, stores what it saved and keeps what
     /// it held.
-    private func change(saysNaps: Bool = false, _ make: (inout SleepScheduleEdit) -> Void) {
+    /// - Parameter saysMoved: a nap time changed, so the first plan time it
+    ///   moved is said.
+    private func change(saysNaps: Bool = false, saysMoved: Bool = false,
+                        _ make: (inout SleepScheduleEdit) -> Void) {
         let moment = AppClock.now
         let before = edit(at: moment)
         var after = before
         make(&after)
+        var newFit: SleepFit?
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
             now = moment
             SleepScheduleStore.save(after.saved, to: baby, from: .schedule, in: modelContext)
-            held = SleepScheduleEdit.Held(times: after.held, over: after.saved)
+            held = SleepScheduleEdit.Held(times: after.held, naps: after.heldNaps, over: after.saved)
             // The saved times are part of what the fit reads.
-            fit = readFit(at: moment)
+            newFit = readFit(at: moment)
+            fit = newFit
         }
-        announce(after, saysNaps: saysNaps, saysFit: before.misfit == nil && after.misfit != nil)
+        // What the screen now draws: a cleared last time brings the fit back.
+        after.fit = newFit
+        let times = (before: SleepNapTimesContent(before), after: SleepNapTimesContent(after))
+        let noFit = times.after?.noFitNews(since: times.before)
+        let moved = saysMoved && noFit == nil ? times.after?.firstMoved(since: times.before) : nil
+        announce(after, saysNaps: saysNaps, saysFit: before.misfit == nil && after.misfit != nil,
+                 moved: moved, noFit: noFit)
     }
 
     /// A pushed list, or another screen, can change what is read here.
@@ -255,9 +293,12 @@ private struct SleepScheduleForm: View {
     // MARK: VoiceOver
 
     /// One announcement for both: a second one can cut the first off.
-    private func announce(_ edit: SleepScheduleEdit, saysNaps: Bool, saysFit: Bool) {
+    private func announce(_ edit: SleepScheduleEdit, saysNaps: Bool, saysFit: Bool,
+                          moved: SleepNapTimesContent.Row? = nil, noFit: String? = nil) {
         var parts: [String] = []
         if saysNaps { parts.append(napsText(edit.napCount)) }
+        if let noFit { parts.append(noFit) }
+        if let moved { parts.append([moved.label, moved.shown.spoken].joined(separator: ", ")) }
         if saysFit { parts.append("schedule.fit_title".l) }
         guard !parts.isEmpty else { return }
         AccessibilityNotification.Announcement(parts.joined(separator: ", ")).post()

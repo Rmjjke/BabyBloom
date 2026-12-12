@@ -155,6 +155,10 @@ enum SeedScenario: String, CaseIterable {
     case fullDayEdges, napTransition, napTransitionWrongAge, napTransitionCap
     case bedtimeShift, bedtimeFewObs, wakeSpread, wakeShift, bedtimeAdvice, bedtimeAdviceBreaks, calmAndHint1
     case history120, history120Preterm, scoreRef2, scoreRef3, emptyBaby, dayRhythmMix
+    /// My schedule's nap times at 6 months on 07:00–20:15, three naps: the
+    /// first nap's start fixed 30 minutes after the table's, and two stored
+    /// times the age no longer answers.
+    case myScheduleFixed, myScheduleNoFit
 
     #if targetEnvironment(simulator)
     /// The launch argument's UserDefaults key. Deliberately declared INSIDE the
@@ -355,7 +359,8 @@ enum SeedScenario: String, CaseIterable {
         if Self.offerScenarios.contains(self) {
             return seedOffer(into: context)
         }
-        if Self.dayPlanScenarios.contains(self) || Self.rhythmScenarios.contains(self) {
+        if Self.dayPlanScenarios.contains(self) || Self.rhythmScenarios.contains(self)
+            || Self.myScheduleScenarios.contains(self) {
             return seedDayPlan(into: context)
         }
         guard self != .newbornWindow, self != .newbornStalePair else {

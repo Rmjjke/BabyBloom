@@ -58,9 +58,12 @@ kept so that sync can return without a model migration. With sync on, a new
 non-optional property without a default compiles and then fails at container
 creation, at launch, in `fatalError`; `AppSchemaTests` pins the rule.
 
-**The sleep schedule sits on `Baby`** as four optional fields:
+**The sleep schedule sits on `Baby`** as five optional fields:
 `sleepWakeMinutes` and `sleepBedtimeMinutes` (minutes from local midnight),
-`sleepNapCountManual` (nil is Auto) and `sleepHintsOn`. Nil means "the age's
+`sleepNapCountManual` (nil is Auto), `sleepHintsOn` and
+`sleepFixedNapTimes` (the parent's nap times: two slots per nap, start then
+end, -1 for a time the plan fills, nil with none fixed; a slot that is not
+a minute of the day reads as free). Nil means "the age's
 default": `Baby.sleepSchedule` calls `SleepSchedule.resolve`
 (`Core/SleepSchedule/`), which fills each unset field from the corrected age
 (the usual-sleep table's default wake and bedtime for the month, the
@@ -736,16 +739,47 @@ sets a schedule before there is a baby can work on it too. Its `shown` is
 preview's `SleepBasePlan` all read `shown`. With nothing held, the preview is
 the base plan the day's plan starts from. A changed time is held until the
 pair fits, then every held time is saved together (`settle`, also run when the
-age changes); a pair that fits is saved at once. A held time put back where it
+age changes); a pair that fits is saved at once (with a nap time fixed, once
+the solver also has an answer). A held time put back where it
 would be without the hold is no longer held. The fix takes the time its
 button names, even where that is the default, or where the age has changed
 since the button was drawn; a time that does not fit the new age is held.
 Held times are the screen's state: going back drops them, another tab does
 not. They count only over the stored schedule they were changed on
 (`SleepScheduleEdit.Held`), so a change made elsewhere, such as Home's "Move
-Bedtime", wins. The nap count is saved at once; "No naps" has no
+Bedtime", wins. The nap count is saved at once while no nap time is fixed
+(with one, it waits for the solver like the times); "No naps" has no
 fit check, so it saves the held times too.
-`SleepScheduleStore.save` is the one writer of the times and the nap count, for
+**Nap times the parent fixed** come from `SleepScheduleSolver`
+(`Core/SleepPlan/`). With any time fixed and the parent's count over 0,
+`SleepBasePlan.make` asks it for the free times; with no answer the plan is
+the table's at that count. An answer keeps every fixed time, puts every nap
+edge on the 5-minute grid, and keeps each window inside the age's shortest
+and cap, each nap inside its short and longest and the naps' sum inside the
+day-sleep range; of those it is the one whose lengths are nearest the
+table's plan at that count (its points on the grid): twice the distance of
+each nap from its target plus that of each window, ties to the earliest
+point, earlier first. The search is a dynamic programme over (point, minute,
+day sleep so far) on the grid, each step a sliding minimum, cached by its
+input. With no answer it names one time to free: after a change, the fixed
+time nearest the changed one whose freeing alone solves, else the changed
+one; with none changed, the first in day order that solves, else the last;
+`countDoesNotFit` when even every time free has none. The day's rules run
+on the solver's plan as on any other, and a morning that starts off the
+schedule's wake re-solves from the real wake at the same count.
+`SleepScheduleEdit` holds a change with no answer (`heldNaps`) the way it
+holds a time that does not fit, and saves it with them once both have an
+answer; the first fixed time makes the count in use the parent's, a lower
+count drops the removed naps' times, and Back to Auto waits until every time
+is free (clearing them all saves at once). The schedule screen draws them in
+`SleepNapTimesSection` from `SleepNapTimesContent`, a fixed one in
+`BBNapTimeField` (a 5-minute `UIDatePicker`, which SwiftUI's picker cannot
+step by).
+While any time is fixed the fit is paused: `SleepFitSource.fit` gives nil
+and `SleepPlanReading` reads the table's mode, so no fitted mark, strip or
+history hints; `SleepPlanMode.resolve`, its mirror and the entitlement are
+untouched, so Premium keeps Tomorrow on the solver's plan.
+`SleepScheduleStore.save` is the one writer of the times, the nap count and the nap times, for
 this screen and Home (the hints switch is stored on its own). It writes only
 the fields that changed: an untouched time stays nil and moves with the age.
 Each save refreshes the widget, whose night depends on the wake time. What a

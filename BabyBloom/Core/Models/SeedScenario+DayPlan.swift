@@ -25,6 +25,10 @@ extension SeedScenario {
         .twoTimers, .updatedFromPrevious, .scheduleUnfittable, .remindersFull,
     ]
 
+    /// Seeded as day-plan fixtures, kept out of the set above: the 1.5 plan
+    /// snapshot walks that set, and 1.5 had no fixed times.
+    static let myScheduleScenarios: Set<SeedScenario> = [.myScheduleFixed, .myScheduleNoFit]
+
     /// One sleep record: the day it starts on (0 is the day of `now`, -1 the
     /// day before), its start and end in minutes from that day's midnight (an
     /// end past 1440 is on the next day) and its type. A nil end is a sleep
@@ -71,6 +75,8 @@ extension SeedScenario {
         var napCountManual: Int?
         /// An age in days instead of months; `ageMonths` and `extraDays` are then unread.
         var ageDays: Int?
+        /// The nap times the parent fixed, as stored (-1 free).
+        var fixedNapTimes: [Int]?
 
         /// Nil where the calendar has no eve of the new age (`eveBirthDate`).
         func birthDate(today: Date, calendar: Calendar) -> Date? {
@@ -186,6 +192,15 @@ extension SeedScenario {
             let pieces = Self.history(ageMonths: 24) + Self.naps(on: 0, ageMonths: 24)
             return DayFixture(ageMonths: 24, pieces: pieces, wakeMinutes: 420, bedtimeMinutes: 1380)
         case .remindersFull: return DayFixture(ageMonths: 6, pieces: usual + today, fillsReminders: true)
+        case .myScheduleFixed:
+            // The table's first nap starts at 09:00; fixed at 09:30.
+            return DayFixture(ageMonths: 6, pieces: usual, wakeMinutes: 420, bedtimeMinutes: 1215, napCountManual: 3,
+                              fixedNapTimes: [570, -1, -1, -1, -1, -1])
+        case .myScheduleNoFit:
+            // 08:30 is 90 minutes after waking: a 3-month-old's window, under
+            // the 6-month shortest; 16:35 still fits.
+            return DayFixture(ageMonths: 6, pieces: usual, wakeMinutes: 420, bedtimeMinutes: 1215, napCountManual: 3,
+                              fixedNapTimes: [510, -1, -1, -1, 995, -1])
         default: preconditionFailure("\(self) is not a day-plan seed")
         }
     }
@@ -235,6 +250,7 @@ extension SeedScenario {
         baby.birthWeightKg = 3.4
         baby.gestationalWeeks = fixture.gestationalWeeks
         baby.sleepNapCountManual = fixture.napCountManual
+        baby.sleepFixedNapTimes = fixture.fixedNapTimes
         // A profile added today at 08:00 is not added yet at 03:00.
         baby.createdAt = min(now, moment(-fixture.addedDaysAgo, 480))
         baby.sleepWakeMinutes = fixture.storedTimes?.wake
