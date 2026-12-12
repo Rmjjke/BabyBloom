@@ -1,0 +1,259 @@
+# The Rhythm uses (1.6) go out the next day, the locked cards' taps at once.
+# Day 1, Premium: one fitted day, the plan's strip; then a week whose bedtimes
+# moved: the week's bedtime hint shown on Home and answered "no"; the day plan
+# (Tomorrow, the energy); the fit switch off and on; a nap time fixed; the
+# Rhythm screen's three parts and a trends period; the two settings. Then the
+# same store as a free parent: the three locked cards, each tapped and its
+# paywall closed.
+# Day 2 (-BBAnalyticsDayOffset 1) sends each distinct use of day 1 once,
+# stamped at that day's noon, outside any session.
+# The simulator-only spy (-BBAnalyticsSpy) writes each payload to the unified
+# log instead of sending it. It switches on only in a build that carries an
+# analytics key: any dummy value in Config/Secrets.xcconfig does.
+#   xcrun simctl spawn <udid> log show --last 10m --info --style compact \
+#     --predicate 'subsystem == "com.nenita.app" AND category == "Analytics"'
+#   maestro test -e APP_LANG=en -e NOW=2026-12-12T15:00:00 ANALYTICS-rhythm.yaml
+# NOW: today's date on the real clock, at 15:00. Taps by point: iPhone 17.
+appId: com.nenita.app
+tags: [analytics, rhythm]
+---
+# Day 1, Premium, one fitted day: the strip shows only before three full days.
+- launchApp:
+    clearState: true
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBSeedScenario": "rhythmDays1"
+      "-BBNow": "${NOW}"
+      "-BBRhythm": "on"
+      "-BBForcePremium": "true"
+      "-BBAnalyticsSpy": "true"
+- extendedWaitUntil:
+    visible:
+      id: "home.day_plan"
+    timeout: 20000
+# Centred: a tap at the bottom edge can land on the floating tab bar.
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "home.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.strip"
+    timeout: 10000
+# A seed launch forgets the day's uses with the store, so this day is sent
+# before the next seed.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBNow": "${NOW}"
+      "-BBRhythm": "on"
+      "-BBAnalyticsSpy": "true"
+      "-BBAnalyticsDayOffset": "1"
+- extendedWaitUntil:
+    visible:
+      id: "home.day_plan"
+    timeout: 20000
+
+# Day 1 again (the analytics clock back on today), Premium, the week's seed.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBSeedScenario": "bedtimeShift"
+      "-BBNow": "${NOW}"
+      "-BBRhythm": "on"
+      "-BBForcePremium": "true"
+      "-BBRhythmHintReset": "true"
+      "-BBAnalyticsSpy": "true"
+- extendedWaitUntil:
+    visible:
+      id: "home.notice.weekBedtime"
+    timeout: 20000
+- tapOn:
+    id: "home.notice.decline"
+- waitForAnimationToEnd
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "home.day_plan"
+- extendedWaitUntil:
+    visible:
+      id: "dayplan.screen"
+    timeout: 10000
+- scrollUntilVisible:
+    element:
+      id: "dayplan.tomorrow"
+    direction: DOWN
+- scrollUntilVisible:
+    element:
+      id: "dayplan.schedule"
+    direction: DOWN
+- tapOn:
+    id: "dayplan.schedule"
+- extendedWaitUntil:
+    visible:
+      id: "schedule.fitted"
+    timeout: 10000
+# The switch, not its label (a tap on the label leaves it as it was): off,
+# then on again. The point is the switch on an iPhone 17.
+- assertVisible:
+    id: "schedule.fitted"
+    checked: true
+- tapOn:
+    point: "340,589"
+- assertVisible:
+    id: "schedule.fitted"
+    checked: false
+- tapOn:
+    point: "340,589"
+- assertVisible:
+    id: "schedule.fitted"
+    checked: true
+- scrollUntilVisible:
+    element:
+      id: "schedule.mine.1.start.set"
+    direction: DOWN
+- tapOn:
+    id: "schedule.mine.1.start.set"
+- waitForAnimationToEnd
+# The same store again: the schedule screen hides the tab bar.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBNow": "${NOW}"
+      "-BBRhythm": "on"
+      "-BBForcePremium": "true"
+      "-BBAnalyticsSpy": "true"
+- extendedWaitUntil:
+    visible:
+      id: "home.day_plan"
+    timeout: 20000
+- tapOn:
+    id: "tabbar.sleep"
+- scrollUntilVisible:
+    element:
+      id: "sleep.rhythm"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "sleep.rhythm"
+- extendedWaitUntil:
+    visible:
+      id: "rhythm.screen"
+    timeout: 10000
+- tapOn:
+    id: "rhythm.part.trends"
+- tapOn:
+    id: "rhythm.trends.period.week"
+- tapOn:
+    id: "rhythm.part.day_rhythm"
+- waitForAnimationToEnd
+- tapOn:
+    id: "tabbar.more"
+- tapOn:
+    id: "more.profile"
+- scrollUntilVisible:
+    element:
+      id: "settings.time_entry"
+    direction: DOWN
+- tapOn:
+    id: "settings.time_entry"
+- tapOn:
+    id: "settings.time_entry.keypad"
+- back
+- tapOn:
+    id: "settings.age_format"
+- tapOn:
+    id: "settings.age_format.monthsDays"
+- back
+
+# Day 1, the same store as a free parent: the locked cards.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBNow": "${NOW}"
+      "-BBRhythm": "on"
+      "-BBForcePremium": "false"
+      "-BBAnalyticsSpy": "true"
+- extendedWaitUntil:
+    visible:
+      id: "home.day_plan"
+    timeout: 20000
+- scrollUntilVisible:
+    element:
+      id: "home.day_plan"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "home.day_plan"
+- scrollUntilVisible:
+    element:
+      id: "dayplan.locked"
+    direction: DOWN
+- tapOn:
+    id: "dayplan.locked"
+- tapOn:
+    id: "paywall.close"
+- tapOn:
+    id: "tabbar.sleep"
+- scrollUntilVisible:
+    element:
+      id: "sleep.rhythm"
+    direction: DOWN
+    centerElement: true
+- tapOn:
+    id: "sleep.rhythm"
+- tapOn:
+    id: "rhythm.part.trends"
+- tapOn:
+    id: "rhythm.trends.locked"
+- tapOn:
+    id: "paywall.close"
+- tapOn:
+    id: "rhythm.part.day_rhythm"
+- tapOn:
+    id: "rhythm.day_rhythm.locked"
+- tapOn:
+    id: "paywall.close"
+
+# Day 2: the same store, one day ahead for the analytics clock only.
+- launchApp:
+    stopApp: true
+    arguments:
+      "-BBSkipSplash": "true"
+      "-hasCompletedOnboarding": "true"
+      "-appLanguage": "${APP_LANG}"
+      "-appAppearance": "light"
+      "-BBNow": "${NOW}"
+      "-BBRhythm": "on"
+      "-BBAnalyticsSpy": "true"
+      "-BBAnalyticsDayOffset": "1"
+- extendedWaitUntil:
+    visible:
+      id: "home.day_plan"
+    timeout: 20000

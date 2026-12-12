@@ -71,6 +71,7 @@ struct RhythmView: View {
         .accessibilityIdentifier("rhythm.screen")
         .bbScreenTitle("rhythm.title".l)
         .onAppear(perform: refresh)
+        .onChange(of: part, initial: true) { _, part in DayPlanUsage.record(.rhythmPartOpened(.init(part))) }
         .onReceive(ModelSaves.publisher) { refresh() }
         .onReceive(Self.remoteSaves) { refresh() }
         // Midnight, a time-zone change: a new today, the window one date on.
@@ -95,11 +96,16 @@ struct RhythmView: View {
             case .trends:
                 let baby = babies.first?.sleepTerms
                 RhythmTrendsView(premium: store.rhythmPremium, history: trendsHistory,
-                                 month: { baby?.month(on: $0) ?? 0 }) { paywall = .lockedCard }
+                                 month: { baby?.month(on: $0) ?? 0 }) { unlock(.trends) }
             case .dayRhythm:
-                RhythmDayRhythmView(premium: store.rhythmPremium, snapshot: dayRhythm) { paywall = .lockedCard }
+                RhythmDayRhythmView(premium: store.rhythmPremium, snapshot: dayRhythm) { unlock(.dayRhythm) }
             }
         }
+    }
+
+    private func unlock(_ entry: AnalyticsEvent.LockedEntry) {
+        Analytics.shared.track(.lockedCardTapped(entry))
+        paywall = .lockedCard
     }
 
     private func refresh() {

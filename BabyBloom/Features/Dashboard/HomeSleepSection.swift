@@ -134,6 +134,9 @@ struct HomeSleepSection: View {
     /// The action also answers a notice that is shown once, except "Add
     /// Sleep": that notice goes when a sleep has been added.
     private func act(_ action: SleepNoticeContent.Action, on notice: SleepNotice) {
+        if case .hint(let hint) = notice, let week = AnalyticsEvent.WeekHint(hint.kind) {
+            DayPlanUsage.record(.weekHintTapped(week, .action))
+        }
         switch action {
         case .moveBedtime(let minutes):
             home.moveBedtime(to: minutes)

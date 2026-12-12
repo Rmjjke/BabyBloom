@@ -72,12 +72,29 @@ struct DayPlanView: View {
             home.refresh()
             DayPlanUsage.record(.planOpened(entry))
         }
+        // Keyed on what shows: a strip step or Tomorrow coming in while the
+        // screen is open is that day's use too.
+        .onChange(of: Self.uses(content, energy: energy), initial: true) { _, uses in
+            uses.forEach { DayPlanUsage.record($0) }
+        }
         .sheet(isPresented: $showsHow) { DayPlanHowSheet(mode: home.reading?.mode ?? .table) }
         // A sheet, so closing it leaves the screen where it was scrolled.
         .sheet(isPresented: $showsPaywall) { PaywallView(source: .lockedCard) }
         .navigationDestination(isPresented: $showsSchedule) { SleepScheduleView() }
         .homeSleepPresentations(screen)
         .task(id: screen.focus) { await moveFocus() }
+    }
+
+    /// What the screen shows of 1.6, for the day's report: the strip's step,
+    /// Tomorrow, the energy's state.
+    private static func uses(_ content: DayPlanContent?, energy: DayPlanEnergy?) -> [AnalyticsEvent.DayPlanUse] {
+        var uses: [AnalyticsEvent.DayPlanUse] = []
+        if let filled = content?.strip?.filled, let step = AnalyticsEvent.StripStep(filled: filled) {
+            uses.append(.stripSeen(step))
+        }
+        if content?.tomorrow != nil { uses.append(.tomorrowSeen) }
+        if let energy { uses.append(.energySeen(.init(energy.kind))) }
+        return uses
     }
 
     private func planContent(_ reading: HomeSleepModel.Reading) -> DayPlanContent {
@@ -174,7 +191,10 @@ struct DayPlanView: View {
         }
         // Only the name of what is sold: no figure of it behind the lock.
         if content.locked {
-            BBLockedCard(title: "dayplan.locked_title".l, teaser: "dayplan.locked_teaser".l) { showsPaywall = true }
+            BBLockedCard(title: "dayplan.locked_title".l, teaser: "dayplan.locked_teaser".l) {
+                Analytics.shared.track(.lockedCardTapped(.plan))
+                showsPaywall = true
+            }
                 .accessibilityIdentifier("dayplan.locked")
                 .transition(.opacity)
         }

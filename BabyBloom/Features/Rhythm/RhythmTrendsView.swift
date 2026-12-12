@@ -69,6 +69,8 @@ struct RhythmTrendsView: View {
             }
         }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: period)
+        // The charts only: a locked card is reported by its tap.
+        .onChange(of: period, initial: true) { _, period in DayPlanUsage.record(.trendsSeen(.init(period))) }
     }
 
     @ViewBuilder

@@ -105,6 +105,8 @@ enum AnalyticsEvent: Equatable, Sendable {
     /// One use of the day plan, sent the day after it, stamped at noon of the
     /// day it happened (`DayPlanUse`).
     case dayPlanUsed(DayPlanUse, reportedAt: Date)
+    /// A Premium part's locked card was tapped (`LockedEntry`).
+    case lockedCardTapped(LockedEntry)
 
     /// Seconds since `shownAt`, never negative (a clock change must not send
     /// nonsense).
@@ -141,6 +143,19 @@ enum AnalyticsEvent: Equatable, Sendable {
         case sleepReminderSwitched  = "sleep_reminder_switched"
         case dayPlanOpened          = "day_plan_opened"
         case nextFeedingShown       = "next_feeding_shown"
+        case planStripSeen          = "plan_strip_seen"
+        case planFitSwitched        = "plan_fit_switched"
+        case sleepHintShown         = "sleep_hint_shown"
+        case sleepHintTapped        = "sleep_hint_tapped"
+        case planTomorrowSeen       = "plan_tomorrow_seen"
+        case energySeen             = "energy_seen"
+        case rhythmPartOpened       = "rhythm_part_opened"
+        case sleepTrendsSeen        = "sleep_trends_seen"
+        case myScheduleSaved        = "my_schedule_saved"
+        case timeEntryChosen        = "time_entry_chosen"
+        case ageFormatChosen        = "age_format_chosen"
+        case widgetSleepLogged      = "widget_sleep_logged"
+        case lockedCardTapped       = "locked_card_tapped"
     }
 
     enum Key: String, CaseIterable, Sendable {
@@ -163,6 +178,8 @@ enum AnalyticsEvent: Equatable, Sendable {
         case feeding, sleep, diaper, growth, event, total
         // The day plan's uses.
         case state, action, topic, answer, hint, how, field, reminder, on, from, line
+        // 1.6's uses and the locked cards.
+        case step, button, part, period, choice, entry
         /// Added by the facade to every event, never by a case.
         case buildChannel = "build_channel"
     }
@@ -190,6 +207,7 @@ enum AnalyticsEvent: Equatable, Sendable {
         case .offerClosed:            return .offerClosed
         case .offerTapped:            return .offerTapped
         case .dayPlanUsed(let use, _): return use.name
+        case .lockedCardTapped:       return .lockedCardTapped
         }
     }
 
@@ -227,6 +245,8 @@ enum AnalyticsEvent: Equatable, Sendable {
             return [.content: .token(content), .expired: .bool(expired)]
         case .dayPlanUsed(let use, _):
             return use.properties
+        case .lockedCardTapped(let entry):
+            return [.entry: .token(entry)]
         case .widgetInstalled, .reviewPromptRequested,
              .liveActivityStarted, .liveActivityStoppedFromLockScreen, .widgetFeedingLogged,
              .weeklySummaryViewed:

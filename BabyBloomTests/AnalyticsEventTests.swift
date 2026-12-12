@@ -89,13 +89,34 @@ final class AnalyticsEventTests: XCTestCase {
                                     "on": .bool],
         "day_plan_opened":         ["from": .token(["home", "sleep"])],
         "next_feeding_shown":      ["line": .token(["next", "last"])],
+        // 1.6: which step, part, period or choice, never a time or a figure;
+        // sent the next day at noon of the day, as the day plan's uses.
+        "plan_strip_seen":         ["step": .token(["zero", "one", "two", "three"])],
+        "plan_fit_switched":       ["on": .bool],
+        "sleep_hint_shown":        ["hint": .token(weekHints)],
+        "sleep_hint_tapped":       ["hint": .token(weekHints), "button": .token(["action", "no"])],
+        "plan_tomorrow_seen":      [:],
+        "energy_seen":             ["state": .token(["zones", "sleeping", "past"])],
+        "rhythm_part_opened":      ["part": .token(["days", "trends", "day_rhythm"])],
+        "sleep_trends_seen":       ["period": .token(["week", "month", "six_months", "year"])],
+        "my_schedule_saved":       ["action": .token(["fixed", "cleared"])],
+        "time_entry_chosen":       ["choice": .token(["wheels", "keypad"])],
+        "age_format_chosen":       ["choice": .token(["automatic", "months_days", "months_decimal"])],
+        "widget_sleep_logged":     ["action": .token(["fell_asleep", "woke_up"])],
+        // Which Premium part's locked card; sent at once, as the paywall is.
+        "locked_card_tapped":      ["entry": .token(["plan", "trends", "day_rhythm"])],
     ]
+
+    /// The four hints read from the week's history.
+    private static let weekHints: Set<String> = ["fewer_naps", "week_bedtime", "week_wake", "bedtime_advice"]
 
     /// The events that travel the day after, at noon of their day.
     private static let nextDayNames: Set<String> = [
         "daily_activity", "sleep_card_state_seen", "home_sleep_logged", "sleep_question_answered",
         "sleep_hint_dismissed", "sleep_schedule_changed", "sleep_reminder_switched", "day_plan_opened",
-        "next_feeding_shown",
+        "next_feeding_shown", "plan_strip_seen", "plan_fit_switched", "sleep_hint_shown", "sleep_hint_tapped",
+        "plan_tomorrow_seen", "energy_seen", "rhythm_part_opened", "sleep_trends_seen", "my_schedule_saved",
+        "time_entry_chosen", "age_format_chosen", "widget_sleep_logged",
     ]
 
     /// Keys an event carries only in some of its forms.
@@ -138,6 +159,7 @@ final class AnalyticsEventTests: XCTestCase {
         events += OfferContent.allCases.flatMap { content in [true, false].map { .offerClosed(content, expired: $0) } }
         events += OfferContent.allCases.map { .offerTapped($0) }
         events += everyDayPlanUse.map { .dayPlanUsed($0, reportedAt: Date(timeIntervalSince1970: 1_790_000_000)) }
+        events += AnalyticsEvent.LockedEntry.allCases.map { .lockedCardTapped($0) }
         return events
     }
 
@@ -153,6 +175,18 @@ final class AnalyticsEventTests: XCTestCase {
         uses += E.ReminderKind.allCases.flatMap { kind in [true, false].map { .reminderSwitched(kind, isOn: $0) } }
         uses += E.PlanEntry.allCases.map { .planOpened($0) }
         uses += E.FeedingLineKind.allCases.map { .feedingLineShown($0) }
+        uses += E.StripStep.allCases.map { .stripSeen($0) }
+        uses += [true, false].map { .fitSwitched(isOn: $0) }
+        uses += E.WeekHint.allCases.map { .weekHintShown($0) }
+        uses += E.WeekHint.allCases.flatMap { hint in E.WeekHintButton.allCases.map { .weekHintTapped(hint, $0) } }
+        uses.append(.tomorrowSeen)
+        uses += E.EnergyState.allCases.map { .energySeen($0) }
+        uses += E.RhythmPart.allCases.map { .rhythmPartOpened($0) }
+        uses += E.TrendsPeriod.allCases.map { .trendsSeen($0) }
+        uses += E.NapTimesChange.allCases.map { .napTimesSaved($0) }
+        uses += E.TimeEntryChoice.allCases.map { .timeEntryChosen($0) }
+        uses += E.AgeFormatChoice.allCases.map { .ageFormatChosen($0) }
+        uses += E.HomeLog.allCases.map { .widgetSleepLogged($0) }
         return uses
     }
 
@@ -160,7 +194,9 @@ final class AnalyticsEventTests: XCTestCase {
     private func dayPlanExhaustivenessGuard(_ use: AnalyticsEvent.DayPlanUse) {
         switch use {
         case .cardSeen, .homeSleepLogged, .questionAnswered, .hintDismissed, .scheduleChanged, .reminderSwitched,
-             .planOpened, .feedingLineShown:
+             .planOpened, .feedingLineShown, .stripSeen, .fitSwitched, .weekHintShown, .weekHintTapped,
+             .tomorrowSeen, .energySeen, .rhythmPartOpened, .trendsSeen, .napTimesSaved, .timeEntryChosen,
+             .ageFormatChosen, .widgetSleepLogged:
             break
         }
     }
@@ -173,7 +209,7 @@ final class AnalyticsEventTests: XCTestCase {
              .purchaseResult, .restoreResult, .paywallClosedX, .firstEntry, .dailyActivity,
              .notificationPermission, .widgetInstalled, .historyLockShown, .reviewPromptRequested,
              .liveActivityStarted, .liveActivityStoppedFromLockScreen, .widgetFeedingLogged,
-             .weeklySummaryViewed, .offerShown, .offerClosed, .offerTapped, .dayPlanUsed:
+             .weeklySummaryViewed, .offerShown, .offerClosed, .offerTapped, .dayPlanUsed, .lockedCardTapped:
             break
         }
     }
@@ -297,6 +333,58 @@ final class AnalyticsEventTests: XCTestCase {
                                                         from: stored), [.wake, .bedtime, .naps])
         XCTAssertEqual(SleepScheduleStore.changedFields(Saved(wakeMinutes: 420, bedtimeMinutes: nil, napCount: 1),
                                                         from: stored), [.naps])
+    }
+
+    /// My schedule reports that a nap time was fixed or cleared, never which
+    /// or how many; a save that leaves the fixed times as they were (a nap
+    /// count edit included) says nothing.
+    @MainActor
+    func testMyScheduleNamesAFixOrAClearOfTheNapTimes() {
+        typealias Saved = SleepScheduleEdit.Saved
+        let none = Saved(wakeMinutes: 420, bedtimeMinutes: nil, napCount: 2)
+        var one = none
+        one.fixedNapTimes = [540, -1]
+        var moved = none
+        moved.fixedNapTimes = [555, -1]
+        var two = none
+        two.fixedNapTimes = [540, 780]
+        XCTAssertNil(SleepScheduleStore.napTimesChange(one, from: one))
+        XCTAssertEqual(SleepScheduleStore.napTimesChange(one, from: none), .fixed)
+        XCTAssertEqual(SleepScheduleStore.napTimesChange(moved, from: one), .fixed)
+        XCTAssertEqual(SleepScheduleStore.napTimesChange(two, from: one), .fixed)
+        XCTAssertEqual(SleepScheduleStore.napTimesChange(one, from: two), .cleared)
+        XCTAssertEqual(SleepScheduleStore.napTimesChange(none, from: two), .cleared)
+        // A nap count edit pads or drops slots: only the values count.
+        var padded = none
+        padded.fixedNapTimes = [540, -1, -1, -1]
+        XCTAssertNil(SleepScheduleStore.napTimesChange(padded, from: one))
+        XCTAssertNil(SleepScheduleStore.napTimesChange(one, from: padded))
+        var auto = one
+        auto.napCount = nil
+        auto.fixedNapTimes = nil
+        XCTAssertEqual(SleepScheduleStore.napTimesChange(auto, from: one), .cleared)
+        XCTAssertNil(SleepScheduleStore.napTimesChange(none, from: none))
+    }
+
+    /// Shown and tapped are reported for the four hints of the week only;
+    /// the strip names a step of its three, nothing past them.
+    func testOnlyTheWeeksHintsAndTheStripsThreeStepsHaveIDs() {
+        let week = SleepHint.Kind.allCases.compactMap(AnalyticsEvent.WeekHint.init)
+        XCTAssertEqual(week.map(\.rawValue), SleepHint.Kind.ofTheWeek.map { AnalyticsEvent.HintKind($0).rawValue })
+        XCTAssertEqual((0 ... BBPlanStrip.segments).compactMap(AnalyticsEvent.StripStep.init(filled:)),
+                       AnalyticsEvent.StripStep.allCases)
+        XCTAssertNil(AnalyticsEvent.StripStep(filled: BBPlanStrip.segments + 1))
+        XCTAssertNil(AnalyticsEvent.StripStep(filled: -1))
+    }
+
+    /// The parts, periods and the two settings each have their own id.
+    func testTheRhythmTokensAreOneToOne() {
+        XCTAssertEqual(Set(RhythmView.Part.allCases.map { AnalyticsEvent.RhythmPart($0) }).count,
+                       RhythmView.Part.allCases.count)
+        XCTAssertEqual(Set(SleepTrends.Period.allCases.map { AnalyticsEvent.TrendsPeriod($0) }).count,
+                       SleepTrends.Period.allCases.count)
+        XCTAssertEqual(Set(TimeEntry.allCases.map { AnalyticsEvent.TimeEntryChoice($0) }).count, TimeEntry.allCases.count)
+        XCTAssertEqual(Set(AgeFormat.allCases.map { AnalyticsEvent.AgeFormatChoice($0) }).count, AgeFormat.allCases.count)
     }
 
     /// Each card state, hint, question and reminder kind has its own id, and
