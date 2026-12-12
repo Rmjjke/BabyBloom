@@ -226,6 +226,7 @@ struct BBSleepQuestionSheet: View {
     }
 
     private func savePicked() {
+        guard TypedTimeEntry.endForSave() else { return }
         session.save(times.picked(timeField, now: AppClock.now), in: modelContext)
     }
 

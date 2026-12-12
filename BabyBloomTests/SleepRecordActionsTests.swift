@@ -453,6 +453,19 @@ final class SleepFormTimesTests: XCTestCase {
         XCTAssertEqual(times.end.shown, times.start.shown)
     }
 
+    /// Madrid skips 02:00–02:59 on 29 March 2026: a typed 02:30 is a time
+    /// the form's zone has not, 01:30 and 03:30 are times it has, in either
+    /// field. The wall times count in GMT.
+    func testATypedTimeIsSkippedOnlyWhereTheFormsZoneSkipsIt() throws {
+        let times = SleepFormTimes(start: try utc("2026-03-28T22:00:00Z"), end: try utc("2026-03-29T05:00:00Z"),
+                                   timeZone: madrid)
+        for field in [SleepRecordField.start, .end] {
+            XCTAssertTrue(times.isSkipped(field, shown: try utc("2026-03-29T02:30:00Z")), "\(field)")
+            XCTAssertFalse(times.isSkipped(field, shown: try utc("2026-03-29T01:30:00Z")), "\(field)")
+            XCTAssertFalse(times.isSkipped(field, shown: try utc("2026-03-29T03:30:00Z")), "\(field)")
+        }
+    }
+
     /// A record ahead of the clock still shows its own times, and the save
     /// refuses them.
     func testAStoredFutureTimeIsInsideItsPickersRange() throws {

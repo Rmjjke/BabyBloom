@@ -506,10 +506,14 @@ struct AddEventSheet: View {
     /// moves under its selection redraws its date in the short style
     /// («11/3/26»), and with the time starting at now a choice never does.
     private var timeRow: some View {
-        BBLabeledDateTimePicker("form.time".l) { label, components in
+        BBLabeledDateTimePicker("form.time".l, time: BBTimeEntryTime(
+            target: .dateTime(selection: $time, lower: { nil },
+                              upper: { selectedType == .medication ? AppClock.now : nil }, timeZone: .current),
+            identifier: "event.clock")) { label, components in
             DatePicker(label, selection: $time,
                        in: Date.distantPast...(selectedType == .medication ? AppClock.now : Date.distantFuture),
                        displayedComponents: components)
+                .accessibilityIdentifier(components.contains(.date) ? "event.time" : "event.clock")
         }
     }
 
@@ -539,7 +543,7 @@ struct AddEventSheet: View {
     /// asks first, as in the dose sheet; a free-text one never does, since a
     /// typed name is not matched to a medication.
     private func save() {
-        guard canSave else { return }
+        guard TypedTimeEntry.endForSave(), canSave else { return }
         if selectedType == .medication, case .medicine(let medicine) = effectiveChoice {
             // The picker clamps only its display, so the save clamps to now as
             // well, once: the time checked is the time stored.
