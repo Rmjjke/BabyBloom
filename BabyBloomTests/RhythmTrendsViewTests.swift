@@ -33,9 +33,10 @@ final class RhythmTrendsViewTests: XCTestCase {
 
     // MARK: - The part picker
 
-    func testTheScreenOffersDaysAndTrends() {
-        XCTAssertEqual(Part.built, [.days, .trends])
-        XCTAssertEqual(Part.built.map(\.identifier), ["rhythm.part.days", "rhythm.part.trends"])
+    func testTheScreenOffersDaysTrendsAndDayRhythm() {
+        XCTAssertEqual(Part.built, [.days, .trends, .dayRhythm])
+        XCTAssertEqual(Part.built.map(\.identifier),
+                       ["rhythm.part.days", "rhythm.part.trends", "rhythm.part.day_rhythm"])
     }
 
     /// Two parts: a segment is (288 − 8 − 2) ÷ 2 = 139 on a 320 pt phone, so a word up to 131.
@@ -49,9 +50,10 @@ final class RhythmTrendsViewTests: XCTestCase {
         let widest = { (category: UIContentSizeCategory) in
             Part.built.map { BBPartPicker<Part>.wordWidth($0.word, category: category) }.max() ?? 0
         }
-        XCTAssertTrue(BBPartPicker<Part>.usesSegments(widestWord: widest(.large), column: 288, count: 2))
+        let count = Part.built.count
+        XCTAssertTrue(BBPartPicker<Part>.usesSegments(widestWord: widest(.large), column: 288, count: count))
         XCTAssertFalse(BBPartPicker<Part>.usesSegments(widestWord: widest(.accessibilityLarge), column: 288,
-                                                      count: 2))
+                                                      count: count))
     }
 
     // MARK: - The period picker
