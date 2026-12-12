@@ -12,6 +12,8 @@ import SwiftUI
 /// view beside it would squeeze the medium or float alone in half a row.
 struct WidgetShowcasePage: View {
     let babyName: String
+    /// The sex picked on the Birth page: the sleep button's words agree with it.
+    var girl = false
     /// True from the button's first tap until Home replaces onboarding.
     let isFinishing: Bool
     let onFinish: () -> Void
@@ -40,7 +42,8 @@ struct WidgetShowcasePage: View {
             nextFeedingTime: now.addingTimeInterval(40 * 60),
             lastSleepEnd: now.addingTimeInterval(-50 * 60),
             hasLoggedASleep: true,
-            rhythmOn: ReleaseFlag.rhythm.isOn
+            rhythmOn: ReleaseFlag.rhythm.isOn,
+            girl: girl
         )
     }
 

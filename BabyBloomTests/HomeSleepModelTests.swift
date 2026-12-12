@@ -116,6 +116,17 @@ final class HomeSleepModelTests: XCTestCase {
         XCTAssertNil(ahead.running)
     }
 
+    /// The card's words agree with the baby: the reading carries the sex the
+    /// profile holds now, an edit included.
+    func testTheReadingCarriesTheBabysSex() throws {
+        let (baby, now) = try seed(.dayOnPlan, at: "10:47")
+        XCTAssertEqual(try read(launch(), at: now).girl, true)
+
+        baby.gender = .male
+        try context.save()
+        XCTAssertEqual(try read(launch(), at: now).girl, false)
+    }
+
     /// The correction stops at two years, so the age line stops naming it.
     func testTheAgeIsCorrectedOnlyWhereTheDateIs() throws {
         let (baby, now) = try seed(.dayOnPlan, at: "11:00")

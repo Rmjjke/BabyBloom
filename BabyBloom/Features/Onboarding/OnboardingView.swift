@@ -88,8 +88,8 @@ struct OnboardingView: View {
                     case .notifications: NotificationsPage(babyName: babyName, onContinue: next)
                     // The last page: its button creates the profile, and the
                     // flag keeps it disabled from the first tap until Home shows.
-                    case .widgets: WidgetShowcasePage(babyName: babyName, isFinishing: isCreating,
-                                                      onFinish: createAndFinish)
+                    case .widgets: WidgetShowcasePage(babyName: babyName, girl: gender == .female,
+                                                      isFinishing: isCreating, onFinish: createAndFinish)
                     }
                 }
                 .onboardingPageIdentifier(pageIdentifier)

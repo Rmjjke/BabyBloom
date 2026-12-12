@@ -305,6 +305,27 @@ final class SleepReminderSyncTests: XCTestCase {
         XCTAssertTrue(older.tomorrow.isNightOnly)
     }
 
+    /// The still-sleeping body quotes the button in the baby's form, so the
+    /// input carries the first baby's sex.
+    func testTheInputCarriesTheBabysSex() throws {
+        let now = try XCTUnwrap(Self.calendar.date(from: DateComponents(year: 2024, month: 3, day: 14, hour: 10)))
+        func input(_ gender: Baby.Gender) throws -> SleepReminderPlan.Input {
+            let container = try ModelContainer(
+                for: AppSchema.schema,
+                configurations: [ModelConfiguration(schema: AppSchema.schema, isStoredInMemoryOnly: true,
+                                                    cloudKitDatabase: .none)])
+            let context = ModelContext(container)
+            let birth = try XCTUnwrap(Self.calendar.date(byAdding: .month, value: -4, to: now))
+            context.insert(Baby(name: "Mia", birthDate: birth, gender: gender, feedingType: .breast))
+            try context.save()
+            return try XCTUnwrap(SleepReminderSync.input(in: context, settings: settings, now: now,
+                                                         calendar: Self.calendar))
+        }
+
+        XCTAssertEqual(try input(.female).girl, true)
+        XCTAssertEqual(try input(.male).girl, false)
+    }
+
     func testTheNextDayTurnsTomorrowsChainIntoTodays() async {
         let sync = makeSync()
         await assertPendingIsThePlan(sync, at: 480)
