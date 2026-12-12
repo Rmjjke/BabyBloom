@@ -71,6 +71,13 @@ struct DayPlanContent: Equatable {
     /// not drawn.
     let tomorrow: [Row]?
 
+    /// The screen's content: the fit's parts follow the reading's mode, and
+    /// Tomorrow is drawn only once Premium is known to be held.
+    init(_ reading: HomeSleepModel.Reading, premium: Bool) {
+        self.init(reading.list, card: reading.card, fit: reading.fitStatus,
+                  tomorrow: premium ? reading.tomorrow : nil)
+    }
+
     /// - Parameters:
     ///   - fit: what the reading says of the fit; nil in the table's mode.
     ///   - tomorrow: tomorrow's plan where the screen draws it.

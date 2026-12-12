@@ -72,11 +72,8 @@ struct DayPlanView: View {
         .task(id: screen.focus) { await moveFocus() }
     }
 
-    /// The fit's parts follow the reading's mode; Tomorrow is drawn only
-    /// once Premium is known to be held.
     private func planContent(_ reading: HomeSleepModel.Reading) -> DayPlanContent {
-        DayPlanContent(reading.list, card: reading.card, fit: reading.fitStatus,
-                       tomorrow: store.showsRhythmPremium ? reading.tomorrow : nil)
+        DayPlanContent(reading, premium: store.showsRhythmPremium)
     }
 
     @ViewBuilder

@@ -89,6 +89,7 @@ struct BBNoticeCard: View {
                 .font(Self.textFont)
                 .foregroundStyle(BBTheme.Colors.primary)
                 .multilineTextAlignment(.leading)
+                .wordFitTypesetting()
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                 .contentShape(Rectangle())

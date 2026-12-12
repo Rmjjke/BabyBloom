@@ -45,8 +45,7 @@ final class DayPlanFitTests: XCTestCase {
     }
 
     private func content(_ reading: HomeSleepModel.Reading, premium: Bool = true) -> DayPlanContent {
-        DayPlanContent(reading.list, card: reading.card, fit: reading.fitStatus,
-                       tomorrow: premium ? reading.tomorrow : nil)
+        DayPlanContent(reading, premium: premium)
     }
 
     private static func shown(_ row: DayPlanContent.Row) -> [String] {
@@ -103,6 +102,7 @@ final class DayPlanFitTests: XCTestCase {
 
     func testTomorrowShowsFromNoonWithEveryValuePlanned() throws {
         XCTAssertNil(content(try reading(.rhythmDays7, at: "2026-11-30T11:59:00")).tomorrow)
+        XCTAssertNotNil(content(try reading(.rhythmDays7, at: "2026-11-30T12:00:00")).tomorrow, "noon itself")
         let reading = try reading(.rhythmDays7, at: "2026-11-30T18:00:00")
         let plan = try XCTUnwrap(reading.tomorrow)
         let rows = try XCTUnwrap(content(reading).tomorrow)

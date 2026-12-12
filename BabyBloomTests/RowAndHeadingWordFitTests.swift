@@ -97,11 +97,12 @@ final class RowAndHeadingWordFitTests: XCTestCase {
         let texts: [[String]]
         /// The weekly charts' titles, in the order the charts stand.
         var chartTitles: [String] = []
+        /// How much of the trailing edge the second read leaves out: a row's
+        /// switch and the inset after it, with room to spare.
+        var switchEdge: CGFloat = 90
     }
 
     private static let side: CGFloat = 2700
-    /// A row's switch (51 pt) and the inset after it, with room to spare.
-    private static let switchEdge: CGFloat = 90
     private static let height: CGFloat = side
 
     private func checkScenes(width: CGFloat) throws {
@@ -203,7 +204,7 @@ final class RowAndHeadingWordFitTests: XCTestCase {
             // word whole.
             if !columnMisses.isEmpty {
                 var rect = rects[index]
-                rect.size.width -= Self.switchEdge
+                rect.size.width -= column.switchEdge
                 let again = try DrawnTextReader.lines(in: image, rect: rect, scale: scale,
                                                       languages: Self.recognition(language.base))
                 if Self.misses(of: column.texts, in: again, language: language).isEmpty { columnMisses = [] }
@@ -318,7 +319,83 @@ final class RowAndHeadingWordFitTests: XCTestCase {
             Column(width: w, view: screen(WidgetShowcasePage(babyName: name, isFinishing: false, onFinish: {})),
                    texts: [["onboarding.plan.free_title".l]]),
         ]
-        return [settings, switches, feeding, export, headings] + charts + onboarding
+        return [settings, switches, feeding, export, headings] + fittedPlan(width: w, stack: stack, screen: screen)
+            + charts + onboarding
+    }
+
+    /// The fitted plan's parts: the switch, the strip at each step, the mark,
+    /// Tomorrow's note, How the plan works in the fitted mode, and the week's
+    /// hints with their action and their "no".
+    private func fittedPlan(width w: CGFloat, stack: (() -> AnyView) -> AnyView,
+                            screen: (AnyView) -> AnyView) -> [Column] {
+        let strips: [[String]] = [["dayplan.strip_start".l], [PluralFamily.dayPlanStripCounted.text(1)],
+                                  [PluralFamily.dayPlanStripCounted.text(2), "dayplan.strip_approx".l]]
+        let plan = Column(width: w, view: stack {
+            AnyView(VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
+                SettingsSwitchRow(title: "schedule.fitted_switch".l, hint: "schedule.fitted_hint".l,
+                                  systemImage: "sparkles", isOn: .constant(true))
+                ForEach(Array(strips.enumerated()), id: \.offset) { filled, texts in
+                    BBPlanStrip(filled: filled, texts: texts)
+                }
+                BBPlanMark(text: "dayplan.mark".l)
+                Text("dayplan.tomorrow_note".l)
+                    .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular, design: .rounded))
+                    .wordFitTypesetting()
+                    .fixedSize(horizontal: false, vertical: true)
+            })
+        }, texts: [["schedule.fitted_switch".l], ["schedule.fitted_hint".l]] + strips.flatMap { $0.map { [$0] } }
+            + [["dayplan.mark".l], ["dayplan.tomorrow_note".l]],
+            // In a stack padded 16 pt the switch (63 pt on iOS 26) starts 77 pt
+            // from the edge, and at 375 pt the hint's line ends 10 pt before
+            // it: 90 pt would cut the line's last word.
+            switchEdge: 82)
+        let how = Column(width: w, view: screen(AnyView(DayPlanHowSheet(mode: .fitted))),
+                         texts: [["dayplan.how.fitted_title".l], ["dayplan.how.fitted_body".l],
+                                 ["dayplan.how.earlier_body_fitted".l]])
+
+        let schedule = SleepSchedule(wakeMinutes: 427, bedtimeMinutes: 1173, napCount: nil, hintsOn: true,
+                                     wakeIsSet: true, bedtimeIsSet: true)
+        let day = SleepDayPlan.make(row: SleepUsualTable.row(month: 6), schedule: schedule, fit: nil,
+                                    facts: .init(wakeMinutes: 427), now: 480)
+        let trial = SleepBasePlan.make(row: SleepUsualTable.row(month: 6), wakeMinutes: 427, bedtimeMinutes: 1173,
+                                       napCount: nil)
+        let hints: [SleepHint] = [
+            .fewerNaps(.init(from: 3, to: 2)),
+            .weekBedtime(.init(direction: .later, gapMinutes: 50, bedtimeMinutes: 1193, scheduleBedtimeMinutes: 1173)),
+            .weekBedtime(.init(direction: .earlier, gapMinutes: -50, bedtimeMinutes: 1153, scheduleBedtimeMinutes: 1173)),
+            .weekWake(.shift(direction: .earlier, wakeMinutes: 400, bedtimeMinutes: 1145)),
+            .weekWake(.shift(direction: .later, wakeMinutes: 450, bedtimeMinutes: 1195)),
+            .weekWake(.spread(minutes: 75)),
+            .bedtimeAdvice(.init(direction: .earlier, bedtimeMinutes: 1145, trial: trial)),
+            .bedtimeAdvice(.init(direction: .later, bedtimeMinutes: 1200, trial: trial)),
+        ]
+        let notices = hints.map {
+            SleepNoticeContent(notice: .hint($0), plan: day, schedule: schedule,
+                               age: .init(month: 6, isCorrected: false), weakEvidence: false)
+        }
+        // Two columns: eight cards in one would pass a scene's height in the
+        // long languages.
+        return [plan, how] + [notices.prefix(4), notices.suffix(4)].map { part in
+            Column(width: w, view: stack {
+                AnyView(VStack(alignment: .leading, spacing: BBTheme.Spacing.md) {
+                    ForEach(Array(part.enumerated()), id: \.offset) { _, notice in NoticeHost(notice: notice) }
+                })
+            }, texts: part.flatMap { notice in
+                notice.texts.map { [$0] } + notice.rows.map { [$0.label] }
+                    + [notice.action?.title, notice.decline].compactMap { $0 }.map { [$0] }
+            })
+        }
+    }
+
+    /// A notice card needs a focus binding of a view's own.
+    private struct NoticeHost: View {
+        let notice: SleepNoticeContent
+        @AccessibilityFocusState private var focused: Bool
+
+        var body: some View {
+            BBNoticeCard(notice: notice, isFocused: $focused, onAction: { _ in }, onClose: {},
+                         onHideForToday: { _ in }, onTurnOff: { _ in }, onDecline: {})
+        }
     }
 
     private func settingsRows(width: CGFloat, language: FitLanguage) -> Column {

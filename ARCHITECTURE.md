@@ -472,7 +472,18 @@ reads only whether its input exists, so the bite is in the conditional ones
 (the records, an earlier bedtime, both carry-over mechanisms). The step texts
 take the engine's own values (the afternoon hours of a night-typed nap, the
 earliest bedtime), and tests hold the numbers they name to the engine's
-constants.
+constants. The sheet takes the reading's mode: the fitted one adds the fit's
+step after the naps (`SleepPlanStep.fitted`, not an engine step, so the trace
+never names it) and says the earlier bedtime with the fit's words.
+
+In the fitted mode the screen also says what the fit knows, all from the
+reading's `fitStatus`: the counting strip first (`BBPlanStrip`, 0 to 2 full
+days, until 3 are counted), then the "fitted" mark (`BBPlanMark`) once the
+plan differs from the table's; never both, and neither on a night-only day.
+From noon a Premium parent sees Tomorrow after the balance
+(`SleepPlanReading.tomorrow`, every value planned, nothing tappable), and,
+behind the release flag, the last card opens the schedule with a "Sleep
+Schedule" row above "How the Plan Works".
 
 `Baby` owns the five entry types, the visits, the questions and the medicines
 with `deleteRule: .cascade` and an explicit `inverse:`. Deleting the baby deletes
@@ -3151,7 +3162,17 @@ the store answers, and the widget, which compiles the source but never asks
 the store (it reads no plan yet). Every `SubscriptionManager.refreshEntitlements`
 (launch, foregrounding, purchase, restore, each transaction update) gives it
 `isPremium`; on the simulator `-BBForcePremium true` therefore resolves fitted (`false` the table's), `-BBEntitlementLapseAfter` walks a lapse through this same path, and
-the mirror it leaves lasts until the next launch's answer. A change goes to
+the mirror it leaves lasts until the next launch's answer. Whether a Premium
+part is drawn is a separate, narrower question:
+`SubscriptionManager.knownPremium` is the store's answer in this process,
+before it the last answer this phone received (`bb.premium.lastAnswer` in the
+standard defaults, written on every answer, a lapse included; never in the
+App Group, never synced), nil on a first launch, and at once under
+`-BBForcePremium`. `showsRhythmPremium` (`rhythm` on and known Premium) gates
+only drawing: Tomorrow, the fit switch on the schedule screen and the week's
+four names under the hidden hints; never the mode, the history or a
+purchase. Tests build the store with `SubscriptionManager.forTests()`, over a
+suite of their own. A change goes to
 `SleepPlanModeSync.apply`, which reloads the widget, plans the reminder
 chain again, so a lapse returns the chain to the table's, and posts
 `SleepPlanModeSync.changed`: Home and the day-plan screen (`sleepPlanRefresh`)
@@ -3192,8 +3213,13 @@ read past moments of the day. `SleepPlanReading` carries `fit` and
 `SleepDaySummary`, the reminder plan's input and its next change take the
 fit with no default, so each caller states which plan it reads. Tomorrow's
 chain takes today's fit. Kept on the table: the full day's plan naps, the
-schedule's fit and new-age checks, the schedule editor's preview and
-Dashboard's sleep target. A cold read logs its figures (full days, pieces,
+schedule's fit and new-age checks and Dashboard's sleep target. The schedule
+editor's preview and Auto's count take the fit (`SleepScheduleEdit.fit`),
+which the screen reads into its state with the fit switch, on appearing, on
+each switch, on each mode change `SleepPlanModeSync` posts (a store answer
+included) and after each save, since the saved times are part of what the
+fit reads: the mode is not observable and a pinned clock never moves the
+screen's `now`. A cold read logs its figures (full days, pieces,
 milliseconds; category `SleepPlan`), nothing that names the baby.
 
 **The week's shifts** (`Core/SleepPlan/SleepWeek.swift`, `SleepWeekShift.swift`).
@@ -3243,8 +3269,20 @@ On Home, "Hide for Today" on the bedtime shift also records its "no" (a
 hint has no close of its own, and `close` also runs after a notice's action, so
 it records none), and the advice's first showing is stored when it is on
 screen (`HomeSleepModel.decline`, `hideForToday`, `wasOnScreen`). Home's
-model asks no week yet (`HomeSleepModel(week:)` is nil by default), so its card
-shows none of the four, and the hidden hints list only the eight. Simulator
+model reads the week through `HomeSleepModel.storedWeek`: `SleepWeek.read(in:)`
+keeps it in `SleepWeekCache`, in memory, under the fit's key (two entries), and
+reads it fresh while any sleep in the window is running or ends after now,
+since its reading moves with the clock while the stored end does not. The
+notice (`SleepNoticeContent`) gives each its words, its rows, its action
+(Switch to N Naps, Move Bedtime, Move Both Times: `HomeSleepModel.setNaps`,
+`moveBedtime`, `moveBoth`, each saved as a schedule change from Home) and its
+"no" (`decline`, the keep button beside the action on `BBNoticeCard`, under it
+when both do not fit one line and always at the accessibility sizes); the
+bedtime shift's row is the week's own bedtime on the 5-minute grid, while its
+button names the offered, clamped time. The wake spread has no button. The
+hidden hints list the four after the eight for Premium only
+(`HiddenHintsView.listed(premium:)`); without it a hidden week kind stays
+stored. Simulator
 levers: `-BBRhythmHintReset true` forgets every answer and the four kinds'
 dismissals; `-BBRhythmHintNoDaysAgo fewerNaps=2,weekWake=7,bedtimeAdvice=0,adviceShown=6`
 dates each "no" (or the advice's first showing) that many days back;

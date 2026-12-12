@@ -66,6 +66,9 @@ private struct SleepScheduleForm: View {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
             refresh()
         }
+        // A store answer can change the mode while the screen is open: a lapse
+        // must take the fitted preview away, a purchase bring it.
+        .onReceive(SleepPlanModeSync.publisher) { refresh() }
         .onChange(of: edit.ageMonths) { change { $0.settle() } }
     }
 
@@ -227,6 +230,8 @@ private struct SleepScheduleForm: View {
             now = moment
             SleepScheduleStore.save(after.saved, to: baby, from: .schedule, in: modelContext)
             held = SleepScheduleEdit.Held(times: after.held, over: after.saved)
+            // The saved times are part of what the fit reads.
+            fit = readFit(at: moment)
         }
         announce(after, saysNaps: saysNaps, saysFit: before.misfit == nil && after.misfit != nil)
     }
@@ -239,8 +244,12 @@ private struct SleepScheduleForm: View {
         earlierMinutes = settings.earlierMinutes
         balanceOn = settings.balanceOn
         fitOn = settings.fitsPlan
-        fit = SleepFitSource.fit(mode: SleepPlanModeSource.shared.mode, in: modelContext, baby: baby, now: now,
-                                 calendar: .current)
+        fit = readFit(at: now)
+    }
+
+    private func readFit(at moment: Date) -> SleepFit? {
+        SleepFitSource.fit(mode: SleepPlanModeSource.shared.mode, in: modelContext, baby: baby, now: moment,
+                           calendar: .current)
     }
 
     // MARK: VoiceOver
