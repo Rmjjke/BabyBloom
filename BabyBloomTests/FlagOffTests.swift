@@ -36,6 +36,32 @@ final class FlagOffTests: XCTestCase {
         }
     }
 
+    // MARK: Time Entry
+
+    func testTimeEntryIsOfferedOnlyWithTheFlag() {
+        forceRhythm(false)
+        XCTAssertFalse(TimeEntry.isOffered)
+        forceRhythm(true)
+        XCTAssertTrue(TimeEntry.isOffered)
+    }
+
+    /// Off, every field is the wheels even with Keypad stored (or set by the
+    /// launch argument, which lands in the same defaults).
+    func testAStoredKeypadReadsAsWheelsWithTheFlagOff() {
+        let stored = UserDefaults.standard.string(forKey: TimeEntry.key)
+        addTeardownBlock { UserDefaults.standard.set(stored, forKey: TimeEntry.key) }
+        UserDefaults.standard.set(TimeEntry.keypad.rawValue, forKey: TimeEntry.key)
+
+        forceRhythm(false)
+        XCTAssertEqual(TimeEntry.current, .wheels)
+        XCTAssertEqual(TimeEntry.keypad.inForce, .wheels)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: TimeEntry.key), TimeEntry.keypad.rawValue)
+
+        forceRhythm(true)
+        XCTAssertEqual(TimeEntry.current, .keypad)
+        XCTAssertEqual(TimeEntry.keypad.inForce, .keypad)
+    }
+
     // MARK: The paywall list
 
     func testThePaywallSellsTheFittedPlanOnlyWithTheFlag() {

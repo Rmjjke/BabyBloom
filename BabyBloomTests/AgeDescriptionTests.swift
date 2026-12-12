@@ -180,7 +180,7 @@ final class AgeDescriptionTests: XCTestCase {
         XCTAssertTrue(AgeFormat.monthsDecimal.sample.contains("3,4"), AgeFormat.monthsDecimal.sample)
     }
 
-    func testTimeEntryReadsWheelsUntilTheTypedFieldExists() {
+    func testTimeEntryReadsWheelsWhenNothingIsStored() {
         let stored = UserDefaults.standard.string(forKey: TimeEntry.key)
         addTeardownBlock { UserDefaults.standard.set(stored, forKey: TimeEntry.key) }
         UserDefaults.standard.removeObject(forKey: TimeEntry.key)

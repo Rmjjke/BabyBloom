@@ -210,6 +210,7 @@ struct ProfileView: View {
     @AppStorage("appLanguage") private var appLanguage = LocalizationManager.deviceDefault
     @AppStorage("appAppearance") private var appAppearance = AppAppearance.system.rawValue
     @AppStorage(AgeFormat.key) private var ageFormat = AgeFormat.automatic
+    @AppStorage(TimeEntry.key) private var timeEntry = TimeEntry.wheels
     /// Read-only here: the toggle writes through `Analytics.setEnabled`, which
     /// also tells the SDK. Same key, same default ON.
     @AppStorage(Analytics.enabledKey) private var analyticsEnabled = true
@@ -288,7 +289,21 @@ struct ProfileView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("settings.appearance")
-                // 1.6's setting: with its flag off the section is 1.5.0's.
+                // 1.6's settings: with its flag off the section is 1.5.0's.
+                if TimeEntry.isOffered {
+                    // Shaped as the Age row below, each choice with the line
+                    // that says what it does.
+                    NavigationLink {
+                        SettingsChoiceList(title: "settings.time_entry".l, choices: TimeEntry.allCases,
+                                           selection: $timeEntry, identifier: "settings.time_entry") { entry in
+                            SettingsChoiceLabel(title: entry.titleKey.l, line: entry.lineKey.l)
+                        }
+                    } label: {
+                        SettingsChoiceRowLabel(title: "settings.time_entry".l, systemImage: "clock",
+                                               value: timeEntry.titleKey.l)
+                    }
+                    .accessibilityIdentifier("settings.time_entry")
+                }
                 if AgeFormat.isOffered {
                     // Shaped as the Language row. Not a Picker: its row repeats
                     // the whole choice, and each choice has a second line, the

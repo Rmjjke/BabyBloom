@@ -244,6 +244,7 @@
 		5A51B05B0B810D61B1B12783 /* FeedingPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05A787D90FE23982EC1A46C2 /* FeedingPage.swift */; };
 		5B595DCB4B92FA95A061206A /* BBButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E466FD0062F3779056BB259 /* BBButton.swift */; };
 		5C146741CDC769B4793E14DD /* HomeSleepModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0F1B20576690A969C15B198 /* HomeSleepModelTests.swift */; };
+		5C44BD8E5FF5C1EA048B6450 /* TypedTimeReading.swift in Sources */ = {isa = PBXBuildFile; fileRef = 596131982BBE810DE4198B7A /* TypedTimeReading.swift */; };
 		5D8C5596D133C914D8334DBE /* DiaperEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0938FD3458DD379FDF9DF66 /* DiaperEntry.swift */; };
 		5DC30C854025B6E55013E196 /* ReleaseFlag.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1110A52687B6061A5A4BC6E /* ReleaseFlag.swift */; };
 		5ED14DAEF790C6BECFD5343D /* BBScheduleTimes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B161760FDE63433DA55AAED6 /* BBScheduleTimes.swift */; };
@@ -457,6 +458,7 @@
 		B436604BCEF9E5ABC00BFE7B /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F983790E90D48BBE646AF78 /* OnboardingView.swift */; };
 		B44DFBBC9F0273CF78BB4ACD /* OnboardingFreeCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = FECAC5DAA62815CB64D80732 /* OnboardingFreeCard.swift */; };
 		B452DA3CB6BF9B7E56A12BEE /* StartSleepIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4695F609C6A7142BB1173F1 /* StartSleepIntent.swift */; };
+		B4B86BF40FB2C9A86DC61414 /* TypedTimeReadingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 67FCFC338185E855BF77FBDF /* TypedTimeReadingTests.swift */; };
 		B4BA5EFCF1ADFB6E0F4DD64E /* DoctorVisit.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4C84A1553CBF7BDCFCC9D76 /* DoctorVisit.swift */; };
 		B4E8A0DC5A75CF158D2C2FDD /* BBEnergyBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F572322A64E5FA01D2B0DF5 /* BBEnergyBar.swift */; };
 		B65C14F9BF9A8A8A8432B755 /* LanguageResolutionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAA04A3C63D6570216ECA550 /* LanguageResolutionTests.swift */; };
@@ -895,6 +897,7 @@
 		57C22E5993E7E324F511A378 /* LocalStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalStoreTests.swift; sourceTree = "<group>"; };
 		582657DC180DE03128A75629 /* NewbornWeightLoss.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewbornWeightLoss.swift; sourceTree = "<group>"; };
 		58FD70D49121CD59828B8C16 /* WeeklyChartLock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WeeklyChartLock.swift; sourceTree = "<group>"; };
+		596131982BBE810DE4198B7A /* TypedTimeReading.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypedTimeReading.swift; sourceTree = "<group>"; };
 		59D539DCCA23A83CF7F82A91 /* SleepWakeWindows.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepWakeWindows.swift; sourceTree = "<group>"; };
 		5A003916D83216166C88BE0C /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		5A1CACF0BA095DF3692D2F6A /* OnboardingWordFitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingWordFitTests.swift; sourceTree = "<group>"; };
@@ -934,6 +937,7 @@
 		66463D9E99B4B7D691FB4FAE /* SleepEarlier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepEarlier.swift; sourceTree = "<group>"; };
 		6694045DC3F8B50B65347EE9 /* OfferRuleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfferRuleTests.swift; sourceTree = "<group>"; };
 		674082C5CACCFB2C1153391A /* MedicationReportSummaryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MedicationReportSummaryTests.swift; sourceTree = "<group>"; };
+		67FCFC338185E855BF77FBDF /* TypedTimeReadingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypedTimeReadingTests.swift; sourceTree = "<group>"; };
 		68A01A1029A2A5DDFAC115FF /* PagedPDF.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PagedPDF.swift; sourceTree = "<group>"; };
 		68E65FA2B824597BC7D701A5 /* SubscriptionSavingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionSavingsTests.swift; sourceTree = "<group>"; };
 		6A3E9D8C4DDB278E2694B8F4 /* CustomEventRowText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CustomEventRowText.swift; sourceTree = "<group>"; };
@@ -1566,6 +1570,14 @@
 			path = DesignSystem;
 			sourceTree = "<group>";
 		};
+		3F8BA12980DCC9F1244DB824 /* TimeEntry */ = {
+			isa = PBXGroup;
+			children = (
+				596131982BBE810DE4198B7A /* TypedTimeReading.swift */,
+			);
+			path = TimeEntry;
+			sourceTree = "<group>";
+		};
 		41995158B343DA1FF9CAB2F3 /* BabyBloomTests */ = {
 			isa = PBXGroup;
 			children = (
@@ -1753,6 +1765,7 @@
 				1790705297FE5EC4604EEC97 /* TimeHourCycleTests.swift */,
 				0D4B65CE6EED6923042E789C /* TimerActionsTests.swift */,
 				F472AD0410592AC8EF7E83D9 /* TransactionFailureFlagTests.swift */,
+				67FCFC338185E855BF77FBDF /* TypedTimeReadingTests.swift */,
 				FA907ECC9EED5E022C2749E4 /* TypographyCapTests.swift */,
 				EEBB12F06FE78072F2073159 /* TypographyTrackingTests.swift */,
 				E8E146326044DC875A368BBE /* UnitTemplatesTests.swift */,
@@ -2337,6 +2350,7 @@
 				7BB845A62D9C2813B68F3684 /* SleepRecords */,
 				D466BA5BBFDBDF945CDAD3B9 /* SleepSchedule */,
 				31AA0C6916EB9A44A4298AC4 /* Summary */,
+				3F8BA12980DCC9F1244DB824 /* TimeEntry */,
 				E469264AFED02F063232C044 /* Weekly */,
 			);
 			path = Core;
@@ -2962,6 +2976,7 @@
 				FE39A2B8148ED8EF411EC42B /* TimerActions.swift in Sources */,
 				70E305F5B70BEDB5289D8A22 /* TimerActivityAttributes.swift in Sources */,
 				C37CB8A93AD1C58DA1C8477D /* TimerActivityViews.swift in Sources */,
+				5C44BD8E5FF5C1EA048B6450 /* TypedTimeReading.swift in Sources */,
 				3DC2ADB15FA06C724B8252EB /* Units.swift in Sources */,
 				B93F9C1F26EDBEF8D2DCEBF8 /* VisitDetailSheet.swift in Sources */,
 				3554F6FEB23B684E3524475B /* VisitFields.swift in Sources */,
@@ -3179,6 +3194,7 @@
 				062B20F0B3E73BA745361F65 /* TimeHourCycleTests.swift in Sources */,
 				E9066E1E27203F0ED58A60C1 /* TimerActionsTests.swift in Sources */,
 				08AEB44948A20EB4B9983859 /* TransactionFailureFlagTests.swift in Sources */,
+				B4B86BF40FB2C9A86DC61414 /* TypedTimeReadingTests.swift in Sources */,
 				A8108817BD3A875D98334F0A /* TypographyCapTests.swift in Sources */,
 				6B4AEDD272F0ADAFA0636514 /* TypographyTrackingTests.swift in Sources */,
 				CDA38CABCE7D1341F125193F /* UnitTemplatesTests.swift in Sources */,
