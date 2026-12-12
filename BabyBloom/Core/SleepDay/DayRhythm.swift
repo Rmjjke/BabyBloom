@@ -153,6 +153,9 @@ enum DayRhythm {
         var napCount: Int
         /// The night start less the schedule's bedtime; nil without a night start.
         var bedtimeOffset: Int?
+        /// Time awake from the morning wake to the night start, the naps out
+        /// and the night's wakings not in it: the sum of the day's windows.
+        var awake: Int = 0
 
         var total: Int { night + day }
 
@@ -375,7 +378,8 @@ extension DayRhythm.Day {
         }
         self.init(date: date, isFull: history.isFull, month: history.terms.month,
                   night: DurationText.wholeMinutes(history.day.nights.reduce(0) { $0 + $1.asleep }),
-                  day: history.shape?.daySleep ?? 0, napCount: history.shape?.napCount ?? 0, bedtimeOffset: offset)
+                  day: history.shape?.daySleep ?? 0, napCount: history.shape?.napCount ?? 0, bedtimeOffset: offset,
+                  awake: history.shape?.windows.reduce(0, +) ?? 0)
     }
 }
 
