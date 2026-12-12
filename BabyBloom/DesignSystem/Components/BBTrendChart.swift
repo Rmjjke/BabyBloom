@@ -102,10 +102,14 @@ struct BBTrendChart: View {
         .chartYScale(domain: scale.domain)
         .chartXAxis {
             AxisMarks(values: TrendText.labelIndices(card.points, period: period)) { value in
-                AxisValueLabel(centered: false) {
+                // Centred under its point and never truncated: a label near the
+                // trailing edge may run into the y-axis gutter, which is empty
+                // at the bottom.
+                AxisValueLabel(anchor: .top, collisionResolution: .disabled) {
                     if let index = value.as(Int.self), card.points.indices.contains(index) {
                         Text(TrendText.axisLabel(card.points, at: index, period: period))
                             .font(.system(size: 11, weight: .regular, design: .rounded))
+                            .fixedSize()
                             .foregroundStyle(BBTheme.Colors.textSecondary)
                     }
                 }

@@ -57,6 +57,8 @@ struct BBPartPicker<Part: BBPickerPart>: View {
         }
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { column = $0 }
+        // A container's id would otherwise replace each segment's own.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier(identifier)
     }
 
