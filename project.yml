@@ -208,6 +208,9 @@ targets:
       - path: BabyBloom/Features/Widget
         excludes:
           - "**/.DS_Store"
+          # The sleep buttons' save: it writes the store and runs in the
+          # app's process, reached through the intents' app-only bodies.
+          - "WidgetSleepTap.swift"
       # The Live Activity's shared half (attributes, planner, views, the Stop
       # intent) lives in the app tree for the same reason: the app requests and
       # ends the activity, the extension renders it, the tests render it too.

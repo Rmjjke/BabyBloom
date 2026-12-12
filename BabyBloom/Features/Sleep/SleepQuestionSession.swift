@@ -91,6 +91,21 @@ final class SleepQuestionSession: Identifiable {
                                     now: now, calendar: calendar, in: context)
     }
 
+    /// The start's questions about the last sleep started from the widget,
+    /// asked once like the stop's: forgotten here too. Only while it runs as
+    /// it began: a sleep stopped since has no start questions left, and one
+    /// changed in the app was looked at there.
+    static func afterWidgetStart(settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
+                                 now: Date = AppClock.now, calendar: Calendar = .current,
+                                 in context: ModelContext) -> SleepQuestionSession? {
+        guard let start = settings.startToCheck else { return nil }
+        settings.setStartToCheck(nil)
+        let record = TimerActions.sleep(id: start.id, in: context).map { SleepPiece($0) }
+        guard start.isRecent(now: now), start.isUnchanged(record) else { return nil }
+        return SleepQuestionSession(about: start.id, after: .start(viaEarlier: false), namesRecord: true,
+                                    settings: settings, now: now, calendar: calendar, in: context)
+    }
+
     /// Also after a change made elsewhere: a question that no longer applies
     /// goes. Never adds one.
     func refresh(now: Date = AppClock.now, in context: ModelContext) {
