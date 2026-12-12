@@ -57,16 +57,16 @@ enum SleepTrends {
         }
 
         /// What is usual at the age, in the metric's unit. Time awake has no
-        /// row of its own: the table's day, from its default wake to its
-        /// default bedtime, less the usual day sleep.
+        /// row of its own: 24 h less the usual total sleep, so a day inside
+        /// the total band with no night waking is inside this one too.
         func usualRange(_ row: SleepUsualRow) -> ClosedRange<Double> {
-            let length = row.defaultBedtime - row.defaultWake
+            let total = (low: row.totalHours.lowerBound * 60, high: row.totalHours.upperBound * 60)
             return switch self {
-            case .total: Double(row.totalHours.lowerBound * 60)...Double(row.totalHours.upperBound * 60)
+            case .total: Double(total.low)...Double(total.high)
             case .night: Double(row.night.lowerBound)...Double(row.night.upperBound)
             case .day: Double(row.daySleep.lowerBound)...Double(row.daySleep.upperBound)
             case .naps: Double(row.naps.lowerBound)...Double(row.naps.upperBound)
-            case .awake: Double(max(0, length - row.daySleep.upperBound))...Double(max(0, length - row.daySleep.lowerBound))
+            case .awake: Double(max(0, 1440 - total.high))...Double(max(0, 1440 - total.low))
             }
         }
     }

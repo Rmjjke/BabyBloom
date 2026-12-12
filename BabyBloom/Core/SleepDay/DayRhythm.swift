@@ -342,12 +342,13 @@ extension DayRhythm {
             cards.append(PatternCard(kind: .naps, side: .above))
         }
 
-        // 85 % and 115 % in whole numbers: 1.15 × 220 is 252.99999… in
-        // floating point, and a mean of exactly 253 is not over it.
-        let daySleep = days.reduce(0) { $0 + $1.day } * 20, usual = row.usualDay * days.count
-        if usual > 0, daySleep < 17 * usual {
+        // The age's usual range, the one Trends' Day Sleep band and the
+        // chronic note read; an edge itself is usual. Compared as sums, so a
+        // mean of a fraction of a minute past an edge counts in whole numbers.
+        let daySleep = days.reduce(0) { $0 + $1.day }
+        if daySleep < row.daySleep.lowerBound * days.count {
             cards.append(PatternCard(kind: .daySleep, side: .below))
-        } else if usual > 0, daySleep > 23 * usual {
+        } else if daySleep > row.daySleep.upperBound * days.count {
             cards.append(PatternCard(kind: .daySleep, side: .above))
         }
 

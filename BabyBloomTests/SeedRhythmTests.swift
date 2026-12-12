@@ -270,6 +270,19 @@ final class SeedRhythmTests: XCTestCase {
         XCTAssertEqual(byDay[Runs.first], .tooFewReferenceDays)
         XCTAssertEqual(reading.chronic?.keyStem, "night_short")
         XCTAssertEqual(reading.daysToGo, 0)
+        // 2 h 30 min a day at 6 months is inside the usual day-sleep range.
+        XCTAssertFalse(reading.patterns.contains { $0.kind == .daySleep })
+    }
+
+    /// The week's bedtime 30 minutes late raises the bedtime card; its day
+    /// sleep is the table's, inside the range, so no day-sleep card.
+    func testTheBedtimeShiftSeedShowsTheBedtimePatternCard() throws {
+        let store = try SeededStore(.bedtimeShift, at: noon)
+        stores.append(store)
+        let today = calendar.startOfDay(for: store.now)
+        let reading = DayRhythm.read(in: store.context, baby: store.baby, from: today, through: store.now,
+                                     now: store.now, calendar: calendar)
+        XCTAssertEqual(reading.patterns.map(\.keyStem), ["bedtime_later"])
     }
 
     func testTheHundredAndTwentyDaysAndTheirRuns() throws {

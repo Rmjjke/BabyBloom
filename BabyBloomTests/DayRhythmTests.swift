@@ -244,27 +244,32 @@ final class DayRhythmTests: XCTestCase {
         XCTAssertEqual(patterns(week(naps: { $0 <= 4 ? lower - 1 : lower })), ["naps_fewer"], "mean lower − 4/7")
     }
 
-    func testTheDaySleepCardIsUnder85OrOver115PercentOfTheUsualDay() {
-        let usual = Double(row6.usualDay)
-        let low = Int((0.85 * usual).rounded(.up)), high = Int((1.15 * usual).rounded(.down))
-        XCTAssertEqual(patterns(week(naps: { _ in self.row6.usualNaps }, day: low)), [])
-        XCTAssertEqual(patterns(week(naps: { _ in self.row6.usualNaps }, day: low - 1)), ["day_less"])
-        XCTAssertEqual(patterns(week(naps: { _ in self.row6.usualNaps }, day: high)), [])
-        XCTAssertEqual(patterns(week(naps: { _ in self.row6.usualNaps }, day: high + 1)), ["day_more"])
+    /// The mean of the 7 days against the age's usual day-sleep range: an
+    /// edge raises nothing, a minute past it raises its card.
+    func testTheDaySleepCardIsOutsideTheUsualRange() {
+        let naps = { (_: Int) in self.row6.usualNaps }
+        let range = row6.daySleep
+        XCTAssertEqual(patterns(week(naps: naps, day: range.lowerBound)), [])
+        XCTAssertEqual(patterns(week(naps: naps, day: range.lowerBound - 1)), ["day_less"])
+        XCTAssertEqual(patterns(week(naps: naps, day: range.upperBound)), [])
+        XCTAssertEqual(patterns(week(naps: naps, day: range.upperBound + 1)), ["day_more"])
+        // 2 h 30 min at 6 months is inside 2 h 15 min to 4 h 30 min.
+        XCTAssertEqual(patterns(week(naps: naps, day: 150)), [])
     }
 
-    /// 1.15 × 220 is 252.99999… in floating point: a mean of exactly 253 is
-    /// not over 115 %.
+    /// One date a minute past the edge puts the mean a seventh of a minute
+    /// past it: compared in whole numbers, that is past.
     func testTheDaySleepEdgesHoldExactly() {
         let row5 = DayRhythm.row(month: 5)
-        XCTAssertEqual(row5.usualDay, 220)
-        func cards(_ daySleep: Int) -> [String] {
-            patterns(week(naps: { _ in row5.usualNaps }, day: daySleep, month: 5)).filter { $0.hasPrefix("day") }
+        func cards(_ daySleep: (Int) -> Int) -> [String] {
+            let days = (1...7).map { day($0, day: daySleep($0), naps: row5.usualNaps, month: 5) }
+            return patterns(days).filter { $0.hasPrefix("day") }
         }
-        XCTAssertEqual(cards(253), [])
-        XCTAssertEqual(cards(254), ["day_more"])
-        XCTAssertEqual(cards(187), [])  // 0.85 × 220
-        XCTAssertEqual(cards(186), ["day_less"])
+        let low = row5.daySleep.lowerBound, high = row5.daySleep.upperBound
+        XCTAssertEqual(cards { _ in low }, [])
+        XCTAssertEqual(cards { $0 == 1 ? low - 1 : low }, ["day_less"])
+        XCTAssertEqual(cards { _ in high }, [])
+        XCTAssertEqual(cards { $0 == 1 ? high + 1 : high }, ["day_more"])
     }
 
     /// The bedtime card reads the median of each date's night start less its

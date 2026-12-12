@@ -14,6 +14,38 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — Day rhythm's day-sleep card reads the usual day-sleep range
+
+The "Last 7 days" day-sleep card compares the mean of the 7 full days with the
+age row's usual day-sleep range: under the lower edge it says less, over the
+upper edge more, and an edge itself raises nothing. It replaces 85 % and 115 %
+of the row's usual day. The nap-count card (half a nap past the band) and the
+bedtime card (the median offset) are unchanged.
+
+**Why.** 85–115 % of the usual day is a corridor inside the usual range on
+every row (166 to 224 min at 6 months, where the range is 135 to 270), so a
+baby sleeping 2 h 30 min a day read as usual in Trends' Day Sleep band and in
+the chronic note, and as "less than is usual at this age" on the card, under
+the same words on one screen. One range for all three keeps them agreeing.
+The sums are compared, not the mean, so a mean a fraction of a minute past an
+edge counts as past it without rounding.
+
+## 2026-12-12 — Time awake's usual range is a day less the total-sleep range
+
+The Time Awake card's band is 24 h less the row's total-sleep range (the lower
+edge held at 0); the metric itself stays the sum of the day's wake windows.
+This replaces the earlier band of the table's day length less its day-sleep
+range.
+
+**Why.** The two bands came from different columns of the table, so the same
+day could sit inside the Total Sleep band and outside the Time Awake band. A
+parent then read two cards that disagreed about one day. With no night wakings
+logged, time awake and total sleep add up to the 24 h of the day, so
+the band built from the total range agrees with the Total Sleep card by
+construction. A baby with long night wakings reads a little under
+the band, which is true: those wakings are time awake. The window sum stays as the metric because it is the figure the
+plan reasons in.
+
 ## 2026-12-12 — Day rhythm: one reading for the calendar, and the count includes the day that gets the figure
 
 The calendar reads every month it can show in one pass of the engine, and the

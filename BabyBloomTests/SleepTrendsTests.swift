@@ -229,16 +229,51 @@ final class SleepTrendsTests: XCTestCase {
         XCTAssertEqual(yesterday.day, 180)
     }
 
-    func testTheUsualRangeOfTimeAwakeIsTheTablesDayLessItsDaySleep() {
+    func testTheUsualRangeOfTimeAwakeIsADayLessTheTotalSleepRange() {
         let row = DayRhythm.row(month: 6)
-        let length = row.defaultBedtime - row.defaultWake
         XCTAssertEqual(SleepTrends.Metric.awake.usualRange(row),
-                       Double(length - row.daySleep.upperBound)...Double(length - row.daySleep.lowerBound))
-        // 07:00 to 20:15 less 2 h 15 min … 4 h 30 min of day sleep.
-        XCTAssertEqual(SleepTrends.Metric.awake.usualRange(row), 525...660)
+                       Double(1440 - row.totalHours.upperBound * 60)...Double(1440 - row.totalHours.lowerBound * 60))
         for month in 0...SleepUsualTable.lastMonth {
             guard let row = SleepUsualTable.row(month: month) else { continue }
             XCTAssertGreaterThanOrEqual(SleepTrends.Metric.awake.usualRange(row).lowerBound, 0, "month \(month)")
+        }
+    }
+
+    /// Repeating days woken at 07:00 with `naps` naps of 45 min and `awake`
+    /// minutes of windows (the first window takes the remainder), the night
+    /// running to the next 07:00 with no waking.
+    private func days(back: Int, awake: Int, naps: Int) -> [SleepPiece] {
+        let wake = 420, nap = 45, window = awake / (naps + 1)
+        let nightStart = wake + awake + naps * nap
+        var pieces: [SleepPiece] = []
+        for back in (1...back).reversed() {
+            let morning = date(back)
+            pieces.append(SleepPiece(start: at(date(back + 1), nightStart), end: at(morning, wake), type: .night))
+            var clock = wake + awake - window * naps
+            for _ in 0..<naps {
+                pieces.append(SleepPiece(start: at(morning, clock), end: at(morning, clock + nap), type: .nap))
+                clock += nap + window
+            }
+        }
+        pieces.append(SleepPiece(start: at(date(1), nightStart), end: at(today, wake), type: .night))
+        return pieces
+    }
+
+    /// A full day with its total on either edge of the total band and no night
+    /// waking sits on the matching edge of the time-awake band: the two cards
+    /// never disagree about the same day.
+    func testADayOnTheTotalBandsEdgesIsInsideTheAwakeBand() throws {
+        let baby = baby()
+        let row = DayRhythm.row(month: baby.month(on: date(1)))
+        for total in [row.totalHours.lowerBound * 60, row.totalHours.upperBound * 60] {
+            let history = SleepTrends.history(days(back: 10, awake: 1440 - total, naps: row.naps.lowerBound),
+                                              baby: baby, now: now, calendar: calendar)
+            let yesterday = try XCTUnwrap(history.first { $0.date == date(1) })
+            XCTAssertTrue(yesterday.isFull, "total \(total)")
+            XCTAssertEqual(yesterday.total, total)
+            XCTAssertEqual(yesterday.awake, 1440 - total)
+            XCTAssertTrue(SleepTrends.Metric.total.usualRange(row).contains(Double(yesterday.total)), "total \(total)")
+            XCTAssertTrue(SleepTrends.Metric.awake.usualRange(row).contains(Double(yesterday.awake)), "total \(total)")
         }
     }
 

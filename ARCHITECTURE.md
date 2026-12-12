@@ -156,7 +156,8 @@ Readings that hang on today:
 - the pattern cards, from the last 7 full days among the 14 dates before
   today, against yesterday's row:
   - naps, when the mean is half a nap or more past the band;
-  - day sleep, when the mean is under 85 % or over 115 % of the usual day;
+  - day sleep, when the mean is under or over the row's usual day-sleep
+    range (an edge itself is usual);
   - bedtime, when the median offset is 20 min or more either way.
 
 The chronic note and the cards carry the stem of their copy keys.
@@ -210,9 +211,9 @@ shows a value from 3 full days, a month from 10, a period at all from 3
 card's figure is the mean over every full day of the period, including those of
 a week or month under its threshold. The band is the usual range of the
 corrected age each point reads: a date its own, a week or month its middle date,
-held to yesterday. Time awake's usual range is the table's day length (default
-bedtime less default wake) less the day-sleep range, its lower edge never under
-0. The period is kept in `UserDefaults` (`rhythm.trends.period`, default Month).
+held to yesterday. Time awake's usual range is 24 h less the total-sleep range of
+the same row, its lower edge never under 0: a day inside the total band with no
+night waking is inside the awake band too. The period is kept in `UserDefaults` (`rhythm.trends.period`, default Month).
 Free parents see a locked card in Trends' place (paywall source `locked_card`);
 an unknown entitlement draws nothing under the picker. The chart splits the line
 at every gap, draws the band as a step area under the points, and carries an
