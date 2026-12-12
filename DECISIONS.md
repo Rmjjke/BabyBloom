@@ -14,6 +14,32 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — A 1.6 setting is gated where it is read; a test sets the flag through a DEBUG seam
+
+With the 1.6 flag off the app must be 1.5.0's. The Nap Times section, the
+Age Format row and the paywall's fitted-plan line showed with the flag off.
+Each is now gated twice: its row asks whether it is offered
+(`AgeFormat.isOffered`, `SleepSchedule.fixedTimesOffered`), and its stored
+value is read through the flag (`AgeFormat.inForce`,
+`SleepSchedule.fixedTimesInForce`). The paywall's list is chosen by the
+flag, 1.5.0's with it off. Stored values are never cleared: they wait for
+the flag.
+
+**Why.** A gate on the row alone hides the setting but leaves its stored
+value working: an age format chosen on a flag-on build, or fixed nap times
+from a seed, would still move every age text and plan time. A gate at the
+reader holds for every screen, the reminder chain and the widget without
+each of them knowing about the flag. A flag-off save leaves the stored nap
+times alone because the edit's saved state reads them through the same
+gate, so nothing is overwritten with an empty value.
+
+Unit tests get no launch argument, so they ran with the flag off and could
+pin only one side. `ReleaseFlag.forced` (DEBUG only) sets a flag by its
+argument, and `forceRhythm(_:)` clears it at the test's teardown; release
+builds read the flag as before. Rejected: passing the flag into each reader
+as a parameter. It would thread a test-only value through every caller of
+`AgeFormat.current` and `Baby.sleepSchedule`.
+
 ## 2026-12-12 — Fixed nap times: an exact search, measured in lengths, the fit paused
 
 A parent can fix any nap start or end on the schedule screen. The free times

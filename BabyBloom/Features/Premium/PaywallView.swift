@@ -183,12 +183,32 @@ struct PremiumFeatureList: View {
     /// reworded (f2 events, f4 several babies and f1 the whole history are
     /// gone): renumbering would silently change what every translation of a
     /// key says. The plan's line has the fitted plan's own mark.
-    static let features: [(icon: String, key: String)] = [
+    ///
+    /// With the 1.6 flag off the list is 1.5.0's: it must not sell a fitted
+    /// plan the app does not show, so the whole history line stands in its place.
+    static var features: [(icon: String, key: String)] {
+        ReleaseFlag.rhythm.isOn ? rhythm : released
+    }
+
+    static let rhythm: [(icon: String, key: String)] = [
         ("sparkles",                  "onboarding.premium.f7"),
         ("chart.bar.fill",            "onboarding.premium.f5"),
         ("chart.line.uptrend.xyaxis", "onboarding.premium.f6"),
         ("doc.text.fill",             "onboarding.premium.f3"),
     ]
+
+    static let released: [(icon: String, key: String)] = [
+        ("infinity",                  "onboarding.premium.f1"),
+        ("chart.bar.fill",            "onboarding.premium.f5"),
+        ("chart.line.uptrend.xyaxis", "onboarding.premium.f6"),
+        ("doc.text.fill",             "onboarding.premium.f3"),
+    ]
+
+    /// Every line either list may show, once each: what the fit and
+    /// translation checks walk.
+    static var everyLine: [(icon: String, key: String)] {
+        rhythm + released.filter { line in !rhythm.contains { $0.key == line.key } }
+    }
 
     @Environment(\.dynamicTypeSize) private var typeSize
 

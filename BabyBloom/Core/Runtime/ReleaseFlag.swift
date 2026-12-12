@@ -47,8 +47,18 @@ struct ReleaseFlag: Sendable {
     static let retiredMirrorKeys = ["bb.dayPlan.enabled"]
 
     var isOn: Bool {
-        RuntimeTarget.isExtension ? read(from: AppGroupDefaults.shared) : launchValue
+        #if DEBUG
+        if let forced = Self.forced[argument] { return forced }
+        #endif
+        return RuntimeTarget.isExtension ? read(from: AppGroupDefaults.shared) : launchValue
     }
+
+    #if DEBUG
+    /// Unit tests get no launch argument, so every flag stands at its
+    /// compiled default there. A test of a gate's other side forces the flag
+    /// by its argument and clears it in its teardown.
+    nonisolated(unsafe) static var forced: [String: Bool] = [:]
+    #endif
 
     /// The effective value for a launch argument (the default when absent).
     /// Accepts on/off, true/false, yes/no, 1/0 in any case; anything else is

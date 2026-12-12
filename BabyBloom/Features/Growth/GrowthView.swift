@@ -37,7 +37,7 @@ struct GrowthView: View {
                 latestSection
                     .padding(.horizontal, BBTheme.Spacing.md)
 
-                if let baby, let corrected = baby.correctedAgeDescription(ageFormat) {
+                if let baby, let corrected = baby.correctedAgeDescription(ageFormat.inForce) {
                     CorrectedAgeChip(description: corrected)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, BBTheme.Spacing.md)
@@ -366,7 +366,7 @@ struct GrowthView: View {
         let ageDays = Calendar.current.dateComponents([.day], from: correctedBirthDate, to: weighedOn).day ?? 0
         let ageLine = ageDays <= 0
             ? "percentile.by_who_newborn".l
-            : String(format: "percentile.by_who_fmt".l, Baby.describeAge(from: correctedBirthDate, to: weighedOn, format: ageFormat))
+            : String(format: "percentile.by_who_fmt".l, Baby.describeAge(from: correctedBirthDate, to: weighedOn, format: ageFormat.inForce))
         return ExplainerCard(explainer: .percentile) {
             // Both lines describe the WEIGHING. The age is the one the figure
             // was scored at, and the date says which weighing that was —
@@ -560,7 +560,7 @@ struct WeightChartView: View {
     /// reads for each point.
     private func caption(_ weighing: WeightMeasurement) -> String {
         let ageDays = Calendar.current.dateComponents([.day], from: birthDate, to: weighing.date).day ?? 0
-        let age = ageDays <= 0 ? "chart.at_birth".l : Baby.describeAge(from: birthDate, to: weighing.date, format: ageFormat)
+        let age = ageDays <= 0 ? "chart.at_birth".l : Baby.describeAge(from: birthDate, to: weighing.date, format: ageFormat.inForce)
         return weighing.date.appDayMonth + ReportFormat.listSeparator + age
     }
 

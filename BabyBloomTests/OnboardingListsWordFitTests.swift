@@ -19,6 +19,13 @@ final class OnboardingListsWordFitTests: XCTestCase {
 
     private let accessibility = HostedAccessibility()
 
+    /// The paywall shows 1.6's list, whose words are the longer; 1.5.0's
+    /// lines are fitted row by row in SideBySideIdealTests.
+    override func setUp() {
+        super.setUp()
+        forceRhythm(true)
+    }
+
     override func tearDown() {
         accessibility.close()
         FitLanguage.restore()

@@ -22,6 +22,14 @@ struct SleepSchedule: Equatable, Sendable {
 
     var hasFixedTimes: Bool { fixedNapTimes.contains { $0 != nil } }
 
+    /// Fixed nap times are 1.6's. With its flag off they stay in the store
+    /// but read as none, so no plan, reminder or widget time moves and the
+    /// schedule screen has no Nap Times section.
+    static var fixedTimesOffered: Bool { ReleaseFlag.rhythm.isOn }
+
+    /// The stored fixed times as the plan may read them.
+    static func fixedTimesInForce(_ stored: [Int]?) -> [Int]? { fixedTimesOffered ? stored : nil }
+
     /// The stored form: -1 for a time the plan fills, nil with none fixed.
     var storedFixedNapTimes: [Int]? { hasFixedTimes ? fixedNapTimes.map { $0 ?? -1 } : nil }
 
@@ -116,7 +124,7 @@ extension Baby {
                               bedtimeMinutes: sleepBedtimeMinutes,
                               napCountManual: sleepNapCountManual,
                               hintsOn: sleepHintsOn,
-                              fixedNapTimes: sleepFixedNapTimes,
+                              fixedNapTimes: SleepSchedule.fixedTimesInForce(sleepFixedNapTimes),
                               correctedAgeMonths: correctedAgeMonths)
     }
 }

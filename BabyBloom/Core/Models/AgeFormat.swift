@@ -2,8 +2,8 @@ import Foundation
 
 /// How an age is written in words, a device setting of Settings › Appearance.
 /// The one reader of its key: a screen that shows an age observes `key`
-/// through `@AppStorage` and passes the value on; anything drawn on demand
-/// (the export, the doctor's PDF) reads `current`.
+/// through `@AppStorage` and passes its `inForce` value on; anything drawn on
+/// demand (the export, the doctor's PDF) reads `current`.
 enum AgeFormat: String, CaseIterable, Identifiable, Sendable {
     /// Days, then weeks, then months.
     case automatic
@@ -15,8 +15,15 @@ enum AgeFormat: String, CaseIterable, Identifiable, Sendable {
     static let key = "ageFormat"
 
     static var current: AgeFormat {
-        UserDefaults.standard.string(forKey: key).flatMap(AgeFormat.init(rawValue:)) ?? .automatic
+        (UserDefaults.standard.string(forKey: key).flatMap(AgeFormat.init(rawValue:)) ?? .automatic).inForce
     }
+
+    /// The setting is 1.6's: with its flag off Settings has no row for it.
+    static var isOffered: Bool { ReleaseFlag.rhythm.isOn }
+
+    /// The format an age is written in: with the 1.6 flag off the app is
+    /// 1.5.0's, so a stored choice reads as `automatic` and stays stored.
+    var inForce: AgeFormat { Self.isOffered ? self : .automatic }
 
     var id: String { rawValue }
 

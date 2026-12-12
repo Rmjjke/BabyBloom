@@ -160,7 +160,7 @@ struct SettingsBabyRowLabel: View {
     @AppStorage(AgeFormat.key) private var ageFormat = AgeFormat.automatic
 
     var body: some View {
-        let age = baby.ageDescription(ageFormat)
+        let age = baby.ageDescription(ageFormat.inForce)
         ViewThatFits(in: .horizontal) {
             ProbedIdealWidth {
                 beside(name: baby.name, age: age)

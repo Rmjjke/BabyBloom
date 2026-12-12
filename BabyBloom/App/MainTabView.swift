@@ -281,20 +281,23 @@ struct ProfileView: View {
                 }
                 .pickerStyle(.segmented)
                 .accessibilityIdentifier("settings.appearance")
-                // Shaped as the Language row. Not a Picker: its row repeats
-                // the whole choice, and each choice has a second line, the
-                // baby's own age in it (a sample before a baby exists).
-                NavigationLink {
-                    SettingsChoiceList(title: "settings.age_format".l, choices: AgeFormat.allCases,
-                                       selection: $ageFormat, identifier: "settings.age_format") { format in
-                        SettingsChoiceLabel(title: format.titleKey.l,
-                                            line: baby?.ageDescription(format) ?? format.sample)
+                // 1.6's setting: with its flag off the section is 1.5.0's.
+                if AgeFormat.isOffered {
+                    // Shaped as the Language row. Not a Picker: its row repeats
+                    // the whole choice, and each choice has a second line, the
+                    // baby's own age in it (a sample before a baby exists).
+                    NavigationLink {
+                        SettingsChoiceList(title: "settings.age_format".l, choices: AgeFormat.allCases,
+                                           selection: $ageFormat, identifier: "settings.age_format") { format in
+                            SettingsChoiceLabel(title: format.titleKey.l,
+                                                line: baby?.ageDescription(format) ?? format.sample)
+                        }
+                    } label: {
+                        SettingsChoiceRowLabel(title: "settings.age_format".l, systemImage: "calendar",
+                                               value: ageFormat.titleKey.l)
                     }
-                } label: {
-                    SettingsChoiceRowLabel(title: "settings.age_format".l, systemImage: "calendar",
-                                           value: ageFormat.titleKey.l)
+                    .accessibilityIdentifier("settings.age_format")
                 }
-                .accessibilityIdentifier("settings.age_format")
             }
 
             Section("settings.notifications".l) {

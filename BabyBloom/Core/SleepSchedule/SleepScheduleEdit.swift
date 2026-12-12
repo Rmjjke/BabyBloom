@@ -348,8 +348,11 @@ extension SleepSchedule {
 }
 
 extension SleepScheduleEdit.Saved {
+    /// With the 1.6 flag off the fixed times read as none here too, so a
+    /// save writes none over them and they wait in the store.
     init(_ baby: Baby) {
         self.init(wakeMinutes: baby.sleepWakeMinutes, bedtimeMinutes: baby.sleepBedtimeMinutes,
-                  napCount: baby.sleepNapCountManual, fixedNapTimes: baby.sleepFixedNapTimes)
+                  napCount: baby.sleepNapCountManual,
+                  fixedNapTimes: SleepSchedule.fixedTimesInForce(baby.sleepFixedNapTimes))
     }
 }

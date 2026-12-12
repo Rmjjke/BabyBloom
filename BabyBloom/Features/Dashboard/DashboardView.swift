@@ -314,7 +314,7 @@ struct DashboardView: View {
                 if let baby {
                     BBTheme.Typography.title1(baby.name)
                         .foregroundStyle(BBTheme.Colors.textPrimary)
-                    Text(baby.ageDescription(ageFormat))
+                    Text(baby.ageDescription(ageFormat.inForce))
                         .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .medium, design: .rounded))
                         .foregroundStyle(BBTheme.Colors.primary)
                         .padding(.horizontal, 10)
