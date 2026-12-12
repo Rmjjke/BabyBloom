@@ -56,6 +56,9 @@ enum SleepDayFeed {
         /// The wakings of the nights filed on the date.
         var wakings: Int
         var segments: [Segment]
+        /// Where 06:00, 12:00 and 18:00 fall on the date: a quarter, a half
+        /// and three quarters, except on a daylight-saving date.
+        var ticks: [Double] = [0.25, 0.5, 0.75]
 
         var id: Date { date }
     }
@@ -146,8 +149,11 @@ enum SleepDayFeed {
             } else {
                 kind = segments.isEmpty ? .none : .partial
             }
+            let ticks = [6, 12, 18].compactMap { calendar.date(bySettingHour: $0, minute: 0, second: 0, of: date) }
+                .map { $0.timeIntervalSince(date) / length }
             return Row(date: date, kind: kind, loggedMinutes: DurationText.wholeMinutes(asleep),
-                       wakings: read?.day.nights.reduce(0) { $0 + $1.wakings } ?? 0, segments: segments)
+                       wakings: read?.day.nights.reduce(0) { $0 + $1.wakings } ?? 0, segments: segments,
+                       ticks: ticks)
         }
 
         let older = firstRecord < oldest

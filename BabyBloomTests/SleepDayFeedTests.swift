@@ -170,6 +170,9 @@ final class SleepDayFeedTests: XCTestCase {
         let row = try XCTUnwrap(reading.rows.first { $0.date == change })
         XCTAssertEqual(row.segments.first?.end ?? 0, 7.0 / 23, accuracy: 1e-9)
         XCTAssertEqual(row.loggedMinutes, 7 * 60)
+        // The ticks move with the clock, so 08:00 still reads past 06:00.
+        XCTAssertEqual(row.ticks, [5.0 / 23, 11.0 / 23, 17.0 / 23])
+        XCTAssertEqual(reading.rows.first { $0.date != change }?.ticks, [0.25, 0.5, 0.75])
     }
 
     // MARK: - The windows

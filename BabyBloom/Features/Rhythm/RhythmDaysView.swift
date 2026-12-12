@@ -8,11 +8,46 @@ struct RhythmDaysView: View {
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var column: CGFloat = 0
+    @State private var widestDate: CGFloat = 0
+    @State private var widestFigure: CGFloat = 0
 
     /// A column this wide takes the one-line row, below AX1.
     static let wideColumn: CGFloat = 400
+    /// The one-line row gives way to the phone form before its strip gets
+    /// narrower than this.
+    static let leastWideStrip: CGFloat = 200
 
-    private var wide: Bool { column >= Self.wideColumn && !dynamicTypeSize.isAccessibilitySize }
+    /// The one-line row's columns, or nil for the phone form.
+    private var columns: RhythmDayRow.Columns? {
+        guard column >= Self.wideColumn, !dynamicTypeSize.isAccessibilitySize else { return nil }
+        let columns = RhythmDayRow.Columns(widestDate: widestDate, widestFigure: widestFigure)
+        return columns.strip(in: column - 2 * BBTheme.Spacing.md) >= Self.leastWideStrip ? columns : nil
+    }
+
+    /// The longest texts a row can carry in this language: the day words,
+    /// every weekday in every month on two-digit days, and a figure of
+    /// two-digit hours and minutes.
+    private var probes: some View {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: AppClock.now)
+        let year = calendar.component(.year, from: today)
+        let dates: [Date] = (1...12).flatMap { (month: Int) -> [Date] in
+            (22...28).compactMap { calendar.date(from: DateComponents(year: year, month: month, day: $0)) }
+        }
+        let words = ["medication.day_today".l, "medication.day_yesterday".l]
+            + dates.map { RhythmDayText.date($0, today: today, calendar: calendar) }
+        return ZStack(alignment: .topLeading) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(words, id: \.self) { RhythmDayRow.dateText($0).fixedSize() }
+            }
+            .fixedSize()
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widestDate = $0 }
+            RhythmDayRow.figureText(DurationText.minutes(23 * 60 + 58)).fixedSize()
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { widestFigure = $0 }
+        }
+        .hidden()
+        .accessibilityHidden(true)
+    }
 
     private struct Month: Identifiable {
         var id: Date
@@ -49,6 +84,7 @@ struct RhythmDaysView: View {
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { column = $0 }
+        .background(alignment: .topLeading) { probes }
     }
 
     private var days: some View {
@@ -78,11 +114,11 @@ struct RhythmDaysView: View {
 
     private func card(_ rows: [SleepDayFeed.Row], today: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            RhythmHourScale(wide: wide)
+            RhythmHourScale(columns: columns)
                 .padding(.bottom, BBTheme.Spacing.sm)
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
                 if index > 0 { Divider() }
-                RhythmDayRow(row: row, today: today, wide: wide)
+                RhythmDayRow(row: row, today: today, columns: columns)
             }
         }
         .bbCard()
@@ -111,7 +147,7 @@ struct RhythmDaysView: View {
 /// hour only, the first at the strip's leading edge and the others centred
 /// on their ticks. Fixed size, as the weekly chart's labels; VoiceOver skips it.
 struct RhythmHourScale: View {
-    let wide: Bool
+    let columns: RhythmDayRow.Columns?
 
     @State private var width: CGFloat = 0
 
@@ -119,7 +155,7 @@ struct RhythmHourScale: View {
 
     var body: some View {
         HStack(spacing: BBTheme.Spacing.sm) {
-            if wide { Color.clear.frame(width: RhythmDayRow.dateColumn, height: 1) }
+            if let columns { Color.clear.frame(width: columns.date, height: 1) }
             ZStack(alignment: .leading) {
                 ForEach(Self.hours, id: \.self) { hour in
                     Text(Self.label(hour))
@@ -133,7 +169,7 @@ struct RhythmHourScale: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-            if wide { Color.clear.frame(width: RhythmDayRow.figureColumn, height: 1) }
+            if let columns { Color.clear.frame(width: columns.figure, height: 1) }
         }
         .frame(height: 13)
         .accessibilityHidden(true)

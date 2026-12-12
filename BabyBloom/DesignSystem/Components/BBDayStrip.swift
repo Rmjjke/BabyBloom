@@ -7,6 +7,9 @@ import SwiftUI
 /// carries the day.
 struct BBDayStrip: View {
     let segments: [SleepDayFeed.Segment]
+    /// 06:00, 12:00 and 18:00 as fractions of the date, which a
+    /// daylight-saving date moves off the quarters.
+    var ticks: [Double] = [0.25, 0.5, 0.75]
 
     static let height: CGFloat = 20
     static let napHeight: CGFloat = 10
@@ -25,9 +28,9 @@ struct BBDayStrip: View {
         Canvas { context, size in
             let track = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: 4)
             context.fill(track, with: .color(BBTheme.Colors.primary.opacity(0.08)))
-            for hour in [6.0, 12.0, 18.0] {
+            for tick in ticks {
                 // Whole points, so a tick stays one crisp line.
-                let x = (size.width * hour / 24).rounded()
+                let x = (size.width * tick).rounded()
                 context.fill(Path(CGRect(x: x, y: 0, width: 1, height: size.height)),
                              with: .color(BBTheme.Colors.textSecondary.opacity(0.25)))
             }
@@ -69,6 +72,11 @@ struct BBDayStrip: View {
                 if end > width {
                     x = max(0, x - (end - width))
                     end = width
+                }
+                // Pulled back from the trailing edge onto the bar before: one bar.
+                if let last = laid.last, x < last.x + last.width + minimum {
+                    laid[laid.count - 1].width = end - last.x
+                    continue
                 }
                 laid.append(Bar(x: x, width: end - x, isNight: isNight))
             }

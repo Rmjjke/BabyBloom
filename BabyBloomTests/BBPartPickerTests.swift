@@ -59,6 +59,13 @@ final class BBPartPickerTests: XCTestCase {
         XCTAssertEqual(bars[1].width, 2, accuracy: 1e-9)
     }
 
+    /// A piece widened at the trailing edge is pulled back; landing on the
+    /// bar before, it joins it rather than hiding the gap.
+    func testAPiecePulledBackFromTheEndJoinsTheBarBefore() {
+        let bars = BBDayStrip.bars([segment(236.0 / 240, 237.0 / 240), segment(239.0 / 240, 1)], width: 240)
+        XCTAssertEqual(bars, [BBDayStrip.Bar(x: 236, width: 4, isNight: true)])
+    }
+
     func testANapInsideANightMovesNeither() {
         let bars = BBDayStrip.bars([segment(0, 0.25), segment(0.1, 0.2, night: false)], width: 240)
         XCTAssertEqual(bars, [BBDayStrip.Bar(x: 0, width: 60, isNight: true),

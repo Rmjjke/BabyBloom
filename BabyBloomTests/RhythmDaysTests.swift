@@ -128,6 +128,36 @@ final class RhythmDaysTests: XCTestCase {
         XCTAssertTrue(RhythmDayText.value(now).hasPrefix("So far: "), RhythmDayText.value(now))
     }
 
+    // MARK: - Time
+
+    /// The screen's whole path, the two fetches included, on the seeded 120
+    /// dates: inside the 250 ms the pure read is held to.
+    func testTheReadFromTheStoreStaysInTime() throws {
+        let store = try SeededStore(.history120, at: "2026-12-12T15:00:00")
+        _ = SleepDayFeed.read(in: store.context, baby: store.baby, access: .premium, now: store.now, calendar: calendar)
+        let clock = ContinuousClock()
+        var reading: SleepDayFeed.Reading?
+        let elapsed = clock.measure {
+            reading = SleepDayFeed.read(in: store.context, baby: store.baby, access: .premium, now: store.now,
+                                        calendar: calendar)
+        }
+        let ms = Double(elapsed.components.attoseconds) / 1e15 + Double(elapsed.components.seconds) * 1000
+        print("SleepDayFeed from the store, history120: \(Int(ms.rounded())) ms")
+        XCTAssertEqual(reading?.rows.count, 120)
+        XCTAssertLessThan(ms, 250)
+    }
+
+    // MARK: - The one-line row
+
+    /// The look's 120 and 104 hold until a language's longest date or figure
+    /// needs more; on the iPad's 608 card line the strip then keeps 368.
+    func testTheOneLineColumnsGrowToTheLongestTextOnly() {
+        typealias Columns = RhythmDayRow.Columns
+        XCTAssertEqual(Columns(widestDate: 80, widestFigure: 90), .least)
+        XCTAssertEqual(Columns(widestDate: 130.2, widestFigure: 118.4), Columns(date: 131, figure: 119))
+        XCTAssertEqual(Columns.least.strip(in: 608), 368)
+    }
+
     // MARK: - Fit at Large on a 320-pt phone
 
     /// The Sleep tab's row, the key line, the end line and the empty text

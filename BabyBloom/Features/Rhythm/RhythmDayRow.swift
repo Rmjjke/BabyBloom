@@ -8,21 +8,42 @@ struct RhythmDayRow: View {
     let row: SleepDayFeed.Row
     /// Midnight of today.
     let today: Date
-    /// The one-line form of a column of 400 pt or more, below AX1.
-    let wide: Bool
+    /// The one-line form's columns; nil for the phone form.
+    let columns: Columns?
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    static let dateColumn: CGFloat = 120
-    static let figureColumn: CGFloat = 104
+    /// The one-line form's leading and trailing columns: at least the look's
+    /// 120 and 104, wider when the language's longest date or figure needs it,
+    /// so neither is ever cut. Every row and the hour scale share them.
+    struct Columns: Equatable {
+        var date: CGFloat
+        var figure: CGFloat
+
+        static let least = Columns(date: 120, figure: 104)
+
+        init(date: CGFloat, figure: CGFloat) {
+            self.date = date
+            self.figure = figure
+        }
+
+        /// From the measured widest date and figure.
+        init(widestDate: CGFloat, widestFigure: CGFloat) {
+            self.init(date: max(Self.least.date, widestDate.rounded(.up)),
+                      figure: max(Self.least.figure, widestFigure.rounded(.up)))
+        }
+
+        /// What the strip keeps between them in a card's `line`.
+        func strip(in line: CGFloat) -> CGFloat { line - date - figure - 2 * BBTheme.Spacing.sm }
+    }
 
     var body: some View {
         Group {
-            if wide {
+            if let columns {
                 HStack(spacing: BBTheme.Spacing.sm) {
-                    date.frame(width: Self.dateColumn, alignment: .leading)
-                    BBDayStrip(segments: row.segments)
-                    figure.frame(width: Self.figureColumn, alignment: .trailing)
+                    date.frame(width: columns.date, alignment: .leading)
+                    BBDayStrip(segments: row.segments, ticks: row.ticks)
+                    figure.frame(width: columns.figure, alignment: .trailing)
                 }
                 .padding(.vertical, BBTheme.Spacing.sm)
                 .frame(minHeight: 44)
@@ -42,7 +63,7 @@ struct RhythmDayRow: View {
                             stacked
                         }
                     }
-                    BBDayStrip(segments: row.segments)
+                    BBDayStrip(segments: row.segments, ticks: row.ticks)
                 }
                 .padding(.vertical, BBTheme.Spacing.sm)
             }
@@ -59,14 +80,21 @@ struct RhythmDayRow: View {
     }
 
     private var date: some View {
-        Text(RhythmDayText.date(row.date, today: today, calendar: .current))
+        Self.dateText(RhythmDayText.date(row.date, today: today, calendar: .current))
+    }
+
+    private var figure: some View { Self.figureText(RhythmDayText.figure(row)) }
+
+    /// The date's type, for the row and for measuring the column.
+    static func dateText(_ text: String) -> some View {
+        Text(text)
             .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .regular))
             .foregroundStyle(BBTheme.Colors.textPrimary)
             .lineLimit(1)
     }
 
-    private var figure: some View {
-        Text(RhythmDayText.figure(row))
+    static func figureText(_ text: String) -> some View {
+        Text(text)
             .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold))
             .monospacedDigit()
             .foregroundStyle(BBTheme.Colors.textPrimary)

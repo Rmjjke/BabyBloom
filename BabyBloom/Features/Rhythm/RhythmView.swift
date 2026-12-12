@@ -60,6 +60,10 @@ struct RhythmView: View {
         .onAppear(perform: refresh)
         .onReceive(ModelSaves.publisher) { refresh() }
         .onReceive(Self.remoteSaves) { refresh() }
+        // Midnight, a time-zone change: a new today, the window one date on.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in
+            refresh()
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refresh() }
         }
