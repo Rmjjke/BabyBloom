@@ -149,11 +149,12 @@ enum SeedScenario: String, CaseIterable {
     /// transition, the week's bedtime and wake shifts, the bedtime advice,
     /// today's early bedtime beside a shift, 120 generated days (and the
     /// same for a preterm baby), the score's 2 and 3 reference days, and a
-    /// baby with no records aged `-BBAgeDays`.
+    /// baby with no records aged `-BBAgeDays`, and Day Rhythm's three bands
+    /// with dates not full and a run of short nights.
     case rhythmDays0, rhythmDays1, rhythmDays2, rhythmDays3, rhythmDays5, rhythmDays7, rhythmDays7Same
     case fullDayEdges, napTransition, napTransitionWrongAge, napTransitionCap
     case bedtimeShift, bedtimeFewObs, wakeSpread, wakeShift, bedtimeAdvice, bedtimeAdviceBreaks, calmAndHint1
-    case history120, history120Preterm, scoreRef2, scoreRef3, emptyBaby
+    case history120, history120Preterm, scoreRef2, scoreRef3, emptyBaby, dayRhythmMix
 
     #if targetEnvironment(simulator)
     /// The launch argument's UserDefaults key. Deliberately declared INSIDE the

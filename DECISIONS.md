@@ -14,6 +14,22 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — Day rhythm: one reading for the calendar, and the count includes the day that gets the figure
+
+The calendar reads every month it can show in one pass of the engine, and the
+day review shows the engine's figure and corridors as they are, with nothing
+recomputed in the view. The "log N more full days" count is the missing
+reference days plus one. The line under the key is absent once nothing is
+missing.
+
+**Why.** One reading gives every date the same reference days the feed and
+Trends use, so a date never shows two figures on two screens. Paging months
+through separate reads would cut the look-back at each month's edge. The count
+without the plus one promised a figure a day too early: with 2 reference days,
+"1 more" meant one logged day, and that day only made tomorrow's reference
+days 3. The figure arrives on the day after, so the honest count includes it.
+At no missing days the count would read 1 every day forever, so the line goes.
+
 ## 2026-12-12 — Sleep trends: time awake, the period's mean and the band's age
 
 Time awake is the sum of a full day's wake windows from the morning wake to the

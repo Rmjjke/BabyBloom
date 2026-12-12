@@ -224,6 +224,28 @@ longest stretch. A period that starts after its first midnight cuts the
 sleep before its start, and a caller may leave running sleep out; the night
 is still joined from every piece. `SleepDayTests` pins the rules.
 
+**The Day rhythm screen** (`Features/Rhythm/DayRhythmContent`,
+`RhythmDayRhythmView`, `DayRhythmReviewSheet`; the cell and swatch in
+`DesignSystem/Components/BBRhythmDayCell`). One `DayRhythm.read` covers every
+month shown, from the first of the oldest through today. The months run from
+the first record's month, never before the month holding today − 119 (the
+Premium window), through this one; with no record, this month only. The grid
+uses the app's calendar (`SupportedLanguage.gregorian`: Monday first in every
+language). A cell carries its band's fill and mark (close, a little different,
+noticeably different) or is plain (not full, too few reference days); today is
+outlined and later dates stay empty. Only a date with a figure is a button. It
+opens the day review, whose band, figure and rows (night, day, total against the
+baby's own range) are the engine's `Figure` unchanged
+(`DayRhythmContent.review`); the figure stands nowhere else. From AX1 the grid
+becomes a list of the month's dates, newest first, each with its words. The
+count of full days still to log is `daysToGo + 1`: the missing reference days
+plus the date that gets the figure. It fills the not-enough card (shown while no
+date has a figure) and the line under the key (shown while the calendar stands
+and `daysToGo` is above 0). The chronic note (no close, nothing stored) stands
+on top, the pattern cards under "Last 7 days". A free parent sees the locked
+card (paywall source `locked_card`); an unknown entitlement draws nothing. The
+part reads when it is shown and on the screen's refresh triggers.
+
 **Every reader of sleep counts by the same reading.** `SleepDayReading`
 (`SleepDayReading+PeriodSummary.swift`, app only) is the pieces, the join
 rule and `now`; it builds the adapter's input with running sleep left out and

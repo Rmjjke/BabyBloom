@@ -329,6 +329,10 @@ final class SleepTrendsTests: XCTestCase {
         XCTAssertEqual(feedDay.day, rhythmValue(.day))
         XCTAssertEqual(trend(.day), feedDay.day)
         XCTAssertEqual(feedDay.total, 690 + 180)
+        // The day review shows the same date's values and the same figure.
+        let review = DayRhythmContent.review(rhythm.dates[0])!
+        XCTAssertEqual(review.figure, figure.value)
+        XCTAssertEqual(review.rows.map(\.value), [feedDay.night, feedDay.day, feedDay.total])
     }
 
     // MARK: - The time

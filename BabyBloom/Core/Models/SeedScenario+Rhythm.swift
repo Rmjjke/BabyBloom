@@ -17,6 +17,7 @@ extension SeedScenario {
         .fullDayEdges, .napTransition, .napTransitionWrongAge, .napTransitionCap,
         .bedtimeShift, .bedtimeFewObs, .wakeSpread, .wakeShift, .bedtimeAdvice, .bedtimeAdviceBreaks,
         .calmAndHint1, .history120, .history120Preterm, .scoreRef2, .scoreRef3, .emptyBaby,
+        .dayRhythmMix,
     ]
 
     /// One date of a rhythm fixture, in minutes from its midnight: its naps
@@ -98,6 +99,10 @@ extension SeedScenario {
             return DayFixture(ageMonths: 6, pieces: [], wakeMinutes: 450, bedtimeMinutes: 1140, napCountManual: 1)
         case .history120: return DayFixture(ageMonths: 8, pieces: [], addedDaysAgo: 130)
         case .history120Preterm: return DayFixture(ageMonths: 8, pieces: [], addedDaysAgo: 130, gestationalWeeks: 32)
+        case .dayRhythmMix:
+            // Six months and 27 days: every date of the fixture reads the same
+            // age, so only the shaped nights move a figure.
+            return DayFixture(ageMonths: 6, extraDays: 27, pieces: [], addedDaysAgo: -DayRhythmMix.first + 1)
         case .emptyBaby:
             return DayFixture(ageMonths: 0, pieces: [], addedDaysAgo: 0, storesSchedule: false,
                               ageDays: SeedLevers.ageDays)
@@ -198,6 +203,8 @@ extension SeedScenario {
             }
         case .history120, .history120Preterm:
             return Self.history120(base)
+        case .dayRhythmMix:
+            return Self.dayRhythmMix(base)
         default: preconditionFailure("\(self) is not a rhythm seed")
         }
     }
@@ -255,6 +262,37 @@ extension SeedScenario {
         let secondNap = firstNap + nap + over
         return RhythmDay(naps: [(firstNap, firstNap + nap), (secondNap, secondNap + nap)],
                          night: (secondNap + nap + over, base.plan(day + 1).wakeMinutes))
+    }
+
+    /// The runs of `dayRhythmMix`, by date (days before today): the nights
+    /// shortened by wakings, so start and end stay and every date stays full.
+    enum DayRhythmMix {
+        static let first = -25
+        /// Five wakings (100 min less night and total): a figure in the 60s.
+        static let littleDifferent = -10
+        /// Eight wakings (160 min less): a figure in the 40s.
+        static let noticeablyDifferent = -8
+        /// No night logged the evening before: this date and the one before it are not full.
+        static let missingMorning = -6
+        /// Three nights in a row under the age's usual range: the chronic note.
+        static let shortRun = -3 ... -1
+    }
+
+    /// 25 dates as the table plans them, with one date of each band, two
+    /// dates not full and a run of short nights that ends yesterday.
+    private static func dayRhythmMix(_ base: RhythmBase) -> [Int: RhythmDay] {
+        var days = history(base, from: DayRhythmMix.first) { base.table($0) }
+        // A date's night is the one that ends its morning: set on the date before.
+        days[DayRhythmMix.littleDifferent - 1]?.nightWakings = 5
+        days[DayRhythmMix.noticeablyDifferent - 1]?.nightWakings = 8
+        days[DayRhythmMix.missingMorning - 1]?.night = nil
+        for day in DayRhythmMix.shortRun {
+            guard let night = days[day - 1]?.night else { continue }
+            let length = 1440 + night.end - night.start
+            let target = base.row(day).night.lowerBound - 45
+            days[day - 1]?.nightWakings = max(1, (length - target + RhythmDay.nightWaking - 1) / RhythmDay.nightWaking)
+        }
+        return days
     }
 
     /// The named runs of `history120`, by date (days before today).
