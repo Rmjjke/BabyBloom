@@ -181,8 +181,8 @@ All sRGB, light (`any`) / dark (`luminosity: dark`).
 | BBEvents | `Colors.events` | #C4ABDD | #A78FC2 | category tint — events |
 | BBGradientStart | `Colors.premiumGradient` | #5D4893 | #5D4893 | premium hero / widget gradient, top-leading, one value in both modes, in the app's and the widget's catalogs; white reads 7.46 on it (G12, in code at 3bb4936; #6F5BA8 / #7E6BB8 before, under 4.5:1 for white words in both modes) |
 | BBGradientEnd | `Colors.premiumGradient` | #7B68B6 | #7B68B6 | premium hero / widget gradient, bottom-trailing, one value; white reads 4.67 on it (G12, in code at 3bb4936; #A795D9 / #9C89CE before) |
-| BBLaunchBackground | `Color("BBLaunchBackground")` | #D3BEE7 | #D3BEE7 | splash backdrop (one value) |
-| BBSplashText | `Color("BBSplashText")` | #4A357E | #4A357E | splash wordmark/tagline over the art (one value), both lines at full strength: 4.87 or more under the tagline in portrait, 5.72 beside the figure (G17, G28; in code at 3bb4936; #F7F1E4 before, 1.1–1.5 over the art in portrait, 1.0 in landscape) |
+| BBLaunchBackground | `Color("BBLaunchBackground")` | #D3BEE7 | #62586F | splash backdrop; the dark value is the light one under BBBackground at 60 %, the same veil as the art, so the launch frame and the faded sides of the side-by-side layout are dark too (in code at 736bea2; one value #D3BEE7 before) |
+| BBSplashText | `Color("BBSplashText")` | #4A357E | #F7F1E4 | splash wordmark/tagline over the art, both lines at full strength. Light: 4.87 or more under the tagline in portrait, 5.72 beside the figure (G17, G28; in code at 3bb4936; #F7F1E4 before, 1.1–1.5 over the art in portrait, 1.0 in landscape). Dark, cream over the art under the 60 % veil: 4.85 or more under the tagline in portrait, 4.28 under the wordmark (large text), 5.69 beside the figure; 5.93 on BBLaunchBackground (in code at 736bea2; #4A357E in both modes before) |
 
 Outside `Colors/`:
 - `AccentColor.colorset` (system tint) = BBPrimary's values, #6F5BA8 / #A795D9.
@@ -280,6 +280,8 @@ In code at 3bb4936 (decided 2026-11-04), the gradient, the marks and the splash:
   checked one in BBPrimary (G27): Export's range circle and category square
   (`ExportView.swift:141`, `:180`).
 - BBSplashText #4A357E, one value, both splash lines at full strength (G17).
+  In dark from 736bea2 (decided 2026-12-12): cream #F7F1E4 over the art under
+  BBBackground at 60 %, and BBLaunchBackground dark #62586F (§ 4.1).
 
 ### Data colours (not tokens)
 
@@ -325,8 +327,10 @@ Domain enums carry hex strings rendered with `Color(hex:)` — no dark variants:
 | the Export screen's unselected circle textSecondary@0.3 / unchecked square @0.4 on the surface, before 3bb4936 (G27) | **1.48 / 1.71** | **1.72 / 2.10** |
 | an unchecked or unselected mark in BBTextSecondary on the surface (G27, from 3bb4936; #6B647C in light) | 5.62 | 6.11 |
 | BBSplashText #F7F1E4 over the splash art under the words in portrait, worst / median; in landscape, worst, before 3bb4936 (G17, G28) | **1.07 / 1.38**; **1.00** | the same |
-| BBSplashText #4A357E (from 3bb4936) under the tagline, every portrait screen, worst (G17) | 4.87 | the same |
-| BBSplashText #4A357E beside the art's figure, wordmark / tagline, worst (G28, from d3e94e8) | 5.72 / 5.74 | the same |
+| BBSplashText under the tagline, every portrait screen, worst (G17; #4A357E from 3bb4936; dark: #F7F1E4 over the art under BBBackground at 60 %, from 736bea2, the 320 pt phone) | 4.87 | 4.85 |
+| BBSplashText under the wordmark, every portrait screen, worst (large text; dark from 736bea2) | — | 4.28 |
+| BBSplashText beside the art's figure, wordmark / tagline, worst (G28, from d3e94e8; dark from 736bea2) | 5.72 / 5.74 | 5.85 / 5.69 |
+| BBSplashText #F7F1E4 on BBLaunchBackground #62586F, the launch frame (dark, from 736bea2) | — | 5.93 |
 
 Bold = under P8 for normal-size text; see § 10.
 
@@ -960,7 +964,7 @@ The ten rules hold from 1.6; the 1.6 screens are drawn to them, and the code fol
 - **Running time.** A running timer drops the leading zero: m:ss under an hour ("0:45", "30:00"), h:mm:ss from an hour ("1:10:00"), on every timer, as the Live Activity and the system Clock draw it; monospaced digits. Why: "01:00" read as an hour, and "70:00" ran past the hour.
 - **Symbols and labels.** A symbol is either hidden from VoiceOver (beside words that say the same, or decoration) or carries a label from the app's localisation; tab items read their localised titles; no label, hint or value comes from the system's localisation. Glyphs that point along the reading order are `chevron.forward` / `chevron.backward`, never `.right` / `.left`. Why: VoiceOver read symbol names ("equal.circle.fill", "arrow.up.heart.fill") and English words under ru (P8).
 - **Back label.** Home keeps a localised `navigationTitle` while its bar is hidden, and the screens it pushes show a bare chevron, so VoiceOver reads the back button as "Home" in the app's language, as it reads the screen before from More.
-- **Splash in dark.** With the dark appearance the splash shows no light frame: the art lies under `BBBackground` at 50 % (or takes a dark appearance of its own). Why: P1, a bright frame at 3 a.m.
+- **Splash in dark.** With the dark appearance the splash shows no light frame: the art lies under `BBBackground` at 60 %, the wordmark and the tagline are cream #F7F1E4 (BBSplashText's dark value), and BBLaunchBackground's dark value is its light one under the same veil (#62586F), so the launch frame and the faded sides of the side-by-side layout are dark too. The veil is set by a floor: cream reads 4.5 or more at the worst pixel under the tagline on every portrait screen from the 320 pt phone to the largest iPad and beside the figure (4.85 at worst, the 320 pt phone); a screen that misses takes 65 % everywhere. Light is unchanged (decided 2026-12-12, in code at 736bea2; 50 % with the violet words before, 1.86 under the tagline). Why: P1, a bright frame at 3 a.m.
 - **In-place swap.** A row replaced in place (the day plan's Now and Next) fades out in 0.12 s `easeIn`, then the new one fades in in 0.12 s `easeOut`, never both at once; at once with Reduce Motion. Why: the 0.23 s cross-dissolve read as a double exposure.
 - **Add Sleep defaults.** Opened with no time given, Woke up is now and Fell asleep is now minus the age's usual nap length from the plan's table, rounded down to 5 min, never before the end of the last logged sleep; with the still-asleep switch on, Fell asleep is now. An age whose table row has no nap (the oldest ages) takes the nap length of the oldest row that has one; a nap count of 0 set in the schedule does not change the default, which reads the age's row. A time handed in by a card or a notice stands. Why: both times at now asked for two changes on every sleep logged after it ended.
 - **Destructive button apart.** A button that deletes many records stands xl 32 below what it deletes (the history's delete, today md 16), and asks first.
@@ -1120,7 +1124,9 @@ check: `ls WidgetResources/Colors.xcassets` → BBAccent, BBFeeding, BBGradientE
 - **Splash** (`Features/Splash/SplashView.swift`): BBLaunchBackground, then
   `BBSplashBg` art (design PNG with its text band stitched out), wordmark and
   tagline in BBSplashText #4A357E at full strength (G17, in code at 3bb4936;
-  #F7F1E4 at 1.1–1.5 over the art before). Wherever the stack at 0.82 of the
+  #F7F1E4 at 1.1–1.5 over the art before). In dark (from 736bea2) the art
+  lies under BBBackground at 60 %, the words are cream #F7F1E4 and
+  BBLaunchBackground is #62586F (§ 4.1). Wherever the stack at 0.82 of the
   height would touch the art's figure (landscape on the phones and the full
   iPads, Split View at 2/3), the figure and the words stand side by side, the
   art's inner sides faded into BBLaunchBackground (G28, in code at d3e94e8,
