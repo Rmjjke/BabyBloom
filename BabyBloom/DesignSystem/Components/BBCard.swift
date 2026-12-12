@@ -473,11 +473,17 @@ struct BBProgressCard: View {
 // A title alone: a screen's add lives in its bar, so no header carries a
 // second door to the same sheet.
 struct BBSectionHeader: View {
-    let title: String
+    private let text: String
+
+    /// - Parameter title: the localisation key.
+    init(title: String) { text = title.l }
+
+    /// A title made in code, such as a month and its year: it is no key.
+    init(verbatim text: String) { self.text = text }
 
     var body: some View {
         HStack {
-            BBTheme.Typography.title3(title.l)
+            BBTheme.Typography.title3(text)
                 .foregroundStyle(BBTheme.Colors.textPrimary)
             Spacer()
         }

@@ -11,6 +11,7 @@ struct SleepView: View {
     @State private var sleepLog = SleepLogModel()
     @State private var editedSleep: SleepRecordEdit?
     @State private var showsPlan = false
+    @State private var showsRhythm = false
     /// False inside a sheet that already has a `NavigationStack`.
     var ownsStack = true
     /// Two things sell from here: the history list's free window and the
@@ -69,8 +70,16 @@ struct SleepView: View {
                 VStack(spacing: BBTheme.Spacing.md) {
                     SleepLogCard(active: activeEntry, recent: recentSleeps, model: sleepLog, deleter: deleter)
                     if baby != nil {
-                        DayPlanLinkRow(identifier: "sleep.day_plan") { showsPlan = true }
-                            .bbCard()
+                        VStack(spacing: 0) {
+                            DayPlanLinkRow(identifier: "sleep.day_plan") { showsPlan = true }
+                            if ReleaseFlag.rhythm.isOn {
+                                Divider()
+                                DayPlanLinkRow(title: "rhythm.title", identifier: "sleep.rhythm") {
+                                    showsRhythm = true
+                                }
+                            }
+                        }
+                        .bbCard()
                     }
                 }
                 .padding(.horizontal, BBTheme.Spacing.md)
@@ -100,6 +109,7 @@ struct SleepView: View {
         }
         .bbScreenTitle("tab.sleep".l)
         .navigationDestination(isPresented: $showsPlan) { DayPlanView(from: .sleep) }
+        .navigationDestination(isPresented: $showsRhythm) { RhythmView() }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
