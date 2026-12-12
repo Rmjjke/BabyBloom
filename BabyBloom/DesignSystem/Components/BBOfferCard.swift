@@ -136,7 +136,7 @@ struct BBOfferCard: View {
     static func actionRow(for category: UIContentSizeCategory? = nil) -> some View {
         (Text("offer.cta".l)
             + Text("\u{2060}\u{2004}\u{2060}")
-            + Text(Image(systemName: "chevron.right"))
+            + Text(Image(systemName: "chevron.forward"))
                 .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .semibold, for: category)))
             .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, for: category))
             .foregroundStyle(BBTheme.Colors.primary)

@@ -126,7 +126,7 @@ struct DoctorReportView: View {
                         .foregroundStyle(BBTheme.Colors.textSecondary)
                         .multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(BBTheme.Colors.textSecondary)
                         .accessibilityHidden(true)

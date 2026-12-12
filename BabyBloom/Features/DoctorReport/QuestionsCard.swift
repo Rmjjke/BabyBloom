@@ -65,7 +65,7 @@ struct QuestionsCard: View {
                             .multilineTextAlignment(.leading)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.forward")
                             .font(.system(size: chevron, weight: .semibold))
                             .foregroundStyle(BBTheme.Colors.textSecondary)
                             .accessibilityHidden(true)

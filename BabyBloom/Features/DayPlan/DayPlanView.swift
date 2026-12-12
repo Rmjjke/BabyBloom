@@ -369,8 +369,8 @@ struct DayPlanLinkRow: View {
     let identifier: String
     let action: () -> Void
 
-    /// A glyph that points along the reading order; 1.5 drew `.right`.
-    private var chevron: String { ReleaseFlag.rhythm.isOn ? "chevron.forward" : "chevron.right" }
+    /// Points along the reading order, so a right-to-left layout mirrors it.
+    private var chevron: String { "chevron.forward" }
 
     var body: some View {
         Button(action: action) {

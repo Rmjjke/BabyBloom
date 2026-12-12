@@ -181,7 +181,7 @@ func backButton(action: @escaping () -> Void) -> some View {
     HStack {
         Button(action: action) {
             HStack(spacing: 4) {
-                Image(systemName: "chevron.left")
+                Image(systemName: "chevron.backward")
                     .font(.system(size: 14, weight: .semibold))
                 Text("button.back".l)
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .medium, design: .rounded))

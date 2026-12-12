@@ -199,7 +199,9 @@ struct PremiumFeatureList: View {
 
     static let released: [(icon: String, key: String)] = [
         ("infinity",                  "onboarding.premium.f1"),
-        ("chart.bar.fill",            "onboarding.premium.f5"),
+        // Its own key: f5 now sells sleep trends and Day Rhythm, which a
+        // build without them must not promise.
+        ("chart.bar.fill",            "onboarding.premium.f5_released"),
         ("chart.line.uptrend.xyaxis", "onboarding.premium.f6"),
         ("doc.text.fill",             "onboarding.premium.f3"),
     ]

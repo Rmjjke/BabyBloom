@@ -24,12 +24,14 @@ struct SleepStillAsleepField: View {
         return ViewThatFits(in: .horizontal) {
             ProbedIdealWidth {
                 Toggle(isOn: $isOn) { title(text) }
+                    .toggleStyle(.bbRow)
                     .tint(BBTheme.Colors.primary)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("sleep.add.still_going")
                 // The same row one word a line: its ideal width is the
                 // narrowest the drawn row keeps every word whole at.
                 Toggle(isOn: .constant(false)) { title(text.oneWordALine) }
+                    .toggleStyle(.bbRow)
                     .hidden()
                     .accessibilityHidden(true)
             }

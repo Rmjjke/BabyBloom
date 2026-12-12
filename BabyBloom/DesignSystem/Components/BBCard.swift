@@ -96,7 +96,7 @@ struct BBStatCard: View {
     @ViewBuilder
     private var marks: some View {
         if action != nil {
-            Image(systemName: "chevron.right")
+            Image(systemName: "chevron.forward")
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.5))
         }

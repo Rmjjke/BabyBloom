@@ -145,7 +145,7 @@ private struct SleepRemindersForm: View {
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, design: .rounded))
                     .multilineTextAlignment(.leading)
                 if chevron {
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(BBTheme.Typography.scaled(13, relativeTo: .footnote, weight: .semibold, design: .default))
                         .accessibilityHidden(true)
                 }

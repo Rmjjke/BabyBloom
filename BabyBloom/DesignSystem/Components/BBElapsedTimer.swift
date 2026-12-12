@@ -18,22 +18,22 @@ enum BBElapsedTimer {
             .minimumScaleFactor(0.7)
     }
 
-    /// When `showsHours` is `true`, values of an hour or more render as
-    /// `HH:MM:SS` (sleep cards); otherwise the minutes run on past 59.
-    static func formatted(_ elapsed: TimeInterval, showsHours: Bool) -> String {
-        let total = Int(elapsed)
+    /// No leading zero, as the Live Activity and the system Clock draw it:
+    /// m:ss under an hour, h:mm:ss from an hour, on every timer. "01:00"
+    /// read as an hour, and "70:00" ran past it.
+    static func formatted(_ elapsed: TimeInterval) -> String {
+        let total = max(0, Int(elapsed))
         let hours = total / 3600
-        if showsHours && hours > 0 {
-            return String(format: "%02d:%02d:%02d", hours, total % 3600 / 60, total % 60)
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, total % 3600 / 60, total % 60)
         }
-        return String(format: "%02d:%02d", total / 60, total % 60)
+        return String(format: "%d:%02d", total / 60, total % 60)
     }
 }
 
 /// A running timer with what is running beside it while the two fit one line,
 /// else above it. The timer's width follows the elapsed time as well as the
-/// text size (hours on a sleep past an hour, three-digit minutes on a feed past
-/// 100), so the fit picks the shape, not the size: beside wide digits the
+/// text size (hours past an hour), so the fit picks the shape, not the size: beside wide digits the
 /// words' column broke «Дневной» on a 320-pt screen and «Сцеженное» at AX2 on
 /// the Feeding and Sleep cards, and «Кормление» on Home's card. Always stacked
 /// at accessibility sizes, whatever the width: the fit would set a short title
@@ -41,7 +41,6 @@ enum BBElapsedTimer {
 /// running cards keep one shape.
 struct BBTimerFit<Content: View>: View {
     let startTime: Date
-    var showsHours: Bool = false
     var font: Font = BBElapsedTimer.defaultFont
     /// The gap on each side of the spacer in the one-line shape; `nil` takes
     /// the stack's default.
@@ -52,8 +51,7 @@ struct BBTimerFit<Content: View>: View {
     var body: some View {
         // One clock for both shapes: each fit check reads the digits on screen.
         TimelineView(.periodic(from: startTime, by: 1)) { context in
-            let digits = BBElapsedTimer.formatted(AppClock.ticking(context.date).timeIntervalSince(startTime),
-                                                  showsHours: showsHours)
+            let digits = BBElapsedTimer.formatted(AppClock.ticking(context.date).timeIntervalSince(startTime))
             Group {
                 if dynamicTypeSize.isAccessibilitySize {
                     stacked(digits)
@@ -87,10 +85,9 @@ struct BBTimerCardHeader: View {
     let label: String
     let title: String
     let startTime: Date
-    var showsHours: Bool = false
 
     var body: some View {
-        BBTimerFit(startTime: startTime, showsHours: showsHours) {
+        BBTimerFit(startTime: startTime) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(label)
                     .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .medium, design: .rounded))

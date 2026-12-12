@@ -514,7 +514,7 @@ struct HintText: View {
 
     var body: some View {
         Text(text)
-            .font(.system(size: 13, weight: .regular, design: .rounded))
+            .font(BBTheme.Typography.scaled(13, relativeTo: .footnote, weight: .regular, design: .rounded))
             .foregroundStyle(BBTheme.Colors.textSecondary)
             .fixedSize(horizontal: false, vertical: true)
     }

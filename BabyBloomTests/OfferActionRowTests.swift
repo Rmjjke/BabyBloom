@@ -25,7 +25,7 @@ final class OfferActionRowTests: XCTestCase {
     }
 
     func testTheChevronStaysWithTheLastWordAtAX2On320() throws {
-        let chevron = try inkBands(of: Text(Image(systemName: "chevron.right"))
+        let chevron = try inkBands(of: Text(Image(systemName: "chevron.forward"))
             .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .semibold, for: Self.category))
             .foregroundStyle(BBTheme.Colors.primary), language: .en).first?.width ?? 0
         XCTAssertGreaterThan(chevron, 4, "the chevron alone drew nothing")
@@ -68,7 +68,7 @@ final class OfferActionRowTests: XCTestCase {
     private static func spaceJoinedRow() -> some View {
         (Text("offer.cta".l)
             + Text("\u{2004}")
-            + Text(Image(systemName: "chevron.right"))
+            + Text(Image(systemName: "chevron.forward"))
                 .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .semibold, for: category)))
             .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .semibold, for: category))
             .foregroundStyle(BBTheme.Colors.primary)

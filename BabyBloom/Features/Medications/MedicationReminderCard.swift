@@ -27,7 +27,7 @@ struct MedicationReminderCard: View {
                     HStack(spacing: BBTheme.Spacing.xs) {
                         Text("medication.open_settings".l)
                             .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .medium, design: .rounded))
-                        Image(systemName: "chevron.right")
+                        Image(systemName: "chevron.forward")
                             .font(.system(size: chevronSize, weight: .semibold))
                             .accessibilityHidden(true)
                     }

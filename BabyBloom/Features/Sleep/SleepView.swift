@@ -287,6 +287,10 @@ struct AddSleepSheet: View {
     @State private var selectedLocation: SleepEntry.SleepLocation?
     @State private var times: SleepFormTimes
     @State private var stillAsleep = false
+    /// Fell asleep as the sheet opened with it: a time the parent has not
+    /// touched follows the still-asleep switch, one they have set stays.
+    @State private var defaultStart: Date?
+    @Query(sort: \Baby.createdAt) private var babies: [Baby]
     @State private var problem: SleepRecordProblem?
     @State private var showsProblem = false
     /// A second tap on Save would find the sleep the first one has just saved.
@@ -294,16 +298,49 @@ struct AddSleepSheet: View {
     @AccessibilityFocusState private var focusedPicker: SleepTimeFocus?
 
     private let editedID: UUID?
+    private let handedStart: Date?
+    private let handedEnd: Date?
 
     /// - Parameter type: the one chosen at first; `nil` is the record's own,
     ///   or a nap for a new sleep.
-    init(editing record: SleepRecordEdit? = nil, type: SleepEntry.SleepType? = nil) {
+    init(editing record: SleepRecordEdit? = nil, type: SleepEntry.SleepType? = nil,
+         start: Date? = nil, end: Date? = nil) {
         editedID = record?.id
+        // An edited record's times are its own and stand like a handed one.
+        handedStart = record?.start ?? start
+        handedEnd = record?.end ?? end
         _selectedType = State(initialValue: type ?? record?.type ?? .nap)
         // An edited record without a place keeps none unless one is chosen.
         _selectedLocation = State(initialValue: record.map { $0.location } ?? .crib)
         let now = AppClock.now
         _times = State(initialValue: SleepFormTimes(start: record?.start ?? now, end: record?.end ?? now))
+    }
+
+    /// The opening times for a new sleep; an edited or handed one is left as is.
+    private func openingTimes(stillAsleep: Bool) -> (start: Date, end: Date)? {
+        guard editedID == nil, handedStart == nil, handedEnd == nil else { return nil }
+        let now = AppClock.now
+        var latest = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.endTime != nil },
+                                                 sortBy: [SortDescriptor(\.endTime, order: .reverse)])
+        latest.fetchLimit = 1
+        let lastEnd = (try? modelContext.fetch(latest))?.first?.endTime
+        let month = babies.first.map {
+            SleepUsualTable.correctedAgeMonths(birthDate: $0.birthDate, gestationalWeeks: $0.gestationalWeeks, now: now)
+        } ?? 0
+        return SleepAddDefaults.times(now: now, month: month, lastSleepEnd: lastEnd, stillAsleep: stillAsleep)
+    }
+
+    private func applyOpeningTimes() {
+        guard let opening = openingTimes(stillAsleep: false) else { return }
+        defaultStart = opening.start
+        times = SleepFormTimes(start: opening.start, end: opening.end)
+    }
+
+    private func followDefault(stillAsleep on: Bool) {
+        guard let current = defaultStart, let opening = openingTimes(stillAsleep: on),
+              times.start == SleepWallTime(current) else { return }
+        times.start = SleepWallTime(opening.start)
+        defaultStart = opening.start
     }
 
     private var title: String { (editedID == nil ? "sheet.add_sleep" : "sleeprecord.edit_title").l }
@@ -319,6 +356,7 @@ struct AddSleepSheet: View {
     private var stillAsleepSwitch: Binding<Bool> {
         Binding(get: { stillAsleep }, set: { on in
             withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) { stillAsleep = on }
+            followDefault(stillAsleep: on)
         })
     }
 
@@ -416,6 +454,7 @@ struct AddSleepSheet: View {
                 }
             }
             .bbSheetTitle(title)
+            .onAppear { if defaultStart == nil { applyOpeningTimes() } }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     BBBarButton(.cancel) { dismiss() }

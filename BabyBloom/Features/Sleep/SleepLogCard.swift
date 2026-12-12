@@ -86,7 +86,7 @@ struct SleepTimerHeading: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        BBTimerFit(startTime: start, showsHours: true) {
+        BBTimerFit(startTime: start) {
             heading
                 .foregroundStyle(BBTheme.Colors.textPrimary)
                 .accessibilityAddTraits(.isHeader)

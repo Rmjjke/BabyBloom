@@ -210,7 +210,7 @@ struct SettingsBabyRowLabel: View {
     }
 
     private var chevron: some View {
-        Image(systemName: "chevron.right")
+        Image(systemName: "chevron.forward")
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.4))
     }

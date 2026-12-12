@@ -127,8 +127,13 @@ struct MedicationDetailView: View {
                 .padding(.top, BBTheme.Spacing.sm)
 
             Button {
-                medicine.endedAt = medicine.isEnded ? nil : AppClock.now
+                let ending = !medicine.isEnded
+                medicine.endedAt = ending ? AppClock.now : nil
                 try? modelContext.save()
+                // The button's words change under the finger; focus stays on
+                // it, so VoiceOver says what happened instead.
+                AccessibilityNotification.Announcement(
+                    (ending ? "medication.a11y_course_ended" : "medication.a11y_course_resumed").l).post()
             } label: {
                 Text(medicine.isEnded ? "medication.resume_course".l : "medication.end_course".l)
                     .font(BBTheme.Typography.scaled(15, relativeTo: .body, weight: .medium, design: .rounded))

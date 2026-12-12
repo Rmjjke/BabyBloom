@@ -460,7 +460,7 @@ struct DashboardView: View {
                         Button("dashboard.events.open".l) { openEvents() }
                     }
                 Spacer()
-                Image(systemName: "chevron.right")
+                Image(systemName: "chevron.forward")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.4))
                     .accessibilityHidden(true)
@@ -528,7 +528,7 @@ struct DashboardView: View {
                             Button("dashboard.growth.open".l) { showGrowth = true }
                         }
                     Spacer()
-                    Image(systemName: "chevron.right")
+                    Image(systemName: "chevron.forward")
                         .font(.system(size: 13, weight: .semibold))
                         .foregroundStyle(BBTheme.Colors.textSecondary.opacity(0.4))
                         // Decoration: the named action above is the reachable
