@@ -14,6 +14,26 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — The widget's Woke Up runs the record check; the Lock Screen's stop does not
+
+The widget's sleep buttons save through the app's own start and stop, with
+the record check: a stop that would end the sleep over another record is
+refused, and a start while a sleep runs is refused. A refusal shows a line
+on the widget for two minutes, and the sleep stays as it was. The Lock
+Screen's `StopTimerIntent` keeps stopping without the check, as before.
+
+**Why.** The widget reads a timeline that can be a minute behind the store
+and stays on the Home Screen for days. A tap can meet a sleep that was
+stopped, edited or deleted in the app, or another record logged since. The
+app refuses those, and the widget has a place to say why. The Lock Screen's
+activity exists only while its timer runs and ends with it, so its stop
+cannot meet a stale sleep in the same way. Bringing it under the check
+would change a shipped behaviour with no line to show a refusal, so it
+stays as it is. The length alert is the one question the widget skips
+(`lengthConfirmed: true`), as the Lock Screen does: there is nowhere to ask,
+and a lost wake time is worse than a long one. The start's and the stop's
+other questions wait for the next opening.
+
 ## 2026-12-12 — A 1.6 setting is gated where it is read; a test sets the flag through a DEBUG seam
 
 With the 1.6 flag off the app must be 1.5.0's. The Nap Times section, the

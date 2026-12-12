@@ -37,7 +37,10 @@ struct WidgetShowcasePage: View {
             lastSleepDuration: WidgetCopy.minutesText(65 * 60),
             todayFeedingCount: 6,
             isAsleep: false,
-            nextFeedingTime: now.addingTimeInterval(40 * 60)
+            nextFeedingTime: now.addingTimeInterval(40 * 60),
+            lastSleepEnd: now.addingTimeInterval(-50 * 60),
+            hasLoggedASleep: true,
+            rhythmOn: ReleaseFlag.rhythm.isOn
         )
     }
 
@@ -120,6 +123,6 @@ struct WidgetShowcasePage: View {
     /// through `WidgetGallery`, which first reloads the language from the App
     /// Group for the extension's sake.
     static var specimenLabel: String {
-        "\(String(format: "widget.name_medium".l, "brand.name".l)), \("widget.description_medium".l)"
+        "\(String(format: "widget.name_medium".l, "brand.name".l)), \(WidgetGallery.mediumDescriptionKey.l)"
     }
 }

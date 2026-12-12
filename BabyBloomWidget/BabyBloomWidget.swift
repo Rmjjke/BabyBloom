@@ -39,27 +39,8 @@ struct BabyBloomProvider: TimelineProvider {
     func getTimeline(in context: Context, completion: @escaping (Timeline<BabyBloomEntry>) -> Void) {
         // Before anything is read: this process outlives a language change.
         LocalizationManager.shared.refreshFromStore()
-        let entry = Self.fetchEntry()
-        // One entry per minute for the whole refresh window, plus one exactly
-        // at the due moment. Every duration the views show is a static string
-        // computed from the entry's date (minutes by decision, never
-        // seconds), so the entries ARE the clock — WidgetKit swaps them in on
-        // schedule and nothing is ever staler than a minute. Live
-        // `Text(_:style:)` was the previous mechanism and could not drop its
-        // seconds component.
-        let refresh = entry.date.addingTimeInterval(15 * 60)
-        var dates = stride(from: TimeInterval(0), to: 15 * 60, by: 60)
-            .map { entry.date.addingTimeInterval($0) }
-        // Real dates on purpose: WidgetKit swaps entries on the device clock.
-        // Under a pinned `-BBNow` a due moment rarely falls in this window,
-        // and the views read the due state from the entry's pinned `now`.
-        if let due = entry.nextFeedingTime, due > entry.date, due < refresh {
-            dates.append(due)
-        }
-        // Set first: a due moment on the minute grid would otherwise produce
-        // two entries with an equal date, and equal-date behaviour is
-        // WidgetKit's to define, not ours to lean on.
-        let entries = Array(Set(dates)).sorted().map { entry.at($0) }
+        // One entry per minute: see `BabyBloomEntry.timeline()`.
+        let (entries, refresh) = Self.fetchEntry().timeline()
         completion(Timeline(entries: entries, policy: .after(refresh)))
     }
 
@@ -82,7 +63,10 @@ struct BabyBloomProvider: TimelineProvider {
             lastSleepDuration: String(format: "duration.h_min".l, 2, 15),
             todayFeedingCount: 6,
             isAsleep: false,
-            nextFeedingTime: Date().addingTimeInterval(45 * 60)
+            nextFeedingTime: Date().addingTimeInterval(45 * 60),
+            lastSleepEnd: Date().addingTimeInterval(-45 * 60),
+            hasLoggedASleep: true,
+            rhythmOn: ReleaseFlag.rhythm.isOn
         )
     }
 
@@ -103,7 +87,9 @@ struct BabyBloomProvider: TimelineProvider {
             todayFeedingCount: 0,
             isAsleep: false,
             nextFeedingTime: nil,
-            hasBaby: false
+            hasBaby: false,
+            // The capsules still show before onboarding: they open the app.
+            rhythmOn: ReleaseFlag.rhythm.isOn
         )
     }
 
@@ -149,6 +135,17 @@ struct BabyBloomProvider: TimelineProvider {
         // than the 50 newest feeds cannot exist in practice.
         let runningFeed = feedings.first { $0.endTime == nil }
         let lastSleepLength = lastSleep.map { sleepDayLength(of: $0, baby: baby, in: ctx, now: now) ?? $0.durationFormatted }
+        // Read apart from `lastSleep`: the newest record by start can be a
+        // finished one while an older sleep still runs (the 1.4.0 pair).
+        var runningDescriptor = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.endTime == nil },
+                                                            sortBy: [SortDescriptor(\.startTime, order: .reverse)])
+        runningDescriptor.fetchLimit = 1
+        let runningSleep = (try? ctx.fetch(runningDescriptor))?.first
+        var endedDescriptor = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.endTime != nil },
+                                                          sortBy: [SortDescriptor(\.endTime, order: .reverse)])
+        endedDescriptor.fetchLimit = 1
+        let lastEnded = (try? ctx.fetch(endedDescriptor))?.first
+        let refusal = WidgetRefusal.read(now: now)
 
         return BabyBloomEntry(
             date: Date(),
@@ -162,7 +159,14 @@ struct BabyBloomProvider: TimelineProvider {
             runningFeedStart: runningFeed?.startTime,
             runningFeedTitle: runningFeed.map(TimerTitle.of),
             pinnedNow: AppClock.isPinned ? now : nil,
-            pinTicks: AppClock.pinTicks
+            pinTicks: AppClock.pinTicks,
+            runningSleepID: runningSleep?.id,
+            runningSleepStart: runningSleep?.startTime,
+            lastSleepEnd: lastEnded?.endTime,
+            hasLoggedASleep: lastSleep != nil,
+            refusal: refusal?.reason,
+            refusalUntil: refusal?.until,
+            rhythmOn: ReleaseFlag.rhythm.isOn
         )
     }
 }
@@ -212,12 +216,33 @@ struct BabyBloomMediumWidget: Widget {
     }
 }
 
+/// One small widget holds one subject, so sleep is a kind of its own beside
+/// the feeding one rather than a second capsule in 116 pt.
+struct BabyBloomSleepWidget: Widget {
+    let kind: String = "BabyBloomSleepWidget"
+
+    var body: some WidgetConfiguration {
+        let gallery = WidgetGallery.sleep()
+        return StaticConfiguration(kind: kind, provider: BabyBloomProvider()) { entry in
+            BabyBloomSleepWidgetView(entry: entry)
+                .containerBackground(for: .widget) { WidgetBackground() }
+        }
+        .configurationDisplayName(gallery.name)
+        .description(gallery.description)
+        // A bundle cannot leave a kind out at run time (its builder takes
+        // only `#available` conditions), so with the release off the kind
+        // stays and is offered in no size.
+        .supportedFamilies(BabyBloomSleepWidgetView.supportedFamilies)
+    }
+}
+
 // MARK: - Widget Bundle
 @main
 struct BabyBloomWidgetBundle: WidgetBundle {
     var body: some Widget {
         BabyBloomWidget()
         BabyBloomMediumWidget()
+        BabyBloomSleepWidget()
         TimerActivityWidget()
     }
 }

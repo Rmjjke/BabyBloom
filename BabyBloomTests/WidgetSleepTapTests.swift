@@ -320,6 +320,26 @@ final class WidgetSleepTapTests: XCTestCase {
         XCTAssertNil(suite.data(forKey: WidgetRefusal.key), "cleared at read")
     }
 
+    /// The provider reads the refusal once per fetch; its per-minute entries
+    /// drop the line from the first one at or after its time.
+    func testTheTimelineDropsTheRefusalFromItsTime() {
+        let fetch = at(600)
+        let refused = WidgetRefusal(reason: .running, at: at(599, seconds: 30))
+        let entry = BabyBloomEntry(date: fetch, babyName: "Mia", lastFeedingTime: nil, sleepStartTime: nil,
+                                   lastSleepDuration: nil, todayFeedingCount: 0, isAsleep: false,
+                                   nextFeedingTime: nil, refusal: refused.reason, refusalUntil: refused.until,
+                                   rhythmOn: true)
+        let entries = entry.timeline().entries
+        XCTAssertEqual(entries.count, 15)
+        for minute in entries {
+            let shown = minute.date < refused.until
+            XCTAssertEqual(minute.refusal, shown ? .running : nil, "\(minute.date)")
+            XCTAssertEqual(minute.refusalUntil, shown ? refused.until : nil, "\(minute.date)")
+        }
+        // 600:00 and 601:00 before 601:30; 602:00 is the first at or after it.
+        XCTAssertEqual(entries.filter { $0.refusal != nil }.map(\.date), [at(600), at(601)])
+    }
+
     func testASavedTapClearsTheRefusal() async throws {
         try addDays(naps: 0)
         let running = try log(.nap, from: at(570), to: nil)

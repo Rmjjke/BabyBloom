@@ -27,6 +27,42 @@ final class WidgetGalleryTests: XCTestCase {
         XCTAssertTrue(WidgetGallery.small().description.hasPrefix("Un vistazo"))
     }
 
+    /// The Sleep kind's name and description, and the medium's description
+    /// that names its sleep button, in every shipped language: a language
+    /// lacking a key would read English, so each must differ from English.
+    func testTheSleepKindIsNamedInEveryLanguage() throws {
+        forceRhythm(true)
+        let shared = try XCTUnwrap(UserDefaults(suiteName: "group.com.nenita.app"))
+        let key = LocalizationManager.languageKey
+        let stored = shared.object(forKey: key)
+        let language = LocalizationManager.shared.language
+        addTeardownBlock { @MainActor in
+            shared.set(stored, forKey: key)
+            LocalizationManager.shared.setLanguage(language)
+        }
+
+        shared.set("en", forKey: key)
+        let english = WidgetGallery.sleep()
+        let englishMedium = WidgetGallery.medium().description
+        XCTAssertEqual(english.name, "Sleep")
+        XCTAssertEqual(englishMedium, "widget.description_medium_sleep".l)
+        XCTAssertGreaterThanOrEqual(SupportedLanguage.available.count, 15)
+        for language in SupportedLanguage.available where language != .en {
+            shared.set(language.rawValue, forKey: key)
+            let gallery = WidgetGallery.sleep()
+            let code = language.rawValue
+            XCTAssertNotEqual(gallery.name, english.name, "\(code): widget.name_sleep")
+            XCTAssertNotEqual(gallery.description, english.description, "\(code): widget.description_sleep")
+            XCTAssertNotEqual(WidgetGallery.medium().description, englishMedium, "\(code): widget.description_medium_sleep")
+        }
+    }
+
+    /// Off, the medium keeps 1.5.0's description.
+    func testWithTheReleaseOffTheMediumKeepsItsDescription() {
+        forceRhythm(false)
+        XCTAssertEqual(WidgetGallery.medium().description, "widget.description_medium".l)
+    }
+
     /// The onboarding specimen is one VoiceOver element that reads as the
     /// gallery names and describes the medium widget, in the app's language.
     func testTheOnboardingSpecimenReadsAsTheMediumWidget() {
