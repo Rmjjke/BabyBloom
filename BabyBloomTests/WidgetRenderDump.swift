@@ -131,6 +131,95 @@ final class WidgetRenderDump: XCTestCase {
         print("WIDGET_DIR=\(dir.path)")
     }
 
+    /// One sleep moment with the 1.6 release on: awake 1 h 25 min since the
+    /// last sleep, or asleep 45 min; fed an hour ago unless `fed` is false.
+    private static func sleepEntry(now: Date, asleep: Bool, firstSleep: Bool = false, fed: Bool = true,
+                                   refusal: WidgetRefusal.Reason? = nil) -> BabyBloomEntry {
+        let start = now.addingTimeInterval(asleep ? -45 * 60 : -148 * 60)
+        return BabyBloomEntry(date: now, babyName: "Vlad",
+                              lastFeedingTime: fed ? now.addingTimeInterval(-3600) : nil,
+                              sleepStartTime: firstSleep ? nil : start,
+                              lastSleepDuration: firstSleep || asleep ? nil : String(format: "duration.h_min".l, 1, 3),
+                              todayFeedingCount: fed ? 6 : 0, isAsleep: asleep,
+                              nextFeedingTime: fed ? now.addingTimeInterval(4320) : nil,
+                              runningSleepID: asleep ? UUID() : nil,
+                              runningSleepStart: asleep ? start : nil,
+                              lastSleepEnd: firstSleep ? nil : now.addingTimeInterval(asleep ? -3 * 3600 : -85 * 60),
+                              hasLoggedASleep: !firstSleep,
+                              refusal: refusal,
+                              refusalUntil: refusal.map { _ in now.addingTimeInterval(WidgetRefusal.shownFor) },
+                              rhythmOn: true)
+    }
+
+    /// The sleep button's states, the 1.6 release forced on. Each refusal
+    /// shows the capsule its tap leaves: a sleep already running or one that
+    /// would overlap still runs (Woke Up), one ended elsewhere does not.
+    func testDumpSleepWidgets() throws {
+        forceRhythm(true)
+        let folder = "bb-widgets-sleep"
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent(folder)
+        try? FileManager.default.removeItem(at: dir)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { FitLanguage.restore() }
+
+        let now = Date()
+        let se = Self.compactSizes[0]
+        for code in ["en", "ru", "fr", "de"] {
+            FitLanguage.real(try XCTUnwrap(SupportedLanguage(rawValue: code))).apply()
+            // Built after the language is set: the nap length is a formatted string.
+            let small: [(String, BabyBloomEntry)] = [
+                ("awake", Self.sleepEntry(now: now, asleep: false)),
+                ("asleep", Self.sleepEntry(now: now, asleep: true)),
+                ("first-sleep", Self.sleepEntry(now: now, asleep: false, firstSleep: true)),
+                ("refusal-running", Self.sleepEntry(now: now, asleep: true, refusal: .running)),
+                ("refusal-overlap", Self.sleepEntry(now: now, asleep: true, refusal: .overlap)),
+                ("refusal-ended", Self.sleepEntry(now: now, asleep: false, refusal: .ended)),
+            ]
+            let medium: [(String, BabyBloomEntry)] = [
+                ("awake", Self.sleepEntry(now: now, asleep: false)),
+                ("asleep", Self.sleepEntry(now: now, asleep: true)),
+                ("no-feeding", Self.sleepEntry(now: now, asleep: false, fed: false)),
+                ("refusal", Self.sleepEntry(now: now, asleep: true, refusal: .overlap)),
+            ]
+            for dark in [false, true] {
+                let theme = dark ? "dark" : "light"
+                for (name, entry) in small {
+                    try dump("sleep-small-\(name)-\(code)-\(theme)", BabyBloomSleepWidgetView(entry: entry),
+                             size: Self.smallSize, dark: dark, folder: folder)
+                }
+                for (name, entry) in medium {
+                    try dump("sleep-medium-\(name)-\(code)-\(theme)", BabyBloomMediumWidgetView(entry: entry),
+                             size: Self.mediumSize, dark: dark, folder: folder)
+                }
+            }
+            // The 375 pt phone the look measures on, at the full margin.
+            for (name, entry) in small {
+                try dump("sleep-small-\(name)-se-\(code)", framed(BabyBloomSleepWidgetView(entry: entry)),
+                         size: se.small, dark: false, inset: 16, folder: folder)
+            }
+            for (name, entry) in medium {
+                try dump("sleep-medium-\(name)-se-\(code)", framed(BabyBloomMediumWidgetView(entry: entry)),
+                         size: se.medium, dark: false, inset: 16, folder: folder)
+            }
+        }
+
+        // Both capsule words in every language, at the look's 116 pt small
+        // and 138.5 pt medium half: the steps of ViewThatFits, side by side.
+        for language in SupportedLanguage.available {
+            FitLanguage.real(language).apply()
+            for asleep in [false, true] {
+                let entry = Self.sleepEntry(now: now, asleep: asleep)
+                let state = asleep ? "asleep" : "awake"
+                try dump("capsule-small-\(state)-\(language.rawValue)", framed(BabyBloomSleepWidgetView(entry: entry)),
+                         size: se.small, dark: false, inset: 16, folder: folder)
+                try dump("capsule-medium-\(state)-\(language.rawValue)", framed(BabyBloomMediumWidgetView(entry: entry)),
+                         size: se.medium, dark: false, inset: 16, folder: folder)
+            }
+        }
+
+        print("WIDGET_SLEEP_DIR=\(dir.path)")
+    }
+
     private func framed<V: View>(_ view: V) -> some View {
         view.overlay(Rectangle().stroke(.white.opacity(0.25), lineWidth: 0.5))
     }
@@ -156,6 +245,10 @@ final class WidgetRenderDump: XCTestCase {
             "widget.log_first_feeding", "widget.sleeping",
             // The start-feeding capsule's label and its VoiceOver label.
             "button.start_feeding",
+            // The sleep button, its widget and its refusal lines.
+            "sleeplog.fell_asleep", "button.woke_up", "widget.awake_for", "widget.log_first_sleep",
+            "widget.refusal.running", "widget.refusal.overlap", "widget.refusal.ended",
+            "widget.name_sleep", "widget.description_sleep", "widget.description_medium_sleep",
         ]
         for locale in ["en", "ru", "es"] {
             LocalizationManager.shared.setLanguage(locale)
@@ -263,7 +356,7 @@ final class WidgetRenderDump: XCTestCase {
     /// not. A green run here is not evidence the widget looks right on a home
     /// screen — only Step 4's simulator screenshot is.
     private func dump<V: View>(_ name: String, _ view: V, size: CGSize, dark: Bool,
-                               inset: CGFloat = 11) throws {
+                               inset: CGFloat = 11, folder: String = "bb-widgets") throws {
         let framed = ZStack {
             WidgetBackground()
             view.padding(inset)
@@ -277,7 +370,7 @@ final class WidgetRenderDump: XCTestCase {
             return XCTFail("could not render \(name)")
         }
         try data.write(to: URL(fileURLWithPath: NSTemporaryDirectory())
-            .appendingPathComponent("bb-widgets")
+            .appendingPathComponent(folder)
             .appendingPathComponent("\(name).png"))
     }
 

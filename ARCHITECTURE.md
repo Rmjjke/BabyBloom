@@ -3262,12 +3262,63 @@ onboarding and is not kept. The widget's tap areas build these URLs. The
 scheme is registered in Info.plist only so that `xcrun simctl openurl booted
 nenita://tab/sleep` works for testing; a widget link would reach its app without it.
 
-**The widget's tap areas, and its one button, which starts a feeding timer**
+**The widget's tap areas, and its feeding button, which starts a feeding timer**
 (`teamdocs/design/m1-live-activity.md` § 5):
 - **Small:** the whole widget opens Feeding (`widgetURL`). WidgetKit ignores a `Link` in this family, so only the capsule's button is a separate target.
 - **Medium:** the left column and the feed row open Feeding, the sleep row opens Sleep (each a `Link`). The feed row hides while a feed runs, since the capsule already shows its minutes. The rows are 30–40 pt: they take layout priority over the spacer, so the smallest medium widgets (SE, 10.2" iPad) shrink them rather than overflow.
 - **The capsule:** with no feed running, it is `Button(intent: StartFeedingIntent())`. That is a `LiveActivityIntent`, so it runs in the app's process, where the store is writable and `TimerActions` exists, and the Live Activity may start from the background. It calls `TimerActions.startFeedingFromWidget`, a left breastfeed that does nothing while any feed runs or before onboarding has created a Baby. While a feed runs, the capsule is a `Link` to Feeding (medium) with the feed's glyph and whole minutes. With no Baby yet (`entry.hasBaby == false`) it looks idle but only opens the app.
 - **The onboarding showcase** renders the same view with `isInteractive: false`, so a tap there starts nothing.
+
+**The widget's sleep buttons** (1.6, with `ReleaseFlag.rhythm` on): "Fell
+Asleep" is `Button(intent: StartSleepIntent())`, "Woke Up" is
+`Button(intent: StopSleepIntent(sleepID:))` with the running sleep the entry
+carried. Both are `LiveActivityIntent`s like the feeding button, their
+bodies app-only, and both call `WidgetSleepTap.perform`
+(`Features/Widget/WidgetSleepTap.swift`, excluded from the widget target in
+project.yml). The start is the app's `TimerActions.startSleep` (the plan's
+type, the record check, the Live Activity); the stop is the app's
+`stopSleep` with its record check and the two-running-sleeps exception. Both
+pass `lengthConfirmed: true`, because the widget has nowhere to ask about a
+length. The store decides, not the timeline, which can be a minute behind:
+a start while any sleep runs is refused, and a stop of a sleep ended or
+deleted elsewhere is refused. With the switch off both write nothing.
+
+A refused tap saves nothing and stores `WidgetRefusal` (reason `running`,
+`overlap` or `ended`, and its time) under `bb.widget.sleepRefusal` in the
+App Group. The widget shows its line for 120 s, and a saved tap clears it;
+the widget only reads it, so it never removes a newer one the app has just
+written. A tap within 3 s of the widget's own saved tap
+(`bb.widget.sleepLastSaved`) is the second of a double tap and is dropped
+silently: the reload may already have swapped the capsule, so it would stop
+the sleep just started or start one just stopped. A
+start whose questions are due (the plan's "another nap or the night?", or
+the start time's check) stores `SleepStartToCheck` (`timer.startToCheck`, 2 h,
+beside the stop's `timer.stopToCheck`). `SleepStopQuestion` asks at the next
+opening: first a pending stop, then the start through
+`SleepQuestionSession.afterWidgetStart`, only while that sleep still runs as
+it began. The tail is the Lock Screen stop's: `afterChange`, a widget
+reload, the Live Activity's settle, then the reminder chain rebuilt and
+awaited (a background launch has no scene to observe the save). On the
+simulator, `-BBWidgetSleepTap fellAsleep|wokeUp` runs the intent once at
+launch and logs `widget.sleepTap outcome=…` under the category `Widget`.
+
+Where the buttons draw (`WidgetSleepViews.swift`): a second widget kind,
+`BabyBloomSleepWidget`, small only, shows the time awake since the last
+sleep ended (or "Log the first sleep") or the running sleep's minutes, over
+the one capsule. With the switch off its `supportedFamilies` is `[]`, so the
+gallery offers no Sleep widget, and one already placed draws the feeding
+widget. `WidgetBundleBuilder` takes only `#available` conditions, so the
+kind stays in the bundle and the families carry the switch. With the switch
+on, the medium (`withSleepButton`) drops the name line for a row of two
+capsules, feeding and sleep, and a refusal line takes the place of the
+last-feed row. With it off the medium is 1.5.0's (`releaseBefore`). The
+capsule steps down from glyph and words at 14 pt to 12 pt, then to the
+words alone, and never to a shorter word. A refusal line is 12 pt semibold,
+two lines, scaled to 0.8 at the least. `BabyBloomEntry.timeline()` gives one
+entry a minute, plus one at the refusal's `refusalUntil`, where the line
+leaves. The provider reads the running sleep and the last ended sleep from
+the store and the refusal from the App Group, and `at(_:)` copies every
+field.
 
 The widget writes time since an event in whole days from 48 hours, rounded
 down, as Home's Today tile does (`WidgetCopy.elapsedText`): the medium's feed

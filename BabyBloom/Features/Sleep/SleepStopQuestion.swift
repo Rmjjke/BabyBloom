@@ -2,8 +2,9 @@ import SwiftData
 import SwiftUI
 
 extension View {
-    /// Asks about a sleep stopped from its Live Activity, over any tab, once
-    /// the app is open and nothing else is up.
+    /// Asks about a sleep stopped from its Live Activity or the widget, then
+    /// about one the widget started, over any tab, once the app is open and
+    /// nothing else is up.
     func sleepStopQuestion() -> some View {
         modifier(SleepStopQuestion())
     }
@@ -45,17 +46,24 @@ private struct SleepStopQuestion: ViewModifier {
             }
     }
 
-    /// Looks again only while a stop waits for a sheet to close.
+    /// Looks again only while a stop or a start waits for a sheet to close,
+    /// the stop's own included: a stop and a later start can both wait.
     private func ask() async {
         var delay = Self.firstLook
-        while SleepPlanDeviceSettings().stopToCheck != nil {
+        while Self.isWaiting {
             try? await Task.sleep(for: .seconds(delay))
             if Task.isCancelled { return }
-            if !ReviewPromptTrigger.isAnythingPresented {
-                session = .afterLiveActivityStop(in: modelContext)
-                return
+            if session == nil, !ReviewPromptTrigger.isAnythingPresented {
+                // A stale stop is dropped without a sheet; the start is then
+                // looked at in the same pass.
+                session = .afterLiveActivityStop(in: modelContext) ?? .afterWidgetStart(in: modelContext)
             }
             delay = Self.nextLook
         }
+    }
+
+    private static var isWaiting: Bool {
+        let settings = SleepPlanDeviceSettings()
+        return settings.stopToCheck != nil || settings.startToCheck != nil
     }
 }

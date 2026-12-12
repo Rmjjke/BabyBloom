@@ -1167,6 +1167,6 @@
   "widget.description_sleep": "Wie lange dein Baby schon wach ist oder schläft, und eine Schaltfläche, um Beginn und Ende eines Schlafs einzutragen",
   "widget.description_medium_sleep": "Mahlzeiten und Schlaf auf einen Blick und Schaltflächen, um eine Mahlzeit zu starten und einen Schlaf einzutragen",
   "widget.refusal.running": "Ein Schlaf läuft bereits.",
-  "widget.refusal.overlap": "Nicht beendet: anderer Schlaf zur selben Zeit.",
+  "widget.refusal.overlap": "Nicht beendet: Überschneidung.",
   "widget.refusal.ended": "Dieser Schlaf ist schon beendet."
 }

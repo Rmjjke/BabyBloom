@@ -32,6 +32,36 @@ struct SleepStopToCheck: Codable, Equatable, Sendable {
     }
 }
 
+/// A sleep started from the widget, as that start saved it. The widget has
+/// nowhere to ask the start's questions, so the app asks when it is next
+/// opened, while the sleep still runs as it began.
+struct SleepStartToCheck: Codable, Equatable, Sendable {
+    /// Later than this the start is not asked about.
+    static let limit = SleepStopToCheck.limit
+
+    let id: UUID
+    let start: Date
+    let type: SleepEntry.SleepType
+
+    /// nil once the sleep has stopped.
+    init?(_ piece: SleepPiece) {
+        guard piece.isRunning else { return nil }
+        id = piece.id
+        start = piece.start
+        type = piece.type
+    }
+
+    /// A start ahead of the clock means the clock was set back.
+    func isRecent(now: Date) -> Bool {
+        start <= now && now.timeIntervalSince(start) <= Self.limit
+    }
+
+    /// Still running, with the start and type it began with.
+    func isUnchanged(_ piece: SleepPiece?) -> Bool {
+        piece.flatMap(SleepStartToCheck.init) == self
+    }
+}
+
 /// What the timer leaves for later on the phone it ran on.
 extension SleepPlanDeviceSettings {
     /// The sleep "Continue Timer" brought back last. It was counted at its
@@ -59,6 +89,17 @@ extension SleepPlanDeviceSettings {
         defaults.set(stop.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.stopToCheckKey)
     }
 
+    /// The last start from the widget, until it is asked about or dropped.
+    var startToCheck: SleepStartToCheck? {
+        guard let data = defaults.data(forKey: Self.startToCheckKey) else { return nil }
+        return try? JSONDecoder().decode(SleepStartToCheck.self, from: data)
+    }
+
+    func setStartToCheck(_ start: SleepStartToCheck?) {
+        defaults.set(start.flatMap { try? JSONEncoder().encode($0) }, forKey: Self.startToCheckKey)
+    }
+
     private static var continuedSleepKey: String { keyPrefix + "timer.continued" }
     private static var stopToCheckKey: String { keyPrefix + "timer.stopToCheck" }
+    private static var startToCheckKey: String { keyPrefix + "timer.startToCheck" }
 }

@@ -1166,6 +1166,6 @@
   "widget.description_sleep": "How long your baby has been awake or asleep, and a button to log the start and end of a sleep",
   "widget.description_medium_sleep": "Feedings and sleep at a glance, with buttons to start a feeding and log a sleep",
   "widget.refusal.running": "A sleep has already started.",
-  "widget.refusal.overlap": "Not stopped: it overlaps another sleep.",
+  "widget.refusal.overlap": "Not stopped: sleeps overlap.",
   "widget.refusal.ended": "This sleep has already ended."
 }

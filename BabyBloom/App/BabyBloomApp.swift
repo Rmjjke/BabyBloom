@@ -141,6 +141,10 @@ struct BabyBloomApp: App {
                 LiveActivitySync.shared.start()
                 MedicationReminderSync.shared.start()
                 SleepReminderSync.shared.start()
+                #if targetEnvironment(simulator)
+                // Last: the tap's background path runs against the syncs.
+                WidgetSleepTap.applyLaunchLever(in: sharedModelContainer.mainContext)
+                #endif
             }
             .onChange(of: appLanguage) { _, newValue in
                 LocalizationManager.shared.setLanguage(newValue)

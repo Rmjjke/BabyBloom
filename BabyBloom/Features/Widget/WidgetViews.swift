@@ -36,6 +36,22 @@ struct BabyBloomEntry: TimelineEntry {
     /// The pin runs in real time (`-BBNowTick`): each later entry stands on
     /// the pin moved on by its own distance from the first.
     var pinTicks = false
+    /// The newest running sleep: the id "Woke Up" stops, and its start for
+    /// the small Sleep widget. Not `sleepStartTime`: after one of the 1.4.0
+    /// pair of running sleeps is stopped, the newest record is finished while
+    /// an older one still runs.
+    var runningSleepID: UUID? = nil
+    var runningSleepStart: Date? = nil
+    /// The newest finished sleep's end, for "Awake for".
+    var lastSleepEnd: Date? = nil
+    var hasLoggedASleep = false
+    /// The last sleep tap's refusal, while it is shown. The timeline clears
+    /// both from its first entry at or after `refusalUntil`.
+    var refusal: WidgetRefusal.Reason? = nil
+    var refusalUntil: Date? = nil
+    /// The 1.6 release, as the extension reads its App Group mirror. Off, the
+    /// medium and a placed Sleep widget draw exactly as 1.5.0 did.
+    var rhythmOn = false
 
     /// The moment every duration and "today" is counted from.
     var now: Date { pinnedNow ?? date }
@@ -59,7 +75,54 @@ struct BabyBloomEntry: TimelineEntry {
                        runningFeedTitle: runningFeedTitle,
                        hasBaby: hasBaby,
                        pinnedNow: pinTicks ? pinnedNow?.addingTimeInterval(date.timeIntervalSince(self.date)) : pinnedNow,
-                       pinTicks: pinTicks)
+                       pinTicks: pinTicks,
+                       runningSleepID: runningSleepID,
+                       runningSleepStart: runningSleepStart,
+                       lastSleepEnd: lastSleepEnd,
+                       hasLoggedASleep: hasLoggedASleep,
+                       refusal: refusal,
+                       refusalUntil: refusalUntil,
+                       rhythmOn: rhythmOn)
+    }
+
+    /// One fetch spread over the refresh window: one entry per minute, plus
+    /// one exactly at the due moment. Every duration the views show is a
+    /// static string computed from the entry's date (minutes by decision,
+    /// never seconds), so the entries ARE the clock — WidgetKit swaps them in
+    /// on schedule and nothing is ever staler than a minute. Live
+    /// `Text(_:style:)` was the previous mechanism and could not drop its
+    /// seconds component.
+    func timeline() -> (entries: [BabyBloomEntry], refresh: Date) {
+        let refresh = date.addingTimeInterval(15 * 60)
+        var dates = stride(from: TimeInterval(0), to: 15 * 60, by: 60)
+            .map { date.addingTimeInterval($0) }
+        // Real dates on purpose: WidgetKit swaps entries on the device clock.
+        // Under a pinned `-BBNow` a due moment rarely falls in this window,
+        // and the views read the due state from the entry's pinned `now`.
+        if let due = nextFeedingTime, due > date, due < refresh {
+            dates.append(due)
+        }
+        // The refusal leaves at its own second, not up to a minute late.
+        // Its time is on the app's clock, so it is placed by its distance
+        // from `now`.
+        if let until = refusalUntil {
+            let leaves = date.addingTimeInterval(until.timeIntervalSince(now))
+            if leaves > date, leaves < refresh { dates.append(leaves) }
+        }
+        // Set first: a due moment on the minute grid would otherwise produce
+        // two entries with an equal date, and equal-date behaviour is
+        // WidgetKit's to define, not ours to lean on.
+        let entries = Array(Set(dates)).sorted().map { moment -> BabyBloomEntry in
+            var entry = at(moment)
+            // The refusal's moment is the app's clock, so it is compared
+            // with `now`, which stands on a pin as the app's does.
+            if let until = entry.refusalUntil, entry.now >= until {
+                entry.refusal = nil
+                entry.refusalUntil = nil
+            }
+            return entry
+        }
+        return (entries, refresh)
     }
 }
 
@@ -250,7 +313,23 @@ struct WidgetFeedControl: View {
 
     private func capsule<Content: View>(fontSize: CGFloat = 14,
                                         @ViewBuilder _ content: () -> Content) -> some View {
-        HStack(spacing: 6) { content() }
+        WidgetCapsule(fontSize: fontSize, content: content)
+    }
+}
+
+/// The widget's tap target, shared by the feeding and sleep buttons so the two
+/// read as one control. Visually 36 pt high, with a 44 pt hit area.
+struct WidgetCapsule<Content: View>: View {
+    let fontSize: CGFloat
+    let content: Content
+
+    init(fontSize: CGFloat = 14, @ViewBuilder content: () -> Content) {
+        self.fontSize = fontSize
+        self.content = content()
+    }
+
+    var body: some View {
+        HStack(spacing: 6) { content }
             .font(.system(size: fontSize, weight: .semibold, design: .rounded))
             .lineLimit(1)
             .minimumScaleFactor(0.75)
@@ -336,87 +415,10 @@ struct BabyBloomMediumWidgetView: View {
 
     var body: some View {
         Group {
-            if entry.hasLoggedAFeeding {
-                HStack(alignment: .top, spacing: 20) {
-                    link(.feeding) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            // No prediction while a feed runs, as on the small
-                            // widget: the capsule carries the running minutes.
-                            if entry.runningFeedStart == nil {
-                                if let headline = WidgetCopy.headline(for: entry) {
-                                    Text(headline)
-                                        .font(.system(size: 12, weight: .medium, design: .rounded))
-                                        .foregroundStyle(.white)
-                                }
-                                // See the small widget: the due state is carried by
-                                // the wording, not by a tint that fails contrast.
-                                WidgetCopy.hero(for: entry)
-                                    .font(.system(size: 32, weight: .bold, design: .rounded))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.5)
-                                if WidgetCopy.isDue(entry), let due = entry.nextFeedingTime {
-                                    overdueLine(due)
-                                }
-                            } else {
-                                // The hero's place holds the state, never a
-                                // number: the capsule carries the minutes.
-                                Text("status.feeding_going".l)
-                                    .font(.system(size: 20, weight: .semibold, design: .rounded))
-                                    .foregroundStyle(.white)
-                                    .lineLimit(2)
-                                    .minimumScaleFactor(0.7)
-                            }
-                            Spacer(minLength: 0)
-                            Text(entry.babyName)
-                                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                                .foregroundStyle(.white)
-                                .lineLimit(1)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                    }
-
-                    VStack(alignment: .leading, spacing: 0) {
-                        // At 12+ months the hero IS the elapsed feed time, so
-                        // this row would print the same fact twice in two
-                        // different formats. Sleep is the column's content there.
-                        // Hidden too while a feed runs: the capsule already
-                        // shows its minutes (one fact, once).
-                        if entry.nextFeedingTime != nil, entry.runningFeedStart == nil,
-                           let last = entry.lastFeedingTime {
-                            link(.feeding) {
-                                statRow(icon: "heart.fill", title: "widget.last_feed".l) {
-                                    Text(WidgetCopy.elapsedText(entry.now.timeIntervalSince(last)))
-                                }
-                            }
-                            .layoutPriority(1)
-                        }
-                        link(.sleep) {
-                            statRow(icon: "moon.fill",
-                                    title: entry.isAsleep ? "widget.sleeping".l : "tab.sleep".l) {
-                                sleepValue
-                            }
-                        }
-                        .layoutPriority(1)
-                        Spacer(minLength: 0)
-                        control
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
+            if entry.rhythmOn {
+                withSleepButton
             } else {
-                // No split at all here: an invitation reads as one sentence,
-                // and a half-empty two-column grid reads as a fault.
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(entry.babyName)
-                        .font(.system(size: 20, weight: .semibold, design: .rounded))
-                    Text("widget.log_first_feeding".l)
-                        .font(.system(size: 15, weight: .medium, design: .rounded))
-                    Spacer(minLength: 0)
-                    control
-                        .frame(maxWidth: 190)
-                }
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                releaseBefore
             }
         }
         .padding(2)
@@ -424,6 +426,172 @@ struct BabyBloomMediumWidgetView: View {
         // Anything outside the links and the control opens Feeding too.
         .widgetURL(isInteractive ? DeepLink.url(.feeding) : nil)
         .appLanguageEnvironment(LocalizationManager.shared.language)
+    }
+
+    /// 1.5.0's widget, drawn unchanged while the 1.6 release is off.
+    @ViewBuilder
+    private var releaseBefore: some View {
+        if entry.hasLoggedAFeeding {
+            HStack(alignment: .top, spacing: 20) {
+                link(.feeding) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        feedingColumn
+                        Spacer(minLength: 0)
+                        Text(entry.babyName)
+                            .font(.system(size: 15, weight: .semibold, design: .rounded))
+                            .foregroundStyle(.white)
+                            .lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                }
+
+                VStack(alignment: .leading, spacing: 0) {
+                    lastFeedRow
+                    sleepRow
+                    Spacer(minLength: 0)
+                    control
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } else {
+            // No split at all here: an invitation reads as one sentence,
+            // and a half-empty two-column grid reads as a fault.
+            VStack(alignment: .leading, spacing: 6) {
+                Text(entry.babyName)
+                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                Text("widget.log_first_feeding".l)
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                Spacer(minLength: 0)
+                control
+                    .frame(maxWidth: 190)
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The two columns over a row of two capsules. The name leaves: the
+    /// capsule row takes its height, and the gallery still names the widget.
+    @ViewBuilder
+    private var withSleepButton: some View {
+        if entry.hasLoggedAFeeding {
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(alignment: .top, spacing: 20) {
+                    link(.feeding) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            feedingColumn
+                            Spacer(minLength: 0)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    }
+
+                    VStack(alignment: .leading, spacing: 0) {
+                        // The refusal is about the sleep button, so it takes
+                        // the row that is not about sleep.
+                        if let refusal = entry.refusal {
+                            link(.sleep) {
+                                WidgetRefusalLine(reason: refusal)
+                                    .frame(maxWidth: .infinity, minHeight: 30, maxHeight: 40, alignment: .leading)
+                            }
+                            .layoutPriority(1)
+                        } else {
+                            lastFeedRow
+                        }
+                        sleepRow
+                            .invalidatableContent()
+                        Spacer(minLength: 0)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                // 68 + the 44 pt row fill the 112 pt a 148 pt widget holds.
+                .frame(minHeight: 56, maxHeight: 68, alignment: .top)
+                Spacer(minLength: 0)
+                capsuleRow
+            }
+        } else {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(entry.babyName)
+                    .font(.system(size: 20, weight: .semibold, design: .rounded))
+                // No last-feed row here to give way, so the refusal takes
+                // the invitation's place for its two minutes.
+                if let refusal = entry.refusal {
+                    WidgetRefusalLine(reason: refusal)
+                } else {
+                    Text("widget.log_first_feeding".l)
+                        .font(.system(size: 15, weight: .medium, design: .rounded))
+                }
+                Spacer(minLength: 0)
+                capsuleRow
+            }
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Outside the top areas' links: a link around a button would take its tap.
+    private var capsuleRow: some View {
+        HStack(spacing: 8) {
+            control
+            WidgetSleepControl(entry: entry, isInteractive: isInteractive)
+        }
+    }
+
+    @ViewBuilder
+    private var feedingColumn: some View {
+        // No prediction while a feed runs, as on the small
+        // widget: the capsule carries the running minutes.
+        if entry.runningFeedStart == nil {
+            if let headline = WidgetCopy.headline(for: entry) {
+                Text(headline)
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white)
+            }
+            // See the small widget: the due state is carried by
+            // the wording, not by a tint that fails contrast.
+            WidgetCopy.hero(for: entry)
+                .font(.system(size: 32, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
+            if WidgetCopy.isDue(entry), let due = entry.nextFeedingTime {
+                overdueLine(due)
+            }
+        } else {
+            // The hero's place holds the state, never a
+            // number: the capsule carries the minutes.
+            Text("status.feeding_going".l)
+                .font(.system(size: 20, weight: .semibold, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+        }
+    }
+
+    /// At 12+ months the hero IS the elapsed feed time, so this row would
+    /// print the same fact twice in two different formats. Sleep is the
+    /// column's content there. Hidden too while a feed runs: the capsule
+    /// already shows its minutes (one fact, once).
+    @ViewBuilder
+    private var lastFeedRow: some View {
+        if entry.nextFeedingTime != nil, entry.runningFeedStart == nil,
+           let last = entry.lastFeedingTime {
+            link(.feeding) {
+                statRow(icon: "heart.fill", title: "widget.last_feed".l) {
+                    Text(WidgetCopy.elapsedText(entry.now.timeIntervalSince(last)))
+                }
+            }
+            .layoutPriority(1)
+        }
+    }
+
+    private var sleepRow: some View {
+        link(.sleep) {
+            statRow(icon: "moon.fill",
+                    title: entry.isAsleep ? "widget.sleeping".l : "tab.sleep".l) {
+                sleepValue
+            }
+        }
+        .layoutPriority(1)
     }
 
     private var control: some View {

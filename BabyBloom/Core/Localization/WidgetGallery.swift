@@ -15,6 +15,17 @@ enum WidgetGallery {
 
     static func medium() -> (name: String, description: String) {
         LocalizationManager.shared.refreshFromStore()
-        return (String(format: "widget.name_medium".l, "brand.name".l), "widget.description_medium".l)
+        return (String(format: "widget.name_medium".l, "brand.name".l), mediumDescriptionKey.l)
+    }
+
+    static func sleep() -> (name: String, description: String) {
+        LocalizationManager.shared.refreshFromStore()
+        return ("widget.name_sleep".l, "widget.description_sleep".l)
+    }
+
+    /// The medium names its sleep button only in the release that has one.
+    /// Also read by the onboarding specimen, which shows the same widget.
+    static var mediumDescriptionKey: String {
+        ReleaseFlag.rhythm.isOn ? "widget.description_medium_sleep" : "widget.description_medium"
     }
 }
