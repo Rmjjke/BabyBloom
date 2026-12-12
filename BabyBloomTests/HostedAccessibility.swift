@@ -17,6 +17,8 @@ final class HostedAccessibility {
         /// In the window's coordinates.
         let frame: CGRect
         var traits: UIAccessibilityTraits = []
+        /// What a UI test finds the element by; empty without one.
+        var identifier = ""
 
         var description: String {
             "\(label) | \(value) | x \(Int(frame.minX))…\(Int(frame.maxX)) y \(Int(frame.minY))…\(Int(frame.maxY))"
@@ -99,11 +101,21 @@ final class HostedAccessibility {
             out.append(Element(label: root.accessibilityLabel ?? "",
                                value: root.accessibilityValue ?? "",
                                frame: root.accessibilityFrame,
-                               traits: root.accessibilityTraits))
+                               traits: root.accessibilityTraits,
+                               identifier: Self.identifier(of: root)))
         }
         for child in children(of: root, automation: automation) {
             collect(child, automation: automation, seen: &seen, into: &out)
         }
+    }
+
+    /// SwiftUI's elements answer `accessibilityIdentifier` without declaring
+    /// `UIAccessibilityIdentification`, so it is asked by selector.
+    private static func identifier(of node: NSObject) -> String {
+        if let view = node as? UIView { return view.accessibilityIdentifier ?? "" }
+        let selector = NSSelectorFromString("accessibilityIdentifier")
+        guard node.responds(to: selector) else { return "" }
+        return node.perform(selector)?.takeUnretainedValue() as? String ?? ""
     }
 
     private func children(of root: NSObject, automation: Bool = false) -> [NSObject] {

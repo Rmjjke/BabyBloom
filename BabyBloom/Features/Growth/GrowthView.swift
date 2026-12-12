@@ -858,8 +858,8 @@ struct GrowthEntryRow: View {
     }
 
     @ViewBuilder private var lengthLabel: some View {
-        if let h = entry.heightCm {
-            valueLabel(Units.cm(h.appDecimal(0)), icon: "ruler")
+        if let text = Self.lengthText(entry) {
+            valueLabel(text, icon: "ruler")
         }
     }
 
@@ -870,6 +870,12 @@ struct GrowthEntryRow: View {
         Label(text, systemImage: icon)
             .font(BBTheme.Typography.scaled(14, relativeTo: .body, weight: .semibold, design: .rounded))
             .fixedSize()
+    }
+
+    /// One decimal, as the cards above and the report write it: whole
+    /// centimetres read a saved 50.5 as «50 cm» under the card's «50.5 cm».
+    static func lengthText(_ entry: GrowthEntry) -> String? {
+        entry.heightCm == nil ? nil : entry.heightFormatted
     }
 
     private var headText: String? {
@@ -905,7 +911,7 @@ struct AddGrowthSheet: View {
     /// Off by default: most weighings at home have no length, and a required
     /// slider saved last time's height again as a new measurement.
     @State private var includeHeight: Bool = false
-    @State private var date = Date()
+    @State private var date = AppClock.now
 
     private var measurementDatePicker: some View {
         BBLabeledPicker("form.measurement_date".l) { label in
@@ -1023,7 +1029,7 @@ struct AddGrowthSheet: View {
     /// clock skew, a synced row from a device set wrong — from forming an
     /// inverted range, which traps at runtime rather than misbehaving.
     private var dateRange: ClosedRange<Date> {
-        let now = Date()
+        let now = AppClock.now
         let lower = babies.first.map { min($0.birthDate, now) } ?? .distantPast
         return lower...now
     }

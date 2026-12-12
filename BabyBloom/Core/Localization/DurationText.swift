@@ -20,4 +20,17 @@ enum DurationText {
         }
         return text.gluingNumbersToUnits
     }
+
+    /// A length that has passed, as every screen and the widget write it.
+    static func elapsed(_ seconds: TimeInterval) -> String {
+        minutes(wholeMinutes(seconds))
+    }
+
+    /// To the millisecond first, then floored to the minute, as a clock
+    /// counts. A total carried in hours lands a hair off a whole second, and
+    /// rounding only to the second read 119.8 s as «2 min» on Home beside
+    /// «1 min» on the Sleep tab.
+    static func wholeMinutes(_ seconds: TimeInterval) -> Int {
+        Int((seconds * 1000).rounded()) / 60_000
+    }
 }

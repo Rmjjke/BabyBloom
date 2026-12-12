@@ -25,6 +25,9 @@ struct BBMeasureSlider: View {
             }
             Slider(value: $value, in: range, step: step)
                 .tint(color)
+                // The figure as shown, unit and all. The system's own value is
+                // a bare number in the device's region, «3,5» under «3.50 kg».
+                .accessibilityValue(display)
             HStack {
                 Text(minLabel)
                 Spacer()
@@ -102,6 +105,7 @@ struct BBOptionalMeasureToggle: View {
                 }
                 Slider(value: $value, in: range, step: step)
                     .tint(color)
+                    .accessibilityValue(display)
                 HStack {
                     Text(minLabel)
                     Spacer()

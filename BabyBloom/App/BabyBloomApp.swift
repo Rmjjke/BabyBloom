@@ -130,6 +130,7 @@ struct BabyBloomApp: App {
                 SeedScenario.seedIfRequested(in: sharedModelContainer.mainContext)
                 #if targetEnvironment(simulator)
                 OfferService.shared.applyLaunchLevers()
+                SleepPlanDeviceSettings().applyWeekHintLevers(in: sharedModelContainer.mainContext)
                 #endif
                 // Entries created before they were linked to their Baby still
                 // have a nil owner, which makes Baby's cascade rules inert.

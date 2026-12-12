@@ -150,12 +150,15 @@ enum TimerActions {
     /// overlap, and no wake time would be accepted. The answers to the
     /// questions this stop raises have the exception too (`answersStop`). The
     /// Lock Screen's stop is `stop` alone: it has nowhere to ask.
-    /// - Parameter end: nil: a time the clocks skip.
-    static func stopSleep(id: UUID, at end: Date?, lengthConfirmed: Bool = false,
+    /// - Parameters:
+    ///   - end: nil: a time the clocks skip.
+    ///   - picked: the parent chose the wake time rather than tapping "Woke
+    ///     Up", so a wake time in the minute the sleep began is refused.
+    static func stopSleep(id: UUID, at end: Date?, picked: Bool = false, lengthConfirmed: Bool = false,
                           now: Date = AppClock.now, in context: ModelContext) -> SleepLogResult {
         guard let entry = runningSleep(id: id, in: context) else { return .gone }
         let draft = SleepRecordDraft(id: id, start: entry.startTime, end: .at(end), type: entry.type)
-        switch check(draft, isStop: true, lengthConfirmed: lengthConfirmed, now: now, in: context) {
+        switch check(draft, isStop: true, typed: picked, lengthConfirmed: lengthConfirmed, now: now, in: context) {
         case .refused(let problem):
             return .refused(problem)
         case .times(let start, let end):
@@ -172,7 +175,7 @@ enum TimerActions {
                          now: Date = AppClock.now, in context: ModelContext) -> SleepLogResult {
         guard let entry = runningSleep(id: id, in: context) else { return .gone }
         let draft = SleepRecordDraft(id: id, start: start, end: .open, type: entry.type)
-        switch check(draft, lengthConfirmed: lengthConfirmed, now: now, in: context) {
+        switch check(draft, typed: true, lengthConfirmed: lengthConfirmed, now: now, in: context) {
         case .refused(let problem):
             return .refused(problem)
         case .times(let start, _):
@@ -250,7 +253,7 @@ enum TimerActions {
                      answersStop: Bool = false, lengthConfirmed: Bool = false, now: Date = AppClock.now,
                      in context: ModelContext) -> SleepRecordProblem? {
         let times: (start: Date, end: Date?)
-        switch check(draft, isStop: answersStop, lengthConfirmed: lengthConfirmed, now: now, in: context) {
+        switch check(draft, isStop: answersStop, typed: true, lengthConfirmed: lengthConfirmed, now: now, in: context) {
         case .refused(let problem): return problem
         case .times(let start, let end): times = (start, end)
         }
@@ -291,7 +294,9 @@ enum TimerActions {
     /// - Parameter isStop: a stop, or an answer to a question it raised. A
     ///   running sleep that the stored record already runs over is then not
     ///   compared; one started after the stop still is.
-    private static func check(_ draft: SleepRecordDraft, isStop: Bool = false, lengthConfirmed: Bool,
+    /// - Parameter typed: the times were chosen by the parent; a sleep of no
+    ///   length is refused then, unless the record already had these times.
+    private static func check(_ draft: SleepRecordDraft, isStop: Bool = false, typed: Bool, lengthConfirmed: Bool,
                               now: Date, in context: ModelContext) -> Checked {
         let records = sleepPieces(in: context)
         let stored = isStop ? records.first { $0.id == draft.id } : nil
@@ -306,8 +311,11 @@ enum TimerActions {
             saneMinutes = SleepRecordCheck.saneMinutes(type: draft.type, birthDate: baby.birthDate,
                                                        gestationalWeeks: baby.gestationalWeeks, start: start)
         }
-        if let problem = SleepRecordCheck.problem(with: draft, among: compared,
-                                                  saneMinutes: saneMinutes, now: now) {
+        // A sleep of no length is refused when its times are chosen, not when
+        // "Woke Up" stops it at once or a type change keeps the ones it has.
+        let kept = records.first { $0.id == draft.id }.map { $0.start == draft.start && draft.end == .at($0.end) }
+        if let problem = SleepRecordCheck.problem(with: draft, among: compared, saneMinutes: saneMinutes,
+                                                  refusesNoLength: typed && kept != true, now: now) {
             return .refused(problem)
         }
         guard let start = draft.start else { return .refused(.skippedTime(.start)) }

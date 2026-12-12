@@ -14,6 +14,240 @@ live with the workflow, outside this repository.
 
 ---
 
+## 2026-12-12 — The paywall list names the fitted plan and Tomorrow in place of the whole history
+
+It stays at four rows: the first row is now the plan fitted to the baby with
+tomorrow's plan, and sleep trends and Day Rhythm join the charts row.
+
+**Why.** The history window is still paid, but a parent meets it in the app,
+at the lock on older records; the fitted plan and Tomorrow are met nowhere
+before they are bought, so the list spends its first line on them.
+
+## 2026-12-12 — The end of Premium is told once, from a flag the lapse leaves
+
+When a subscription ends, Home says once that the plan is back to the age's
+table, then never again for that lapse. The store reports a lapse once (the
+mode's mirror moves from fitted to the table's), so the lapse leaves a flag in
+the App Group defaults beside the mirror; Home's notice reads it and clears it
+when it is on screen or closed, and Premium back before that clears it too.
+Only the table's plan shows it.
+
+**Why.** The answer that reports the lapse can come in a process that never
+draws Home (a background launch) or just before the process ends, and a lapse
+while the app was closed is reported at the next launch's first answer. A
+change held in memory would be lost there; reading "was fitted, now is not"
+again would tell it at every launch. The flag sits where the mirror is, so the
+two cannot disagree about which lapse it is.
+
+## 2026-12-12 — A Premium part is drawn from the last known answer, and gates nothing else
+
+Tomorrow, the fit switch and the week's four hidden-hint names are drawn only
+once Premium is known: the store's answer in this process, or before it the
+last answer this phone received, kept in the standard defaults on every
+answer, a lapse included. A first launch knows nothing and draws neither the
+part nor a lock. This mirror decides drawing only; the plan's mode keeps its
+own mirror and rule, and the history window, a purchase and the reminders
+never read this one.
+
+**Why.** StoreKit answers a moment after the first screen is drawn. Without a
+mirror, a Premium parent on every launch would see the free screen flash and
+change; with the mode's mirror alone, a Premium parent who switched the fit
+off would lose Tomorrow and the switch until the answer. The last answer is
+right on almost every launch and corrects itself within a second when it is
+not. It stays on the phone (not the App Group, not synced) because only this
+process draws these parts, and a stale answer on another device would be
+wrong for longer. Keeping it out of the mode, the history and the purchase
+means a wrong guess can show or hide a part for a moment, but never changes
+what is planned, stored or sold.
+
+## 2026-12-11 — The week's hints wait for a calm moment and rest after a "no"
+
+The four hints read from the history (fewer naps may suit, the week's bedtime,
+the week's wakes, the bedtime advice) come after the eight hints of the day,
+and only at a moment when none of the eight holds, whether or not the parent
+dismissed it. They are read in the fitted mode only. "Fewer naps may suit"
+reads the last 5 full days at most, needs 3, and holds when 60 % of them or
+more had fewer naps than the plan's count or a last nap under 15 minutes; the
+lower count has to be inside the age's range and carry the schedule's day.
+A "no" to a hint with an offer is kept per baby apart from the dismissals: the
+bedtime shift keeps its gap; the others rest for the date of the "no" and the
+6 after it; a "no" to the wake shift rests the wake's kind, spread included.
+
+**Why.** The eight answer the day the parent is living; the four are advice
+about the week, and advice given on a day that went off course reads as blame
+and is acted on at the worst moment. A dismissed hint of the day still means
+the day moved, so dismissing it does not open the way. The fitted mode is
+where the history is read; the table's plan, free or switched off, promises
+nothing about the baby's own days. Five days match the window the plan's own
+nap count reads, so the hint and the automatic count look at the same days;
+the lower count's fit keeps a tap from bringing the "doesn't fit" notice. A
+"no" is an answer, not a dismissal: it is not listed under the hidden hints,
+and it rests the hint long enough not to ask again tomorrow while the next
+week can bring it back. The spread is the same mornings told without an
+action, so showing it right after a "no" to the shift would repeat the
+question.
+
+## 2026-12-11 — The week's shifts are offers inside the schedule's limits, read from each event on its own
+
+The bedtime shift, the wake shift or spread and the bedtime advice
+(`SleepWeekShift`) each offer one time and change nothing until the parent
+taps it. Each bedtime and wake of the last 7 dates counts on its own, full day
+or not; every offered time is clamped to the one set of schedule limits; a
+bedtime offer never makes a fitting day misfit; the advice's trial moves the
+night only to the nearest edge of the age's range.
+
+**Why.** The bedtime is never learned from history by itself: a drifting
+evening is the parent's to accept. A missed nap log should not hide a bedtime
+that was logged, so the shifts do not wait for full days; only the advice,
+which compares whole days, needs them. One set of limits keeps the schedule
+screen, its fix and these offers from contradicting each other (an older
+design capped the advice at 23:00 against 23:30 elsewhere). An offer that
+brought the "doesn't fit" notice after the tap would trade one hint for
+another. The nearest edge is the smallest move that ends the mismatch, the
+same rule as the schedule's own fix. The parent's "no" is kept with the gap it
+answered, so the hint returns only when the drift has grown, not every week,
+and a new bedtime makes it void because the gap was measured against the old
+one. The advice's 7-day rest is its own rule, apart from the dismissals: it
+keeps the advice from returning every day, while "don't show such" stays a
+choice the parent makes and can undo, not a long timer.
+
+## 2026-12-11 — "Tomorrow" is tomorrow's reminder plan, with nothing of today carried over
+
+The plan screen's "Tomorrow" and tomorrow's reminders read one value,
+`SleepPlanReading.tomorrow`: the base plan at tomorrow's age, in the mode in
+use, laid with the fit as it stands now. Home's reading carries it from noon.
+
+**Why.** The reminders for tomorrow are scheduled tonight, before tomorrow's
+wake, its carry-over from today or any of its records exist, so they can only
+wait for the base plan. A "Tomorrow" that guessed a carry-over would name times
+no reminder keeps; one value keeps the screen and the chain equal whenever
+the chain is laid (no chain is laid while a sleep runs). The next morning's
+real plan may still differ from it: the real wake, the carry-over and later
+records lay it again.
+
+## 2026-12-11 — Day rhythm compares a day with the baby's own days, read strictly
+
+**What.** The rhythm figure's corridor is the median ± 1.5 × the median
+absolute deviation, unscaled, the half-width held to 20–75 min. The
+chronic note needs the 3 dates ending yesterday, all full. Pattern cards
+need 7 full days among the 14 dates before today. The nap-count card needs
+the mean half a nap past the age's band. The bedtime card reads the median
+of each date's night start less that date's schedule bedtime.
+
+**Why.**
+- The product logic names the MAD. A scaled one (× 1.4826) would widen
+  every corridor by half, and the clamps would hide most of that.
+- A note about "the last three days" that outlived a day the parent did
+  not log would describe days nobody saw.
+- The cards' copy says "over the last 7 full days", so fewer would make it
+  false.
+- With a strict comparison, one odd day in seven (six days of 3 naps and
+  one of 4, against a band up to 3) raised "More naps".
+- A median of differences, each against its own date's schedule, keeps an
+  after-midnight bedtime on its own evening (24:30, not 00:30). It also
+  means an earlier bedtime can never read as later.
+
+## 2026-12-11 — The fitted plan is laid over the table's, and every reader states its fit
+
+**What.** The plan fitted to the baby is the table's plan at the chosen
+count with targets moved toward the baby's medians, then scaled to the
+schedule's day by the same fill and shift as the re-plan; the first window
+after the wake stays the table's. A position's weight counts only the full
+days with the same nap count. The day-sleep target moves by that weight
+times an age trust, held so the n later windows can absorb the rest of the
+day without passing the cap. The plan's makers take the fit with no default
+argument, except `SleepBasePlan.make`, whose default keeps the table for the
+rules about the schedule or the age. The fit lives in a process cache keyed
+by what it reads; it is never stored.
+
+**Why.** Laying over the table's plan makes "no fit, or weight 0, gives the
+1.5 plan" true by construction, which the free plan's guard relies on.
+Days of another count have another shape, so mixing them would move a
+position by a day unlike it. Holding the day sleep against `(n + 1)` capped
+windows let a short day sleep through on a long day, and the n later
+windows then went over the cap (4 months, 06:30–23:30, four 45-minute
+naps): the first window is fixed, so only the n later ones absorb the rest. A default `fit: nil` let a caller silently read the table
+while the card read the fit, which is how reminders and the card would
+disagree. A stored fit would outlive the records it came from.
+
+---
+
+## 2026-12-11 — A figure keeps the precision its screen is read for; platform patterns stay
+
+**What.** «… ago» on Home keeps its minutes under 48 hours («2 h 55 min
+ago»), as the medication status already did; days from 48 hours are
+unchanged. A growth history row writes its length with one decimal, as the
+cards and the report do. A measure slider tells VoiceOver the figure as
+shown, unit included. The "a little earlier" summary writes each time with
+its unit on the list dot. A citation line is one template per language
+(`common.source_fmt`), not a label glued to «: » in code. Kept as they are:
+the interval patterns of a date range («31 de oct – 3 de nov» beside «30
+oct» in Spanish, the long month in a Finnish range), «1 h» among minute
+leads, and the CSV's numeric columns on a decimal point in every language.
+
+**Why.** Floored to whole hours, 2 h 55 min read «2 h ago» on the line a
+parent times the next feed by; whole centimetres hid a saved 50.5 under the
+card's 50.5; the system reads a slider as a bare number in the device's
+region («3,5» under «3.50 kg»), or as a percentage; a bare «5, 10» named no
+unit and put a Latin comma into Japanese; a colon glued in code put a Latin
+one before the title's full-width colon in Japanese and lost French's space
+before it. The range patterns are the language's own (CLDR, as the system's
+apps write them): rewriting one language's patterns in code is a fork of the
+locale data the app would then own. «1 h» is the one duration form every screen writes. The CSV columns
+are for software (2026-11-02); a dose is the parent's own text and is
+written as logged.
+
+## 2026-12-11 — An age steps at midnight, not at the hour of birth
+
+**What.** A baby's age in days and months counts calendar days: the six
+months begin at 00:00 of the birthday.
+
+**Why.** Counted from the instant of birth, a baby born at 20:00 stayed five
+months old until 20:00 of its birthday, so the plan, its reminders and the
+bedtime set that morning stood on the old row all day and changed in the
+evening. A parent counts an age by the date. The corrected age of a preterm
+baby counts the same way, so its cutoff day cannot disagree with the age line.
+
+## 2026-12-11 — A sleep with no length is refused from a form only
+
+**What.** A sleep that ends in the minute it began cannot be saved with times
+the parent chose (Add Sleep, an edit, a picked wake time); the message asks for
+other times and offers no "save anyway". A "Woke Up" tap in the sleep's first
+minute, and a change of type that keeps a record's times, still save.
+
+**Why.** The form opens with Start and End both at now, so one tap on Save
+stored a "0 min" sleep that the plan then read as a nap. A timer stopped at
+once is a real event the parent caused (and can delete); refusing that tap
+would leave the timer running with no way to stop it.
+
+## 2026-12-11 — Every sleep total floors to the minute the same way
+
+**What.** Totals of sleep (Home's tile and progress card, the Sleep tab's tile
+and chart, a history row, the widget) go through one function that rounds to
+the millisecond and then floors to the minute.
+
+**Why.** Home rounded seconds while the Sleep tab floored, so 119.8 s read
+"2 min" on Home beside "1 min" on the Sleep tab. Flooring matches a running
+clock; the millisecond rounding keeps a total carried in hours from losing a
+minute to floating point.
+
+## 2026-12-11 — Before the store answers, the plan keeps the mode last resolved
+
+**What.** Whether the plan is fitted to the baby depends on a subscription,
+and StoreKit answers that asynchronously, after launch. Until it answers,
+the app, a launch in the background and the widget take the mode the app
+last resolved from an answer, mirrored in the App Group; only a first launch,
+with no answer ever, takes the table's plan.
+
+**Why.** Reading "not answered yet" as "not subscribed" would flip a
+subscriber's plan to the table's and back at every launch: the Lock Screen
+and the widget would show the table's times for a moment, and a launch in the
+background (a reminder's action, a Live Activity button) would plan the
+reminder chain by the table and leave it so until the next foreground pass.
+Keeping the last mode can be wrong only after a lapse, and only until the
+first answer, which reports the lapse and plans the chain again. The widget
+reads the same mirror because it cannot ask the store at all.
+
 ## 2026-12-11 — The day plan's switch is retired; a release flag is a generic type with a key per release
 
 **The 1.4.0 paths went with the switch.** 1.5.0 shipped with the day plan on
@@ -434,6 +668,14 @@ schedule", the new age, "add the sleeps you missed" and the entry's
 questions are about the record being right or the plan being possible; a
 parent who turned the tips off still needs them.
 
+**A new age with the plan unchanged is still told when the bedtime must
+move (2026-12-11).** The step is skipped quietly only when nothing changed
+and the parent's bedtime fits the new age; with a bedtime past the new age's
+limits (say 24 months, three naps set by hand, 07:00 to 23:00) the message
+is shown titled "The plan stays the same" with the move. The title's key
+was once removed as unreachable and the raw key reached the screen; a test
+from that schedule now fails when any table lacks it.
+
 **Threshold hints keep their side in a per-day memory, carried by the
 reading.** The readings stay pure and testable minute by minute; the phone
 stores the memory in the App Group so the widget and Home agree, and a new
@@ -470,7 +712,11 @@ morning window would throw away the afternoon.
 **An overdue last nap is kept while a short nap and the shortest window
 still fit before the latest bedtime.** Testing against the early bedtime
 instead would drop a nap that still fits and leave a window far over the
-cap; once it no longer fits, the early bedtime wins and is applied.
+cap; once it no longer fits, the early bedtime wins and is applied. With no
+rule holding, as often before 4 months, the day ends at its planned bedtime
+all the same (2026-12-11): an overdue nap kept hours past the point where it
+could come made "Time to sleep" point at a nap after bedtime. A day with more
+than one nap missed is left to the abandoned-day rule.
 
 **An early bedtime that would leave a window over the cap is offered, not
 applied.** At the 60-minute limit the evening can still be longer than the
@@ -484,7 +730,10 @@ before it passing its start never brings the later bedtime back.
 **The engine does not guess a first day or an empty record.** An empty
 morning looks the same whether nothing was logged yet or there is nothing
 to log; the caller knows the record, so it names the history. An abandoned
-day shows the morning plan as planned; its naps stay in the record.
+day shows the morning plan as planned; its naps stay in the record. Its
+bedtime is the latest one yesterday's carry-over leaves, not the schedule's
+(2026-12-11): the plain plan otherwise promised a later bedtime than the
+same day shows once a sleep is logged.
 
 **The new-age message names the highest age crossed and compares with the
 plan at the last message's month.** Several ages crossed at once (a phone

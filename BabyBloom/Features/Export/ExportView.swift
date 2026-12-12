@@ -210,8 +210,8 @@ struct ExportView: View {
     }
 
     /// Number of records for a category within the currently selected range.
-    private func recordCount(_ cat: ExportCategory) -> Int {
-        let cutoff = selectedRange.startDate()
+    private func recordCount(_ cat: ExportCategory, now: Date = AppClock.now) -> Int {
+        let cutoff = selectedRange.startDate(now: now)
         func cnt<T>(_ items: [T], _ date: (T) -> Date) -> Int {
             guard let cutoff else { return items.count }
             return items.filter { date($0) >= cutoff }.count
@@ -226,7 +226,7 @@ struct ExportView: View {
     }
 
     private var exportable: Set<ExportCategory> {
-        ExportSelection.exportable(ticked: categories, recordCount: recordCount)
+        ExportSelection.exportable(ticked: categories) { recordCount($0) }
     }
 
     private func categoryIcon(_ cat: ExportCategory) -> String {
@@ -258,7 +258,9 @@ struct ExportView: View {
     // MARK: - Export logic
 
     private func generateExport() {
-        let cutoff = selectedRange.startDate()
+        // One moment for the range, the counts, the printed date and age.
+        let now = AppClock.now
+        let cutoff = selectedRange.startDate(now: now)
 
         func filtered<T>(_ items: [T], date: (T) -> Date) -> [T] {
             guard let cutoff else { return items }
@@ -275,7 +277,7 @@ struct ExportView: View {
                       !diapers.isEmpty  || !growths.isEmpty || !events.isEmpty
         guard hasData else { showEmptyAlert = true; return }
 
-        let cats = exportable
+        let cats = ExportSelection.exportable(ticked: categories) { recordCount($0, now: now) }
         guard !cats.isEmpty else { showEmptyAlert = true; return }
 
         // Capture all values before leaving main actor
@@ -283,7 +285,6 @@ struct ExportView: View {
         let range      = selectedRange
         let babySnap   = baby
         let babyName   = baby?.name ?? ""
-        let now        = Date()
         // The whole history: a night that began before the range's start is
         // filed on its morning, inside the range.
         let sleepDay   = SleepDayReading.current(baby: baby, sleeps: allSleeps, now: now)
@@ -303,7 +304,7 @@ struct ExportView: View {
                     baby: babySnap,
                     feedings: feedings, sleeps: sleeps,
                     diapers: diapers, growths: growths, events: events,
-                    categories: cats, range: range, sleepDay: sleepDay
+                    categories: cats, range: range, sleepDay: sleepDay, now: now
                 )
                 let name = ExportGenerator.pdfFileName(babyName: babyName, date: now)
                 if let url = ExportGenerator.writeTempFile(name: name, data: data) {

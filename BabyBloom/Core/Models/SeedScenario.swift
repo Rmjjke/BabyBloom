@@ -143,6 +143,17 @@ enum SeedScenario: String, CaseIterable {
     case napOrNightAsk, napLateStart, napOverlong, napWokeEarly, napCrossedMidnight, overlap
     case twoTimers
     case updatedFromPrevious, scheduleUnfittable, remindersFull
+    /// The rhythm fixtures (`SeedScenario+Rhythm.swift`): days shaped against
+    /// the table's plan for each date's age. The fitted plan's 0 to 7 full
+    /// days and the table's own week, one full-day edge per date, the nap
+    /// transition, the week's bedtime and wake shifts, the bedtime advice,
+    /// today's early bedtime beside a shift, 120 generated days (and the
+    /// same for a preterm baby), the score's 2 and 3 reference days, and a
+    /// baby with no records aged `-BBAgeDays`.
+    case rhythmDays0, rhythmDays1, rhythmDays2, rhythmDays3, rhythmDays5, rhythmDays7, rhythmDays7Same
+    case fullDayEdges, napTransition, napTransitionWrongAge, napTransitionCap
+    case bedtimeShift, bedtimeFewObs, wakeSpread, wakeShift, bedtimeAdvice, bedtimeAdviceBreaks, calmAndHint1
+    case history120, history120Preterm, scoreRef2, scoreRef3, emptyBaby
 
     #if targetEnvironment(simulator)
     /// The launch argument's UserDefaults key. Deliberately declared INSIDE the
@@ -205,6 +216,7 @@ enum SeedScenario: String, CaseIterable {
         if keepsSeed(scenario, in: context) { return }
         wipe(context)
         scenario.seed(into: context)
+        applyBirthHour(in: context)
         do {
             try context.save()
             UserDefaults.standard.set(scenario.rawValue, forKey: lastSeededKey)
@@ -259,6 +271,25 @@ enum SeedScenario: String, CaseIterable {
         return true
     }
 
+    /// `-BBSeedBirthHour 20`: every seeded baby is born at that hour of its
+    /// birth day. Every fixture's baby is born at midnight, so without it no
+    /// flow stands on the day of a band birthday of a baby born in the evening.
+    @MainActor
+    private static func applyBirthHour(in context: ModelContext) {
+        guard let raw = UserDefaults.standard.string(forKey: birthHourKey) else { return }
+        guard let hour = Int(raw), (0..<24).contains(hour) else {
+            log.fault("-\(birthHourKey, privacy: .public) was \"\(raw, privacy: .public)\", not an hour 0–23.")
+            fatalError("-\(birthHourKey) was \"\(raw)\", not an hour 0–23")
+        }
+        let cal = Calendar.current
+        for baby in (try? context.fetch(FetchDescriptor<Baby>())) ?? [] {
+            baby.birthDate = cal.date(bySettingHour: hour, minute: 0, second: 0,
+                                      of: cal.startOfDay(for: baby.birthDate)) ?? baby.birthDate
+        }
+        log.notice("Seeded babies born at \(hour, privacy: .public):00.")
+    }
+
+    private static let birthHourKey = "BBSeedBirthHour"
     private static let keepSeedKey = "BBKeepSeed"
     /// Which scenario the store holds. Cleared with the app's data, as the
     /// store is.
@@ -284,6 +315,9 @@ enum SeedScenario: String, CaseIterable {
         // its baby and move the offer rule's line for the next fixture.
         UserDefaults.standard.removeObject(forKey: OnboardingEnd.key)
         UserDefaults.standard.removeObject(forKey: lastSeededKey)
+        // Day-plan uses held for the next day's send would go out with the
+        // next fixture's and be read as its own.
+        UserDefaults.standard.removeObject(forKey: Analytics.dayPlanUsesKey)
         // The sleep plan's settings live on the device, not in the store; a
         // previous fixture's reminders and dismissed hints would carry over.
         let group = AppGroupDefaults.shared
@@ -320,7 +354,7 @@ enum SeedScenario: String, CaseIterable {
         if Self.offerScenarios.contains(self) {
             return seedOffer(into: context)
         }
-        if Self.dayPlanScenarios.contains(self) {
+        if Self.dayPlanScenarios.contains(self) || Self.rhythmScenarios.contains(self) {
             return seedDayPlan(into: context)
         }
         guard self != .newbornWindow, self != .newbornStalePair else {

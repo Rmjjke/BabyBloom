@@ -276,6 +276,28 @@ final class SleepPlanTests: XCTestCase {
                        SleepUsualTable.correctedAgeMonths(birthDate: older, gestationalWeeks: nil, now: now))
     }
 
+    /// Born at 20:00: the six-month row is the whole day's from midnight,
+    /// so the morning's plan and the bedtime reminder made then stand on it.
+    func testTheAgeStepsAtMidnightNotAtTheHourOfBirth() throws {
+        let calendar = Calendar(identifier: .gregorian)
+        func at(_ month: Int, _ day: Int, _ hour: Int, _ minute: Int = 0) throws -> Date {
+            try XCTUnwrap(calendar.date(from: DateComponents(year: 2026, month: month, day: day,
+                                                             hour: hour, minute: minute)))
+        }
+        let born = try at(6, 11, 20)
+        for (now, months) in [(try at(12, 10, 23, 59), 5), (try at(12, 11, 0), 6), (try at(12, 11, 7), 6),
+                              (try at(12, 11, 19, 59), 6), (try at(12, 11, 21), 6)] {
+            XCTAssertEqual(SleepUsualTable.correctedAgeMonths(birthDate: born, gestationalWeeks: nil, now: now),
+                           months, "\(now)")
+            XCTAssertEqual(SleepUsualTable.row(birthDate: born, gestationalWeeks: nil, now: now)?.month, months)
+        }
+        XCTAssertEqual(Baby.describeAge(from: born, to: try at(6, 12, 7)), PluralFamily.ageDays.text(1),
+                       "a day old the next morning")
+        // Born at 34 weeks, also at 20:00: corrected to June 11, the day still turns at midnight.
+        XCTAssertEqual(SleepUsualTable.correctedAgeMonths(birthDate: try at(4, 30, 20), gestationalWeeks: 34,
+                                                          now: try at(12, 11, 7)), 6)
+    }
+
     /// The plan's clock times hold on the morning the clocks go forward.
     func testASlotKeepsItsClockTimeOnADaylightSavingDay() throws {
         var calendar = Calendar(identifier: .gregorian)

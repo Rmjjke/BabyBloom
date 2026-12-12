@@ -13,7 +13,7 @@ enum ExportDateRange: String, CaseIterable {
     case threeMonths = "export.range.three_months"
     case all        = "export.range.all"
 
-    func startDate(now: Date = Date()) -> Date? {
+    func startDate(now: Date = AppClock.now) -> Date? {
         // The app's Gregorian calendar: a lunar phone calendar has other months.
         let cal = LocalizationManager.shared.language.calendar
         switch self {
@@ -213,11 +213,12 @@ struct ExportGenerator {
         events: [CustomEvent],
         categories: Set<ExportCategory>,
         range: ExportDateRange,
-        sleepDay: SleepDayReading? = nil
+        sleepDay: SleepDayReading? = nil,
+        now: Date = AppClock.now
     ) -> Data {
         PagedPDF.data(document(baby: baby, feedings: feedings, sleeps: sleeps,
                              diapers: diapers, growths: growths, events: events,
-                             categories: categories, range: range, sleepDay: sleepDay))
+                             categories: categories, range: range, sleepDay: sleepDay, now: now))
     }
 
     // MARK: - HTML Builder
@@ -233,12 +234,13 @@ struct ExportGenerator {
         categories: Set<ExportCategory>,
         range: ExportDateRange,
         hourCycle: Locale.HourCycle? = nil,
-        sleepDay: SleepDayReading? = nil
+        sleepDay: SleepDayReading? = nil,
+        now: Date = AppClock.now
     ) -> String {
         document(baby: baby, feedings: feedings, sleeps: sleeps,
                              diapers: diapers, growths: growths, events: events,
                              categories: categories, range: range, hourCycle: hourCycle,
-                             sleepDay: sleepDay).html
+                             sleepDay: sleepDay, now: now).html
     }
 
     /// The Summary card's two sleep tiles. With no reading (no baby): every
@@ -249,12 +251,12 @@ struct ExportGenerator {
                              calendar: Calendar = .current) -> (episodes: Int, totalMinutes: Int) {
         guard let reading else {
             let total = sleeps.compactMap { $0.endTime != nil ? $0.duration : nil }.reduce(0, +)
-            return (sleeps.count, Int(total / 60))
+            return (sleeps.count, DurationText.wholeMinutes(total))
         }
         guard let start = range.startDate(now: reading.now)
                 ?? reading.pieces.map(\.start).min().map(calendar.startOfDay(for:)) else { return (0, 0) }
         let total = reading.summary(start: start, end: reading.now, calendar: calendar).totalSleep
-        return (reading.sleepCount(start: start, end: reading.now, calendar: calendar), Int(total / 60))
+        return (reading.sleepCount(start: start, end: reading.now, calendar: calendar), DurationText.wholeMinutes(total))
     }
 
     private static func document(
@@ -267,7 +269,8 @@ struct ExportGenerator {
         categories: Set<ExportCategory>,
         range: ExportDateRange,
         hourCycle: Locale.HourCycle? = nil,
-        sleepDay: SleepDayReading? = nil
+        sleepDay: SleepDayReading? = nil,
+        now: Date
     ) -> PagedPDF.Document {
         let dateFmt = documentFormatter { $0.dateStyle = .medium; $0.timeStyle = .none }
         // nil is the device's cycle; tests pass one to read both clocks.
@@ -277,9 +280,9 @@ struct ExportGenerator {
         // A name of emoji alone prints nothing, and the title still needs one.
         let printedName = PagedPDF.withoutEmoji(baby?.name ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let babyName = PagedPDF.isBlank(printedName) ? "baby.default_name".l : printedName
-        let ageDesc  = baby?.ageDescription ?? ""
+        let ageDesc  = baby.map { Baby.describeAge(from: $0.birthDate, to: now) } ?? ""
         let rangeLabel = range.rawValue.l
-        let generatedDate = dateFmt.string(from: Date())
+        let generatedDate = dateFmt.string(from: now)
 
         // Summary stats
         // A running feed is not a feed yet: the count, the total and the
@@ -292,7 +295,8 @@ struct ExportGenerator {
         let sleepTiles = sleepSummary(sleeps: sleeps, range: range, reading: sleepDay)
         let avgFeedPerDay = averagePerDay(
             dates: finished.map(\.startTime),
-            range: range
+            range: range,
+            now: now
         )
 
         // Summary card: tiles first. Events has no tile, so an export of
@@ -544,7 +548,7 @@ struct ExportGenerator {
     /// starts at «now minus a week» mid-day, so its first day is cut and
     /// starts at the next midnight instead. Nil without a finished day holding
     /// an entry.
-    static func averagePerDay(dates: [Date], range: ExportDateRange, now: Date = Date(),
+    static func averagePerDay(dates: [Date], range: ExportDateRange, now: Date = AppClock.now,
                               calendar: Calendar = .current) -> Double? {
         let start: Date
         if let bounded = range.startDate(now: now) {

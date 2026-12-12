@@ -115,6 +115,10 @@ struct HomeSleepSection: View {
             onTurnOff: { kind in
                 home.turnOff(kind)
                 screen.focus = .notice
+            },
+            onDecline: {
+                if case .hint(let hint) = notice { home.decline(hint) }
+                screen.focus = .notice
             }
         )
         .onGeometryChange(for: Bool.self) { proxy in
@@ -133,6 +137,14 @@ struct HomeSleepSection: View {
         switch action {
         case .moveBedtime(let minutes):
             home.moveBedtime(to: minutes)
+            home.close(notice)
+            screen.focus = .notice
+        case .setNaps(let count):
+            home.setNaps(count)
+            home.close(notice)
+            screen.focus = .notice
+        case .moveBoth(let wake, let bedtime):
+            home.moveBoth(wake: wake, bedtime: bedtime)
             home.close(notice)
             screen.focus = .notice
         case .openSchedule:

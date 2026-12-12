@@ -37,6 +37,13 @@ struct DayPlanContent: Equatable {
         let sentence: String?
     }
 
+    /// How much the fitted plan knows, while fewer than 3 full days are
+    /// counted: the days filled, then one or two texts.
+    struct Strip: Equatable {
+        let filled: Int
+        let texts: [String]
+    }
+
     /// One step of "How the Plan Works".
     struct Step: Equatable {
         let id: SleepPlanStep
@@ -56,8 +63,32 @@ struct DayPlanContent: Equatable {
     let done: [Row]
     /// Shown only while the parent has the switch on.
     let balance: Balance?
+    /// First on the screen; never with the mark, and neither at night only:
+    /// with no naps there is nothing to fit.
+    let strip: Strip?
+    let showsMark: Bool
+    /// Tomorrow's plan, every value planned; nil before noon and where it is
+    /// not drawn.
+    let tomorrow: [Row]?
+    /// The locked card in Tomorrow's place, at any hour: Premium is known not
+    /// to be held.
+    let locked: Bool
 
-    init(_ list: SleepPlanList, card: SleepCardContent) {
+    /// The screen's content: the fit's parts follow the reading's mode.
+    /// Tomorrow is drawn only once Premium is known to be held, its lock only
+    /// once it is known not to be; while not known, neither.
+    /// - Parameter premium: nil while not known, or with the release off.
+    init(_ reading: HomeSleepModel.Reading, premium: Bool?) {
+        self.init(reading.list, card: reading.card, fit: reading.fitStatus,
+                  tomorrow: premium == true ? reading.tomorrow : nil, locked: premium == false)
+    }
+
+    /// - Parameters:
+    ///   - fit: what the reading says of the fit; nil in the table's mode.
+    ///   - tomorrow: tomorrow's plan where the screen draws it.
+    ///   - locked: the locked card is drawn in Tomorrow's place.
+    init(_ list: SleepPlanList, card: SleepCardContent, fit: SleepFitStatus? = nil,
+         tomorrow: SleepBasePlan? = nil, locked: Bool = false) {
         notes = list.notes.map { note in
             switch note {
             case .logWake, .nightOnly: return Note(id: "dayplan.note.reason", text: card.line?.shown ?? "")
@@ -82,6 +113,39 @@ struct DayPlanContent: Equatable {
         next = list.next.map(Self.row)
         done = list.done.map(Self.row)
         balance = list.balance.map(Self.balance)
+        let fit = list.state == .nightOnly ? nil : fit
+        strip = fit?.strip.map(Self.strip)
+        showsMark = fit?.showsMark ?? false
+        self.tomorrow = tomorrow.map(Self.rows)
+        self.locked = locked
+    }
+
+    private static func strip(_ strip: SleepFitStatus.Strip) -> Strip {
+        switch strip {
+        case .logSleeps:
+            return Strip(filled: 0, texts: ["dayplan.strip_start".l])
+        case .counted(let days):
+            // The second text only on the last step: the plan is still
+            // approximate however close it is to counting.
+            let counted = PluralFamily.dayPlanStripCounted.text(days)
+            return Strip(filled: days, texts: days == SleepFitStatus.stripDays - 1
+                         ? [counted, "dayplan.strip_approx".l] : [counted])
+        }
+    }
+
+    /// The wake, then each window and its nap, the last window and the
+    /// night. The wake is planned too: tomorrow's real wake is not known.
+    private static func rows(_ plan: SleepBasePlan) -> [Row] {
+        var rows: [Row] = [.awake(label: "schedule.wake".l, value: SleepPlanText.plannedTime(plan.wakeMinutes))]
+        for (index, window) in plan.windows.enumerated() {
+            rows.append(.awake(label: "dayplan.time_awake".l, value: SleepPlanText.plannedLength(window.minutes)))
+            if plan.naps.indices.contains(index) {
+                rows.append(row(.nap(start: plan.naps[index].start, end: plan.naps[index].end, planned: true)))
+            }
+        }
+        rows.append(.sleep(type: "sleep.type.night".l, time: SleepPlanText.plannedTime(plan.bedtimeMinutes),
+                           duration: nil, inSchedule: nil))
+        return rows
     }
 
     private static func balance(_ balance: SleepPlanList.Balance) -> Balance {
@@ -107,10 +171,14 @@ struct DayPlanContent: Equatable {
     /// The sheet's steps, in order, the guide line last. The two values a
     /// step names are the engine's own: the hours in which a sleep typed as
     /// night reads as a nap, and the earliest bedtime the plan moves to.
-    static var howSteps: [Step] {
-        SleepPlanStep.allCases.map { step in
+    /// The fit's step and its word on earlier records show only while the
+    /// plan is fitted, where the mark may show.
+    static func howSteps(mode: SleepPlanMode) -> [Step] {
+        SleepPlanStep.allCases.filter { mode == .fitted || $0 != .fitted }.map { step in
             let body: SpokenText
             switch step {
+            case .earlier where mode == .fitted:
+                body = SpokenText("dayplan.how.earlier_body_fitted".l)
             case .records:
                 let hours = SleepPlanText.clockRange(SleepDays.afternoonNapStartHour * 60
                                                      ... SleepDays.afternoonNapEndHour * 60)

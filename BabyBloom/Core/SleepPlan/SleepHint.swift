@@ -23,11 +23,26 @@ enum SleepHint: Equatable, Sendable {
     case sleepingLonger(overByMinutes: Int, napsLeft: Bool)
     /// Today's bedtime well before the schedule's.
     case bedtimeMoved(bedtimeMinutes: Int)
+    // The week's hints, read from the history: after the eight of the day.
+    /// Most of the last full days had fewer naps than the plan.
+    case fewerNaps(SleepNapTransition.Offer)
+    /// The week's bedtimes stand away from the schedule's.
+    case weekBedtime(SleepWeekShift.BedtimeShift)
+    /// The week's wakes moved (with an offer) or scattered (a note only).
+    case weekWake(SleepWeekShift.WakeReading)
+    /// A bedtime that would give the age's night.
+    case bedtimeAdvice(SleepWeekShift.BedtimeAdvice)
 
     /// What a dismissal names: one kind covers the texts of one hint.
     enum Kind: String, CaseIterable, Sendable {
         case earlyBedtime, awakeLong, napCountMisfit, shortNight, shortNap, napCountChanged, sleepingLonger,
              bedtimeMoved
+        case fewerNaps, weekBedtime, weekWake, bedtimeAdvice
+
+        /// The four read from the week's history.
+        static let ofTheWeek: [Kind] = [.fewerNaps, .weekBedtime, .weekWake, .bedtimeAdvice]
+
+        var isOfTheWeek: Bool { Self.ofTheWeek.contains(self) }
     }
 
     var kind: Kind {
@@ -40,6 +55,10 @@ enum SleepHint: Equatable, Sendable {
         case .napAdded, .napRemoved: return .napCountChanged
         case .sleepingLonger: return .sleepingLonger
         case .bedtimeMoved: return .bedtimeMoved
+        case .fewerNaps: return .fewerNaps
+        case .weekBedtime: return .weekBedtime
+        case .weekWake: return .weekWake
+        case .bedtimeAdvice: return .bedtimeAdvice
         }
     }
 
@@ -68,8 +87,10 @@ enum SleepHint: Equatable, Sendable {
     ///   - memory: the threshold hints' sides, kept for the day; updated
     ///     whether or not a hint shows, so the side follows the value even
     ///     while another notice is on screen.
+    ///   - week: what the week's hints read; nil in the table's mode.
     static func read(state: SleepCard.State, today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow?,
-                     schedule: SleepSchedule, dismissed: Set<Kind>, memory: inout SleepCardMemory) -> SleepHint? {
+                     schedule: SleepSchedule, fit: SleepFit?, dismissed: Set<Kind>,
+                     memory: inout SleepCardMemory, week: SleepWeekInput? = nil) -> SleepHint? {
         let overBy = plan.overByMinutes
         memory.sleepingLonger = latched(overBy, show: sleepingLongerShow, clear: sleepingLongerClear,
                                         wasShown: memory.sleepingLonger)
@@ -107,7 +128,7 @@ enum SleepHint: Equatable, Sendable {
             {
                 plan.changes.contains(.shortNap)
                     ? .shortNap(nextEarlierAndLonger: nextIsEarlierAndLonger(today: today, plan: plan, row: row,
-                                                                             schedule: schedule)) : nil
+                                                                             schedule: schedule, fit: fit)) : nil
             },
             {
                 if plan.changes.contains(.napAdded) { return .napAdded }
@@ -119,7 +140,17 @@ enum SleepHint: Equatable, Sendable {
             },
             { moved ? .bedtimeMoved(bedtimeMinutes: plan.bedtimeMinutes) : nil },
         ]
+        var dayIsCalm = true
         for candidate in candidates {
+            guard let hint = candidate() else { continue }
+            if !dismissed.contains(hint.kind) { return hint }
+            dayIsCalm = false
+        }
+        // The week's hints wait for a calm moment: one of the eight that
+        // holds keeps them away even when the parent dismissed it, so a day
+        // that moved is never answered with advice about the week.
+        guard dayIsCalm, let week else { return nil }
+        for candidate in week.hints(plan: plan, row: row, schedule: schedule, fit: fit) {
             if let hint = candidate(), !dismissed.contains(hint.kind) { return hint }
         }
         return nil
@@ -129,7 +160,7 @@ enum SleepHint: Equatable, Sendable {
     /// longer, as the plan shows them. Read against the same day with that nap
     /// as long as planned: the morning's plan may have moved before it.
     private static func nextIsEarlierAndLonger(today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow,
-                                               schedule: SleepSchedule) -> Bool {
+                                               schedule: SleepSchedule, fit: SleepFit?) -> Bool {
         var facts = today.facts
         facts.naps.sort { $0.start < $1.start }
         guard let last = facts.naps.last, last.end != nil,
@@ -140,7 +171,7 @@ enum SleepHint: Equatable, Sendable {
         facts.naps[facts.naps.count - 1] = .init(start: last.start, end: end)
         facts.putDownMinutes = nil
         // At that nap's end, so nothing is overdue yet.
-        let asPlanned = SleepDayPlan.make(row: row, schedule: schedule, facts: facts, now: end)
+        let asPlanned = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: facts, now: end)
         guard let usual = asPlanned.naps.first(where: { $0.state == .planned }) else { return false }
         return SleepPlanRounding.rounded(next.start) < SleepPlanRounding.rounded(usual.start)
             && SleepPlanRounding.rounded(next.minutes) > SleepPlanRounding.rounded(usual.minutes)
@@ -158,4 +189,7 @@ struct SleepCardMemory: Codable, Equatable, Sendable {
     var accuracyClosed = false
     /// How many sleeps had ended that day when that notice was last due.
     var accuracySleepCount: Int?
+    /// The sleep past midnight the parent kept as a nap: the card no longer
+    /// reads it as a night logged as a nap.
+    var keptAsNap: UUID?
 }

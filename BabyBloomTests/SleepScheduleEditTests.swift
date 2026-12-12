@@ -512,9 +512,26 @@ final class SleepScheduleEditTests: XCTestCase {
     func testTheHiddenListNamesEveryKindOnce() {
         let names = SleepHint.Kind.allCases.map(\.nameKey)
         XCTAssertEqual(Set(names).count, names.count)
-        for name in names { XCTAssertNotEqual(name.l, name, "no text for \(name)") }
-        let all = SleepHint.Kind.allCases
-        XCTAssertEqual(HiddenHintsView.kinds(Set(all.map(\.rawValue)).union(["later"])), all)
-        XCTAssertEqual(HiddenHintsView.kinds([all[3].rawValue, all[1].rawValue]), [all[1], all[3]])
+        let all = HiddenHintsView.listed(premium: true)
+        XCTAssertEqual(all, SleepHint.Kind.allCases)
+        for name in all.map(\.nameKey) { XCTAssertNotEqual(name.l, name, "no text for \(name)") }
+        XCTAssertEqual(HiddenHintsView.kinds(Set(SleepHint.Kind.allCases.map(\.rawValue)).union(["later"]),
+                                             premium: true), all)
+        XCTAssertEqual(HiddenHintsView.kinds([all[3].rawValue, all[1].rawValue], premium: true), [all[1], all[3]])
+    }
+
+    /// The week's four kinds are Premium's: listed after the eight of the day
+    /// for it, and without it kept stored but neither listed nor counted.
+    @MainActor
+    func testTheWeeksKindsAreListedOnlyForPremium() {
+        let free = HiddenHintsView.listed(premium: false)
+        let premium = HiddenHintsView.listed(premium: true)
+        XCTAssertEqual(free, SleepHint.Kind.allCases.filter { !$0.isOfTheWeek })
+        XCTAssertEqual(free.count, 8)
+        XCTAssertEqual(Array(premium.prefix(8)), free)
+        XCTAssertEqual(premium.suffix(4), [.fewerNaps, .weekBedtime, .weekWake, .bedtimeAdvice])
+        let hidden: Set<String> = [SleepHint.Kind.weekWake.rawValue, SleepHint.Kind.shortNap.rawValue]
+        XCTAssertEqual(HiddenHintsView.kinds(hidden, premium: false), [.shortNap])
+        XCTAssertEqual(HiddenHintsView.kinds(hidden, premium: true), [.shortNap, .weekWake])
     }
 }

@@ -863,7 +863,7 @@ struct WHOFootnote: View {
             // light background, and this citation exists to be found. The
             // arrow lives inside the Text so it scales with the label.
             Link(destination: URL(string: "https://www.who.int/tools/child-growth-standards/standards")!) {
-                Text("\("common.source".l): \("source.who_standards".l) \(Image(systemName: "arrow.up.right"))")
+                Text("\(SourceLine.text("source.who_standards".l)) \(Image(systemName: "arrow.up.right"))")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundStyle(BBTheme.Colors.primary)
                     .frame(minHeight: 44, alignment: .leading)

@@ -557,6 +557,33 @@ final class SleepQuestionTests: XCTestCase {
         XCTAssertTrue(asked.isFinished)
     }
 
+    /// "Keep as Nap" is remembered for the day of the answer, so the card
+    /// no longer reads the day as not started.
+    func testAPastMidnightNapKeptAsANapIsRemembered() throws {
+        try addDays(naps: 3)
+        let sleep = try log(.nap, from: at(1110), to: at(1450))
+        let asked = try session(sleep, .stop, now: at(1451))
+        XCTAssertNil(settings.cardMemory(on: at(1451), calendar: Self.calendar).keptAsNap)
+        asked.choose(.nap, now: at(1451), in: context)
+        XCTAssertEqual(sleep.type, .nap)
+        XCTAssertEqual(settings.cardMemory(on: at(1451), calendar: Self.calendar).keptAsNap, sleep.id)
+        XCTAssertNil(settings.cardMemory(on: at(1100), calendar: Self.calendar).keptAsNap, "not the day before")
+    }
+
+    /// 16 months with no nap in the schedule: the wake question says why
+    /// without naming a plan the day does not have.
+    func testALongNapOnADayWithoutNapsAsksTheNightOnlyWake() throws {
+        let baby = try addDays(naps: 0, ageInDays: 500)
+        baby.sleepNapCountManual = 0
+        try context.save()
+        let reading = try XCTUnwrap(SleepPlanReading(in: context, settings: settings, now: at(780),
+                                                     calendar: Self.calendar))
+        XCTAssertTrue(reading.plan.base.isNightOnly)
+        let longest = try XCTUnwrap(reading.row).longestNap
+        XCTAssertEqual(try atStop(780, 780 + longest), [])
+        XCTAssertEqual(try atStop(780, 780 + longest + 1), [.confirmWake(.overLongestNightOnly)])
+    }
+
     func testAPastMidnightNapBecomesTheNightAndAsksNothingElse() throws {
         try addDays(naps: 3)
         let sleep = try log(.nap, from: at(1110), to: at(1450))

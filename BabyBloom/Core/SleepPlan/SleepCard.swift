@@ -66,7 +66,9 @@ struct SleepCard: Equatable, Sendable {
     /// show that line; the button does not depend on them.
     let offersPutDown: Bool
 
-    static func read(today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow?, schedule: SleepSchedule) -> SleepCard {
+    /// - Parameter keptAsNap: the sleep past midnight the parent kept as a nap today.
+    static func read(today: SleepToday, plan: SleepDayPlan, row: SleepUsualRow?, schedule: SleepSchedule,
+                     keptAsNap: UUID? = nil) -> SleepCard {
         let now = today.nowMinutes
         func card(_ state: State, _ line: Line? = nil) -> SleepCard {
             var offersPutDown = false
@@ -89,7 +91,7 @@ struct SleepCard: Equatable, Sendable {
         if today.nightEndedLast, now >= today.edgeMinutes, now < schedule.wakeMinutes { return card(.earlyMorning) }
         if !today.hasNightToday {
             if !today.napCrossedIntoToday, !today.startedSinceEdge { return card(.nightNotLogged) }
-            if today.nightLoggedAsNap { return card(.dayNotStarted) }
+            if today.nightLoggedAsNap, today.lastFinished?.id != keptAsNap { return card(.dayNotStarted) }
         }
         if row == nil || plan.base.isNightOnly { return card(.nightOnly) }
         if plan.seemsNotLogged { return card(.seemsNotLogged) }

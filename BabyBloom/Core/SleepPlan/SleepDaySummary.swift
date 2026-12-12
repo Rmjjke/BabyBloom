@@ -43,8 +43,9 @@ struct SleepDaySummary: Equatable, Sendable {
     /// - Parameters:
     ///   - pieces: the records from `SleepDays.lookBack` before today's
     ///     midnight on, as `SleepToday` takes them.
+    ///   - fit: the reading's fit, so the ended day is read by the plan in use.
     static func read(pieces: [SleepPiece], earliest: SleepPiece?, row: SleepUsualRow?, schedule: SleepSchedule,
-                     rule: SleepJoinRule, expectedNaps: Int, now: Date, calendar: Calendar) -> SleepDaySummary? {
+                     fit: SleepFit?, rule: SleepJoinRule, expectedNaps: Int, now: Date, calendar: Calendar) -> SleepDaySummary? {
         let held = SleepToday.hold(pieces, at: now)
         let split = SleepDays.split(held, rule: rule, now: now, calendar: calendar)
         guard let newest = split.nights.max(by: { $0.start < $1.start }) else { return nil }
@@ -64,7 +65,7 @@ struct SleepDaySummary: Equatable, Sendable {
         let at = min(night.start, lastMinute)
         let ended = SleepToday.read(pieces: pieces, earliest: earliest, rule: rule, expectedNaps: expectedNaps,
                                     now: at, calendar: calendar)
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: ended.facts, now: ended.nowMinutes)
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: ended.facts, now: ended.nowMinutes)
         let nightStart = SleepToday.minutes(night.start, from: day, calendar: calendar)
         var naps = ended.facts.naps.filter { $0.start < nightStart }
         if night.start > lastMinute {

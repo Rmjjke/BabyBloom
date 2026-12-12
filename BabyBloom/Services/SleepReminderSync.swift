@@ -14,8 +14,11 @@ import UserNotifications
 /// the Live Activity, edited or deleted, and a schedule changed, are covered
 /// without a call of their own; on a remote store change; when the clock or
 /// the time zone jumps (midnight included); and, from `NotificationManager`,
-/// on a language change, when notifications are allowed and on every
-/// foregrounding and backgrounding.
+/// on a language change, when notifications are allowed or refused and on
+/// every foregrounding and backgrounding. While the app runs, also at the
+/// moment time alone next changes the plan (`SleepReminderPlan.nextChange`);
+/// there is no background task for it: the next opening plans again. With
+/// notifications refused no sleep request stays pending.
 @MainActor
 final class SleepReminderSync {
     static let shared = SleepReminderSync()
@@ -35,6 +38,8 @@ final class SleepReminderSync {
     /// Where the medication switches live, for the budget.
     private let medicationDefaults: UserDefaults
     private let calendar: () -> Calendar
+    private let mode: () -> SleepPlanMode
+    private let permission: () async -> NotificationPermission.State
 
     private var isStarted = false
     private var observers: [NSObjectProtocol] = []
@@ -43,6 +48,9 @@ final class SleepReminderSync {
     /// from the freshest store, is the one that lands.
     private var tail: Task<Void, Never>?
     private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+    private var timePasses: Task<Void, Never>?
+    /// The moment the last pass waits for to plan again, for tests.
+    private(set) var nextChange: Date?
     /// Finished passes, for tests.
     private(set) var passes = 0
 
@@ -52,12 +60,16 @@ final class SleepReminderSync {
          context: @escaping @MainActor () -> ModelContext = { SharedStore.container.mainContext },
          settings: SleepPlanDeviceSettings = SleepPlanDeviceSettings(),
          medicationDefaults: UserDefaults = .standard,
-         calendar: @escaping () -> Calendar = { .current }) {
+         calendar: @escaping () -> Calendar = { .current },
+         mode: @escaping () -> SleepPlanMode = { SleepPlanModeSource.shared.mode },
+         permission: @escaping () async -> NotificationPermission.State = { await NotificationPermission.current() }) {
         self.center = center
         self.context = context
         self.settings = settings
         self.medicationDefaults = medicationDefaults
         self.calendar = calendar
+        self.mode = mode
+        self.permission = permission
     }
 
     /// Subscribes once: the root `.onAppear` fires again on a language change.
@@ -112,8 +124,25 @@ final class SleepReminderSync {
             await previous?.value
             guard let self else { return }
             let moment = now ?? AppClock.now
-            let fitted = SleepReminderPlan.fit(self.wanted(now: moment), room: await self.room(now: moment))
+            let input = Self.input(in: self.context(), settings: self.settings, mode: self.mode(), now: moment,
+                                   calendar: self.calendar())
+            // Refused: the requests would never show, and a later allow
+            // plans them again.
+            let refused = await self.permission() == .denied
+            let wanted = refused ? [] : input.map(Self.make) ?? []
+            let fitted = SleepReminderPlan.fit(wanted, room: await self.room(now: moment))
             await apply(fitted, now: moment)
+            var change: Date?
+            if !refused, let input {
+                // Up to a plan per minute until bedtime: off the main actor.
+                let (today, row, schedule, fit, calendar) = (input.today, input.row, input.schedule, input.fit,
+                                                             input.calendar)
+                change = await Task.detached(priority: .utility) {
+                    SleepReminderPlan.nextChange(today: today, row: row, schedule: schedule, fit: fit,
+                                                 calendar: calendar)
+                }.value
+            }
+            waitForChange(change, from: moment)
             passes += 1
             NotificationManager.shared.logPendingIfAsked()
         }
@@ -153,31 +182,48 @@ final class SleepReminderSync {
 
     // MARK: Reading
 
+    /// One pass more at `moment`, measured from the pass's own clock: on a
+    /// pinned clock that does not run, `moment` never comes, so none.
+    private func waitForChange(_ moment: Date?, from now: Date) {
+        timePasses?.cancel()
+        nextChange = moment
+        // A moment already past is no change to wait for: a pass every
+        // second would follow.
+        guard let moment, moment > now, !AppClock.isPinned || AppClock.pinTicks else { return }
+        let delay = moment.timeIntervalSince(now)
+        timePasses = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.rebuild()
+        }
+    }
+
     /// What the plan wants pending now, before the budget.
     func wanted(now: Date) -> [SleepReminderPlan.Reminder] {
-        guard let input = Self.input(in: context(), settings: settings, now: now, calendar: calendar()) else {
+        guard let input = Self.input(in: context(), settings: settings, mode: mode(), now: now,
+                                     calendar: calendar()) else {
             return []
         }
-        return SleepReminderPlan.make(input) { String(format: "dayplan.approx_fmt".l, $0.appTimeOfDay) }
+        return Self.make(input)
+    }
+
+    private static func make(_ input: SleepReminderPlan.Input) -> [SleepReminderPlan.Reminder] {
+        SleepReminderPlan.make(input) { String(format: "dayplan.approx_fmt".l, $0.appTimeOfDay) }
     }
 
     /// Today's plan for the first baby, as the screens read it.
-    static func input(in context: ModelContext, settings: SleepPlanDeviceSettings, now: Date,
+    static func input(in context: ModelContext, settings: SleepPlanDeviceSettings,
+                      mode: SleepPlanMode = SleepPlanModeSource.shared.mode, now: Date,
                       calendar: Calendar) -> SleepReminderPlan.Input? {
-        guard let reading = SleepPlanReading(in: context, settings: settings, now: now,
+        guard let reading = SleepPlanReading(in: context, settings: settings, mode: mode, now: now,
                                              calendar: calendar) else { return nil }
-        let baby = reading.baby
-        // Tomorrow may be a month birthday: its chain takes both its row and
-        // its schedule at tomorrow's age.
-        let tomorrowNoon = calendar.date(byAdding: .hour, value: 36, to: calendar.startOfDay(for: now)) ?? now
-        let month = SleepUsualTable.correctedAgeMonths(birthDate: baby.birthDate,
-                                                       gestationalWeeks: baby.gestationalWeeks, now: tomorrowNoon)
-        let tomorrow = SleepBasePlan.make(row: SleepUsualTable.row(month: month),
-                                          schedule: baby.sleepSchedule(correctedAgeMonths: month))
+        // Tomorrow's chain lays the plan screen's "Tomorrow", one value. Today
+        // joins the fit once tonight's night starts, and the chain follows at
+        // the first rebuild after midnight.
         var kinds: [SleepPlanDeviceSettings.ReminderKind: SleepPlanDeviceSettings.Reminder] = [:]
         for kind in SleepPlanDeviceSettings.ReminderKind.allCases { kinds[kind] = settings.reminder(kind) }
-        return SleepReminderPlan.Input(today: reading.today, plan: reading.plan, tomorrow: tomorrow,
-                                       row: reading.row, schedule: reading.schedule,
+        return SleepReminderPlan.Input(today: reading.today, plan: reading.plan, tomorrow: reading.tomorrow,
+                                       row: reading.row, schedule: reading.schedule, fit: reading.fit,
                                        settings: kinds, own: settings.ownReminders, now: now, calendar: calendar)
     }
 

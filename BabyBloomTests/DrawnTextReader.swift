@@ -182,10 +182,16 @@ struct DrawnWordJudge {
                 guard position > 0, position < source.letters.count, !source.breaks.contains(position) else { continue }
                 return "«\(text)» breaks «\(source.word(at: position))» at a line end: «\(lines[line - 1].text)» / «\(lines[line].text)»"
             case .cjk:
-                let before = lines[line - 1].text.trimmingCharacters(in: .whitespaces)
-                let after = lines[line].text.trimmingCharacters(in: .whitespaces)
-                if let last = before.unicodeScalars.last, let first = after.unicodeScalars.first,
-                   last.properties.numericType != nil, Self.isCJK(first) {
+                // Judged on the text's own letters either side of the break:
+                // a glyph beside the text (a close button read as ③ or 〇)
+                // can end a drawn line and is no number of the text's.
+                let position = match.sourceBefore[start - match.start]
+                guard position > 0, position < n,
+                      let last = Unicode.Scalar(source.letters[position - 1]),
+                      let first = Unicode.Scalar(source.letters[position]) else { continue }
+                if last.properties.numericType != nil, Self.isCJK(first) {
+                    let before = lines[line - 1].text.trimmingCharacters(in: .whitespaces)
+                    let after = lines[line].text.trimmingCharacters(in: .whitespaces)
                     return "«\(text)» splits a number from its counter: «\(before)» / «\(after)»"
                 }
             }

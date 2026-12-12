@@ -48,7 +48,6 @@ final class DayPlanTestHooksTests: XCTestCase {
     /// `createdAt` stamp and SwiftData's attribute defaults are writes, not
     /// readings, and stay on the real clock.
     func testNoSleepPathFileReadsTheRealClock() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         let files = [
             "BabyBloom/Core/Models/SleepEntry.swift",
             "BabyBloom/Services/TimerActions.swift",
@@ -79,6 +78,8 @@ final class DayPlanTestHooksTests: XCTestCase {
             "BabyBloom/Core/SleepSchedule/SleepPlanDeviceSettings+Timer.swift",
             "BabyBloom/Services/SleepScheduleStore.swift",
             "BabyBloom/Features/Dashboard/HomeSleepModel.swift",
+            "BabyBloom/Features/DayPlan/DayPlanContent.swift",
+            "BabyBloom/Features/DayPlan/DayPlanView.swift",
             "BabyBloom/Features/Dashboard/HomeSleepSection.swift",
             "BabyBloom/Features/Dashboard/HomeSleepScreen.swift",
             "BabyBloom/Features/Dashboard/SleepCardContent.swift",
@@ -95,17 +96,23 @@ final class DayPlanTestHooksTests: XCTestCase {
             "BabyBloom/Features/Sleep/SleepRecordMessage.swift",
             "BabyBloom/Features/Sleep/SleepRecordRow.swift",
         ]
+        for file in files {
+            let lines = try Self.realClockReadings(in: file)
+            XCTAssertTrue(lines.isEmpty, "\(file) reads the real clock on lines \(lines)")
+        }
+    }
+
+    /// The 1-based lines of a repository file that read the real clock.
+    static func realClockReadings(in file: String) throws -> [Int] {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
         // Whole words only: `startDate()` is a call of our own, not a reading.
         let reading = try Regex(#"\b(Date\(\)|Date\.now\b|isDateInToday\b|isDateInYesterday\b)"#)
-        for file in files {
-            let text = try String(contentsOf: root.appending(path: file), encoding: .utf8)
-            let offenders = text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().filter { _, line in
-                let code = line.trimmingCharacters(in: .whitespaces)
-                return code.contains(reading) && !code.hasPrefix("//")
-                    && !code.contains(": Date = Date()") && !code.hasPrefix("self.createdAt = Date()")
-            }
-            XCTAssertTrue(offenders.isEmpty, "\(file) reads the real clock on lines \(offenders.map { $0.offset + 1 })")
-        }
+        let text = try String(contentsOf: root.appending(path: file), encoding: .utf8)
+        return text.split(separator: "\n", omittingEmptySubsequences: false).enumerated().filter { _, line in
+            let code = line.trimmingCharacters(in: .whitespaces)
+            return code.contains(reading) && !code.hasPrefix("//")
+                && !code.contains(": Date = Date()") && !code.hasPrefix("self.createdAt = Date()")
+        }.map { $0.offset + 1 }
     }
 
     // MARK: The notification levers

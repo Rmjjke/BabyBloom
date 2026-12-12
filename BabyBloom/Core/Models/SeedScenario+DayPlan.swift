@@ -63,6 +63,22 @@ extension SeedScenario {
         var fillsReminders = false
         /// Leaves every open piece running, as 1.4.0 could.
         var keepsEveryTimer = false
+        /// Writes only the pieces finished by `now`: a seed meant to be kept
+        /// into the next day leaves no timer to run for 24 hours there.
+        var finishedOnly = false
+        var gestationalWeeks: Int?
+        /// The parent's nap count; nil is "Auto".
+        var napCountManual: Int?
+        /// An age in days instead of months; `ageMonths` and `extraDays` are then unread.
+        var ageDays: Int?
+
+        /// Nil where the calendar has no eve of the new age (`eveBirthDate`).
+        func birthDate(today: Date, calendar: Calendar) -> Date? {
+            if let ageDays { return calendar.date(byAdding: .day, value: -ageDays, to: today) }
+            if extraDays < 0 { return SeedScenario.eveBirthDate(ageMonths: ageMonths, today: today) }
+            let birthday = calendar.date(byAdding: .month, value: -ageMonths, to: today)!
+            return calendar.date(byAdding: .day, value: -extraDays, to: birthday)
+        }
 
         /// Set even where the scenario leaves them: the age's defaults come
         /// from the usual-sleep table and would move the nights laid out here.
@@ -149,7 +165,7 @@ extension SeedScenario {
             // and `-BBNow` a day later is the day of it.
             let months = Self.newAgeMonths[self] ?? 6
             let pieces = Self.history(ageMonths: months - 1) + Self.naps(on: 0, ageMonths: months - 1)
-            return DayFixture(ageMonths: months, extraDays: -1, pieces: pieces)
+            return DayFixture(ageMonths: months, extraDays: -1, pieces: pieces, finishedOnly: true)
         case .age37m:
             return DayFixture(ageMonths: 37, pieces: Self.history(ageMonths: 37) + Self.naps(on: 0, ageMonths: 37))
         case .napOrNightAsk: return DayFixture(ageMonths: 6, pieces: usual + Array(today.prefix(2)))
@@ -198,10 +214,13 @@ extension SeedScenario {
         pieces.filter { !($0.day == day && $0.type == .nap) } + naps
     }
 
-    func seedDayPlan(into context: ModelContext, now: Date = AppClock.now) {
-        let fixture = dayFixture
+    /// - Parameter leavesRunning: writes the open pieces of a finished-only
+    ///   seed too, as 1.5.0's seeds did: the free plan's guard compares the
+    ///   plan on 1.5.0's records.
+    func seedDayPlan(into context: ModelContext, now: Date = AppClock.now, leavesRunning: Bool = false) {
         let cal = Calendar.current
         let today = cal.startOfDay(for: now)
+        let fixture = Self.rhythmScenarios.contains(self) ? rhythmFixture(today: today, calendar: cal) : dayFixture
         func midnight(_ day: Int) -> Date { cal.date(byAdding: .day, value: day, to: today)! }
         func moment(_ day: Int, _ minutes: Int) -> Date {
             let base = midnight(day + minutes / 1440)
@@ -209,18 +228,13 @@ extension SeedScenario {
             return cal.date(bySettingHour: inDay / 60, minute: inDay % 60, second: 0, of: base) ?? base
         }
 
-        let birthDate: Date
-        if fixture.extraDays < 0 {
-            guard let eve = Self.eveBirthDate(ageMonths: fixture.ageMonths, today: today) else {
-                fatalError("\(self): no birth date makes \(today) the eve of month \(fixture.ageMonths); pin another day")
-            }
-            birthDate = eve
-        } else {
-            let birthday = cal.date(byAdding: .month, value: -fixture.ageMonths, to: today)!
-            birthDate = cal.date(byAdding: .day, value: -fixture.extraDays, to: birthday)!
+        guard let birthDate = fixture.birthDate(today: today, calendar: cal) else {
+            fatalError("\(self): no birth date makes \(today) the eve of month \(fixture.ageMonths); pin another day")
         }
         let baby = Baby(name: "Mia", birthDate: birthDate, gender: .female, feedingType: .breast)
         baby.birthWeightKg = 3.4
+        baby.gestationalWeeks = fixture.gestationalWeeks
+        baby.sleepNapCountManual = fixture.napCountManual
         // A profile added today at 08:00 is not added yet at 03:00.
         baby.createdAt = min(now, moment(-fixture.addedDaysAgo, 480))
         baby.sleepWakeMinutes = fixture.storedTimes?.wake
@@ -231,10 +245,10 @@ extension SeedScenario {
         for piece in fixture.pieces {
             let start = moment(piece.day, piece.start)
             guard start <= now else { continue }
+            let end = piece.end.map { moment(piece.day, $0) }.flatMap { $0 <= now ? $0 : nil }
+            if fixture.finishedOnly && !leavesRunning && end == nil { continue }
             let entry = SleepEntry(startTime: start, type: piece.type)
-            if let end = piece.end.map({ moment(piece.day, $0) }), end <= now {
-                entry.endTime = end
-            }
+            entry.endTime = end
             if entry.endTime == nil { running.append(entry) }
             entry.createdAt = entry.endTime ?? start
             entry.baby = baby
@@ -251,6 +265,16 @@ extension SeedScenario {
         }
 
         if fixture.fillsReminders { fillReminders(for: baby, in: context, now: now) }
+        if fixture.extraDays < 0 && fixture.ageDays == nil {
+            // The age seeds stand on the eve of the new month: name both ages,
+            // so the capture of a kept run reads which day it stands on.
+            let fmt = ISO8601DateFormatter()
+            fmt.formatOptions = [.withFullDate]
+            fmt.timeZone = cal.timeZone
+            let todayMonths = Baby.months(from: birthDate, to: now)
+            let birthday = fmt.string(from: midnight(1))
+            Self.log.notice("\(rawValue, privacy: .public): \(todayMonths, privacy: .public) months today, \(fixture.ageMonths, privacy: .public) months from \(birthday, privacy: .public).")
+        }
     }
 
     /// The fullest notification load the plan has to fit beside: eight

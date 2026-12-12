@@ -53,6 +53,9 @@ enum SleepReminderPlan {
         var tomorrow: SleepBasePlan
         var row: SleepUsualRow?
         var schedule: SleepSchedule
+        /// The reading's fit: every plan the chain is built from takes it,
+        /// so the reminders wait for the times the card shows.
+        var fit: SleepFit?
         var settings: [SleepPlanDeviceSettings.ReminderKind: SleepPlanDeviceSettings.Reminder]
         var own: [SleepPlanDeviceSettings.OwnReminder]
         var now: Date
@@ -127,7 +130,7 @@ enum SleepReminderPlan {
             // day's plan would read it as the morning: until the night ends,
             // today's chain follows the schedule, as tomorrow's does.
             let nap = setting(.beforeNap), bedtime = setting(.beforeBedtime)
-            let base = SleepBasePlan.make(row: input.row, schedule: input.schedule)
+            let base = SleepBasePlan.make(row: input.row, schedule: input.schedule, fit: input.fit)
             if nap.isOn {
                 for (index, slot) in base.naps.enumerated() {
                     planned("today.nap.\(index)", .todayNap(index), minutes: slot.start, on: today,
@@ -204,6 +207,56 @@ enum SleepReminderPlan {
         let clock = ((minutes % 1440) + 1440) % 1440
         return calendar.nextDate(after: date, matching: DateComponents(hour: clock / 60, minute: clock % 60),
                                  matchingPolicy: .nextTime)
+    }
+
+    // MARK: Time passing
+
+    /// The first moment after `input.now` at which time alone, with nothing
+    /// logged, moves a time today's chain is built from: an overdue nap
+    /// dropped, a day read as abandoned, a bedtime moved earlier. `nil` when
+    /// no such moment comes before the schedule's bedtime (midnight is the
+    /// clock's own change) or while a sleep runs, whose chain does not move.
+    /// Before the morning edge of a night waking: the edge, where the day's
+    /// plan takes over from the schedule's.
+    static func nextChange(_ input: Input) -> Date? {
+        nextChange(today: input.today, row: input.row, schedule: input.schedule, fit: input.fit,
+                   calendar: input.calendar)
+    }
+
+    static func nextChange(today: SleepToday, row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?,
+                           calendar: Calendar) -> Date? {
+        guard today.running == nil else { return nil }
+        if today.isNightWaking {
+            // A night begun in the evening is filed on tomorrow: a waking
+            // after today's edge waits for tomorrow's.
+            let day = today.nowMinutes < today.edgeMinutes ? 0 : 1
+            return SleepBasePlan.Slot.date(today.edgeMinutes + day * 1440, on: today.day, calendar: calendar)
+        }
+        guard let minute = nextChangeMinute(row: row, schedule: schedule, fit: fit, facts: today.facts,
+                                            now: today.nowMinutes) else { return nil }
+        return SleepBasePlan.Slot.date(minute, on: today.day, calendar: calendar)
+    }
+
+    /// The first minute after `now` at which the plan read a minute later
+    /// differs from the one before it in a planned nap's start or the
+    /// bedtime still ahead. A time already past has no reminder left, so its
+    /// change is not one.
+    static func nextChangeMinute(row: SleepUsualRow?, schedule: SleepSchedule, fit: SleepFit?,
+                                 facts: SleepDayFacts, now: Int) -> Int? {
+        func ahead(_ plan: SleepDayPlan, of minute: Int) -> [Int] {
+            plan.naps.filter { $0.state == .planned && $0.start > minute }.map(\.start)
+                + (plan.bedtimeMinutes > minute ? [plan.bedtimeMinutes] : [])
+        }
+        // No plan time is later than the schedule's bedtime while no sleep runs.
+        let until = min(schedule.bedtimeMinutes, 24 * 60 - 1)
+        guard now < until else { return nil }
+        var before = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: facts, now: now)
+        for minute in (now + 1)...until {
+            let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: fit, facts: facts, now: minute)
+            if ahead(plan, of: minute) != ahead(before, of: minute) { return minute }
+            before = plan
+        }
+        return nil
     }
 
     // MARK: Budget

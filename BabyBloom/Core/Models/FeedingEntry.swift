@@ -34,7 +34,7 @@ final class FeedingEntry {
     /// whose clock runs behind the one that started it stores an end before
     /// its start.
     var duration: TimeInterval {
-        max(0, (endTime ?? Date()).timeIntervalSince(startTime))
+        max(0, (endTime ?? AppClock.now).timeIntervalSince(startTime))
     }
 
     /// A whole second or more between start and end. A bottle saved without

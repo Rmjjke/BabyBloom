@@ -21,7 +21,7 @@ struct FeedingView: View {
     private var baby: Baby? { babies.first }
 
     private var todayEntries: [FeedingEntry] {
-        entries.filter { Calendar.current.isDateInToday($0.startTime) }
+        AppClock.today(entries) { $0.startTime }
     }
 
     private var activeTimer: FeedingEntry? {
@@ -196,8 +196,13 @@ struct FeedingView: View {
     }
 
     private var totalTimeToday: String {
-        let total = todayEntries.filter { !$0.isActive }.reduce(0.0) { $0 + $1.duration }
-        return DurationText.minutes(Int(total / 60))
+        Self.totalText(todayEntries.filter { !$0.isActive }.map(\.duration))
+    }
+
+    /// The day's feed time, floored to the minute as every total is: a raw
+    /// `Int(total / 60)` read a sum a hair under 3 min as «2 min».
+    static func totalText(_ durations: [TimeInterval]) -> String {
+        DurationText.elapsed(durations.reduce(0, +))
     }
 
     // MARK: - Weekly Chart
@@ -514,6 +519,8 @@ struct AddFeedingSheet: View {
                                 if editing { userTouchedVolume = true }
                             }
                             .tint(BBTheme.Colors.feeding)
+                            // The volume as shown; the system reads a slider as a percentage.
+                            .accessibilityValue(Units.ml("\(Int(volumeML))"))
                             HStack {
                                 Text("0")
                                 Spacer()
@@ -528,22 +535,7 @@ struct AddFeedingSheet: View {
                         .bbShadow(BBTheme.Shadow.card)
                     }
 
-                    // Timer toggle
-                    Toggle(isOn: $startTimer) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("form.start_timer".l)
-                                .font(BBTheme.Typography.scaled(16, relativeTo: .body, weight: .semibold, design: .rounded))
-                                .foregroundStyle(BBTheme.Colors.textPrimary)
-                            Text("form.timer_hint".l)
-                                .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .regular, design: .rounded))
-                                .foregroundStyle(BBTheme.Colors.textSecondary)
-                        }
-                    }
-                    .tint(BBTheme.Colors.primary)
-                    .padding(BBTheme.Spacing.md)
-                    .background(BBTheme.Colors.surface)
-                    .cornerRadius(BBTheme.Radius.md)
-                    .bbShadow(BBTheme.Shadow.card)
+                    timerToggle
                 }
                 .padding(BBTheme.Spacing.md)
             }
@@ -574,6 +566,28 @@ struct AddFeedingSheet: View {
         .presentationDetents([.medium, .large], selection: $selectedDetent)
         .onAppear { applyDefaultVolume() }
         .onChange(of: selectedType) { applyDefaultVolume() }
+    }
+
+    /// The whole row flips the switch: a tap on its words alone did nothing,
+    /// and the Save after it stored a finished feed of no length.
+    private var timerToggle: some View {
+        Toggle(isOn: $startTimer) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("form.start_timer".l)
+                    .font(BBTheme.Typography.scaled(16, relativeTo: .body, weight: .semibold, design: .rounded))
+                    .foregroundStyle(BBTheme.Colors.textPrimary)
+                Text("form.timer_hint".l)
+                    .font(BBTheme.Typography.scaled(13, relativeTo: .body, weight: .regular, design: .rounded))
+                    .foregroundStyle(BBTheme.Colors.textSecondary)
+            }
+        }
+        .toggleStyle(.bbRow)
+        .tint(BBTheme.Colors.primary)
+        .accessibilityIdentifier("feeding.start_timer")
+        .padding(BBTheme.Spacing.md)
+        .background(BBTheme.Colors.surface)
+        .cornerRadius(BBTheme.Radius.md)
+        .bbShadow(BBTheme.Shadow.card)
     }
 
     private func save() {

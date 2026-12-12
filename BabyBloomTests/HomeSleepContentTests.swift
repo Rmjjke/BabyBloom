@@ -31,7 +31,7 @@ final class HomeSleepContentTests: XCTestCase {
                                     rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: 6), expectedNaps: 3,
                                     now: moment(0, minute), calendar: Self.calendar)
         return SleepNow(today: today,
-                        plan: SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes),
+                        plan: SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: today.facts, now: today.nowMinutes),
                         card: card, notice: nil, memory: SleepCardMemory())
     }
 
@@ -229,7 +229,7 @@ final class HomeSleepContentTests: XCTestCase {
         let today = SleepToday.read(pieces: [SleepPiece(start: moment(0, 570), end: moment(0, 645), type: .nap)],
                                     rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
                                     expectedNaps: naps, now: moment(0, minute), calendar: Self.calendar)
-        return SleepNow.read(today: today, row: row, schedule: schedule, scheduleCheckDue: false, newAge: nil,
+        return SleepNow.read(today: today, row: row, schedule: schedule, fit: nil, scheduleCheckDue: false, newAge: nil,
                              dismissed: [], memory: SleepCardMemory())
     }
 
@@ -274,7 +274,7 @@ final class HomeSleepContentTests: XCTestCase {
         var schedule = schedule
         schedule.napCount = naps
         let plan = SleepDayPlan.make(row: SleepUsualTable.row(month: 6), schedule: schedule,
-                                     facts: .init(wakeMinutes: 427), now: 480)
+                                     fit: nil, facts: .init(wakeMinutes: 427), now: 480)
         return SleepNoticeContent(notice: notice, plan: plan, schedule: schedule, age: age ?? self.age,
                                   weakEvidence: soft)
     }
@@ -321,6 +321,17 @@ final class HomeSleepContentTests: XCTestCase {
         XCTAssertEqual(missing.texts, ["notice.missing_body".l])
         XCTAssertEqual(missing.action, .addSleep)
         XCTAssertEqual(missing.control, .close(label: "notice.a11y_missing_close".l))
+    }
+
+    /// Words and a close only: nothing to do about it here.
+    func testTheEndOfPremiumNoticeHasNoAction() {
+        let lapse = notice(.lapse)
+        XCTAssertEqual(lapse.id, "lapse")
+        XCTAssertEqual(lapse.title, "notice.lapse_title".l)
+        XCTAssertEqual(lapse.texts, ["notice.lapse_body".l])
+        XCTAssertEqual(lapse.rows, [])
+        XCTAssertNil(lapse.action)
+        XCTAssertEqual(lapse.control, .close(label: "notice.lapse_a11y_close".l))
     }
 
     private func step(_ month: Int, from before: SleepNewAge.Summary, to now: SleepNewAge.Summary,
@@ -465,5 +476,95 @@ final class HomeSleepContentTests: XCTestCase {
         XCTAssertEqual(naps.title, String(format: "planhint.nap_count_title_fmt".l, 5))
         XCTAssertEqual(naps.texts, ["planhint.nap_count_body".l])
         XCTAssertEqual(naps.action, .openSchedule, "the only hint with an action")
+    }
+}
+
+// MARK: The week's hints
+
+extension HomeSleepContentTests {
+    private func trial() -> SleepBasePlan {
+        SleepBasePlan.make(row: SleepUsualTable.row(month: 6), wakeMinutes: 427, bedtimeMinutes: 1173, napCount: nil)
+    }
+
+    func testFewerNapsOffersTheCountAndKeepsTheOther() {
+        let content = hint(.fewerNaps(.init(from: 3, to: 2)))
+        XCTAssertNil(content.title)
+        XCTAssertEqual(content.texts, ["planhint.fewer_naps_body".l])
+        XCTAssertEqual(content.rows, [])
+        XCTAssertEqual(content.action, .setNaps(2))
+        XCTAssertEqual(content.action?.title, PluralFamily.planHintSetNaps.text(2))
+        XCTAssertEqual(content.decline, PluralFamily.planHintKeepNaps.text(3))
+        XCTAssertEqual(content.control, .hintMenu(.fewerNaps))
+    }
+
+    /// The row is the week's own bedtime, planned and unclamped; the button
+    /// names the time offered, which a step holds back.
+    func testTheBedtimeShiftShowsTheWeekAndOffersTheStep() {
+        let shift = SleepWeekShift.BedtimeShift(direction: .later, gapMinutes: 47.6, bedtimeMinutes: 1410,
+                                                scheduleBedtimeMinutes: 1380)
+        let content = hint(.weekBedtime(shift))
+        XCTAssertNil(content.title)
+        XCTAssertEqual(content.texts, ["planhint.week_bedtime_later_body".l])
+        XCTAssertEqual(content.rows.map(\.label), ["planhint.week_row".l, "dayplan.row_in_schedule".l])
+        XCTAssertEqual(content.rows[0].value, .figure(SleepPlanText.plannedTime(1430)), "≈ 23:50 on the 5-minute grid")
+        XCTAssertEqual(content.rows[1].value, .figure(SpokenText(SleepPlanText.clock(1380))))
+        XCTAssertEqual(content.action, .moveBedtime(1410))
+        XCTAssertEqual(content.action?.title, SleepPlanText.moveBedtime(to: 1410))
+        XCTAssertEqual(content.decline, ReportFormat.sentence("planhint.keep_time_fmt".l,
+                                                              value: SleepPlanText.clock(1380)))
+
+        let earlier = hint(.weekBedtime(.init(direction: .earlier, gapMinutes: -40, bedtimeMinutes: 1150,
+                                              scheduleBedtimeMinutes: 1170)))
+        XCTAssertEqual(earlier.texts, ["planhint.week_bedtime_earlier_body".l])
+        XCTAssertEqual(earlier.rows[0].value, .figure(SleepPlanText.plannedTime(1130)))
+        // A week past midnight reads as the clock does.
+        let late = hint(.weekBedtime(.init(direction: .later, gapMinutes: 45, bedtimeMinutes: 1435,
+                                           scheduleBedtimeMinutes: 1410)))
+        XCTAssertEqual(late.rows[0].value, .figure(SleepPlanText.plannedTime(15)))
+    }
+
+    func testTheWakeShiftMovesBothTimes() {
+        let content = hint(.weekWake(.shift(direction: .earlier, wakeMinutes: 390, bedtimeMinutes: 1140)))
+        XCTAssertEqual(content.texts, ["planhint.week_wake_earlier_body".l])
+        XCTAssertEqual(content.rows, [
+            .init(label: "schedule.wake".l, value: .figure(SpokenText(SleepPlanText.clock(390)))),
+            .init(label: "schedule.bedtime".l, value: .figure(SpokenText(SleepPlanText.clock(1140)))),
+        ])
+        XCTAssertEqual(content.action, .moveBoth(wake: 390, bedtime: 1140))
+        XCTAssertEqual(content.action?.title, "planhint.move_both".l)
+        XCTAssertEqual(content.decline, "planhint.keep_both".l)
+        let later = hint(.weekWake(.shift(direction: .later, wakeMinutes: 470, bedtimeMinutes: 1220)))
+        XCTAssertEqual(later.texts, ["planhint.week_wake_later_body".l])
+    }
+
+    func testAVariedWakeIsANoteWithNoButton() {
+        let content = hint(.weekWake(.spread(minutes: 75)))
+        XCTAssertEqual(content.texts, ["planhint.wake_varied_body".l])
+        XCTAssertEqual(content.rows, [])
+        XCTAssertNil(content.action)
+        XCTAssertNil(content.decline)
+        XCTAssertEqual(content.control, .hintMenu(.weekWake))
+    }
+
+    func testTheAdviceSaysWhichNightAndOffersItsBedtime() {
+        let short = hint(.bedtimeAdvice(.init(direction: .earlier, bedtimeMinutes: 1140, trial: trial())))
+        XCTAssertEqual(short.texts, ["planhint.advice_short_night_body".l])
+        XCTAssertEqual(short.rows, [
+            .init(label: "planhint.suggested_bedtime_row".l, value: .figure(SpokenText(SleepPlanText.clock(1140)))),
+            .init(label: "dayplan.row_in_schedule".l, value: .figure(SpokenText(SleepPlanText.clock(1173)))),
+        ])
+        XCTAssertEqual(short.action, .moveBedtime(1140))
+        XCTAssertEqual(short.decline, ReportFormat.sentence("planhint.keep_time_fmt".l,
+                                                            value: SleepPlanText.clock(1173)))
+        let long = hint(.bedtimeAdvice(.init(direction: .later, bedtimeMinutes: 1200, trial: trial())))
+        XCTAssertEqual(long.texts, ["planhint.advice_long_night_body".l])
+    }
+
+    /// The eight of the day have no "no": their menu is the way to dismiss.
+    func testOnlyTheWeeksHintsHaveANo() {
+        for hint: SleepHint in [.shortNap(nextEarlierAndLonger: true), .napCountMisfit, .bedtimeMoved(bedtimeMinutes: 1180),
+                                .awakeLong(minutes: 150)] {
+            XCTAssertNil(self.hint(hint).decline, "\(hint)")
+        }
     }
 }

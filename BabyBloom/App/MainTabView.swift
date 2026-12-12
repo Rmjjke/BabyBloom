@@ -330,26 +330,7 @@ struct ProfileView: View {
             }
 
             Section("settings.data".l) {
-                if store.isPremium {
-                    NavigationLink(destination: ExportView()) {
-                        Label("settings.export".l, systemImage: "arrow.up.doc.fill")
-                            .foregroundStyle(BBTheme.Colors.textPrimary)
-                    }
-                } else {
-                    // The gate visible before the tap: a free tap lands on the paywall.
-                    Button {
-                        showPaywall = true
-                    } label: {
-                        HStack {
-                            Label("settings.export".l, systemImage: "arrow.up.doc.fill")
-                                .foregroundStyle(BBTheme.Colors.textPrimary)
-                            Spacer()
-                            LockBadge()
-                        }
-                    }
-                    .bbLockedAccessibility(true)
-                    .accessibilityIdentifier("settings.export")
-                }
+                SettingsExportRow(isPremium: store.isPremium) { showPaywall = true }
                 SettingsSwitchRow(title: "settings.analytics".l,
                                   hint: "settings.analytics_hint".l,
                                   systemImage: "chart.bar.xaxis",
@@ -413,6 +394,35 @@ struct ProfileView: View {
 }
 
 
+/// Settings' Export row: the screen for Premium, the paywall for free, under
+/// one identifier in both states so a flow finds it either way.
+struct SettingsExportRow: View {
+    let isPremium: Bool
+    let showPaywall: () -> Void
+
+    var body: some View {
+        if isPremium {
+            NavigationLink(destination: ExportView()) {
+                Label("settings.export".l, systemImage: "arrow.up.doc.fill")
+                    .foregroundStyle(BBTheme.Colors.textPrimary)
+            }
+            .accessibilityIdentifier("settings.export")
+        } else {
+            // The gate visible before the tap: a free tap lands on the paywall.
+            Button(action: showPaywall) {
+                HStack {
+                    Label("settings.export".l, systemImage: "arrow.up.doc.fill")
+                        .foregroundStyle(BBTheme.Colors.textPrimary)
+                    Spacer()
+                    LockBadge()
+                }
+            }
+            .bbLockedAccessibility(true)
+            .accessibilityIdentifier("settings.export")
+        }
+    }
+}
+
 // SwiftUI drops an identifier set inside .tabItem, so a UIKit probe sets it.
 // The iOS 17/18 bar copies the bar item's identifier to its button. The iOS 26
 // bar builds its buttons before any probe runs and never reads the item again,
@@ -456,8 +466,11 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
         @discardableResult
         private func apply() -> Bool {
             guard let root = view.window?.rootViewController,
-                  let bar = Self.tabBarController(in: root)?.tabBar,
-                  let items = bar.items, !items.isEmpty else { return false }
+                  let controller = Self.tabBarController(in: root) else { return false }
+            // The tab's own screen is skipped: the bar is never inside it.
+            let floating = Self.labelFloatingItems(in: controller.view, skipping: controller.selectedViewController?.view)
+            let bar = controller.tabBar
+            guard let items = bar.items, !items.isEmpty else { return floating }
             for (item, id) in zip(items, TabBarIdentifiers.ids) where item.accessibilityIdentifier != id {
                 item.accessibilityIdentifier = id
             }
@@ -472,6 +485,38 @@ private struct TabBarIdentifiers: UIViewControllerRepresentable {
                 }
             }
             return true
+        }
+
+        /// The iPad's floating bar (iOS 18 on) does not draw the `UITabBar`'s
+        /// buttons: each tab is a cell of a collection view, which reads the
+        /// tab's symbol name as its identifier. The cell's index is the tab's.
+        private static func labelFloatingItems(in view: UIView, skipping skipped: UIView?) -> Bool {
+            guard view !== skipped else { return false }
+            if let collection = view as? UICollectionView,
+               String(describing: type(of: collection)).contains("FloatingTabBar") {
+                // The tabs are the section with one item per tab (the sidebar
+                // button, when shown, sits in a section of its own).
+                let sections = 0..<collection.numberOfSections
+                guard let tabs = sections.last(where: {
+                    collection.numberOfItems(inSection: $0) == TabBarIdentifiers.ids.count
+                }) else { return false }
+                var labeled = false
+                for cell in collection.visibleCells {
+                    guard let path = collection.indexPath(for: cell), path.section == tabs else { continue }
+                    label(cell, TabBarIdentifiers.ids[path.item])
+                    labeled = true
+                }
+                return labeled
+            }
+            return view.subviews.reduce(false) { labelFloatingItems(in: $1, skipping: skipped) || $0 }
+        }
+
+        /// The cell and the item view nested in it are elements of their own.
+        private static func label(_ view: UIView, _ id: String) {
+            if view.isAccessibilityElement, view.accessibilityIdentifier != id {
+                view.accessibilityIdentifier = id
+            }
+            view.subviews.forEach { label($0, id) }
         }
 
         private static func buttonRows(in bar: UITabBar) -> [ObjectIdentifier: [UIView]] {

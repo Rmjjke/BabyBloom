@@ -52,6 +52,9 @@ struct SleepScheduleEdit: Equatable, Sendable {
     var held: [Time: Int] = [:]
     /// The age the plan uses, in months.
     var ageMonths: Int
+    /// The baby's own figures while the plan is fitted: the preview and
+    /// Auto's count follow them as the plan screen does.
+    var fit: SleepFit? = nil
 
     var isHeld: Bool { !held.isEmpty }
 
@@ -69,7 +72,7 @@ struct SleepScheduleEdit: Equatable, Sendable {
 
     var misfit: SleepScheduleMisfit? { SleepScheduleFit.check(row: row, schedule: shown) }
 
-    var plan: SleepBasePlan { SleepBasePlan.make(row: row, schedule: shown) }
+    var plan: SleepBasePlan { SleepBasePlan.make(row: row, schedule: shown, fit: fit) }
 
     // MARK: Times
 

@@ -107,7 +107,7 @@ final class SubscriptionManager {
 
     /// What the UI gates on. In every shipped build this is exactly
     /// `isEntitled`; on the simulator it also honours the `-BBForcePremium`
-    /// launch argument (see `forcePremiumOverride`).
+    /// and `-BBEntitlementLapseAfter` launch arguments (see `premium(entitled:force:lapsed:)`).
     ///
     /// Computed rather than stored, and that is the whole point: an override
     /// applied once at init would be silently clobbered, because
@@ -115,11 +115,43 @@ final class SubscriptionManager {
     /// root's `.task` at every launch — long before Growth is reached.
     var isPremium: Bool {
         #if targetEnvironment(simulator)
-        return isEntitled || Self.forcePremiumOverride
+        return Self.premium(entitled: isEntitled, force: Self.forcePremiumOverride,
+                            lapsed: Self.lapseAfter == nil ? nil : hasLapsed)
         #else
         return isEntitled
         #endif
     }
+
+    /// Whether a Premium part or its lock may be drawn: nil while it is not
+    /// known. The store's answer in this process once it has given one;
+    /// before it, the last answer this phone received, so a later launch
+    /// draws what the last one did instead of nothing. A first launch has
+    /// neither and draws neither. `-BBForcePremium` is known at once.
+    ///
+    /// It decides drawing only, never the history window, a purchase or the
+    /// plan's mode, which keeps its own mirror.
+    var knownPremium: Bool? {
+        if hasResolvedEntitlements { return isPremium }
+        #if targetEnvironment(simulator)
+        if Self.forcePremiumOverride != nil { return isPremium }
+        #endif
+        return lastAnswer
+    }
+
+    /// The 1.6 parts sold with Premium are drawn: the release is on and
+    /// Premium is known to be held.
+    var showsRhythmPremium: Bool { ReleaseFlag.rhythm.isOn && knownPremium == true }
+
+    /// The same for a screen that draws a lock in the part's place: false
+    /// draws the lock, nil neither. nil with the release off.
+    var rhythmPremium: Bool? { ReleaseFlag.rhythm.isOn ? knownPremium : nil }
+
+    /// Local to this phone (never the App Group, never synced): the widget
+    /// draws no Premium part.
+    static let lastAnswerKey = "bb.premium.lastAnswer"
+    private let answers: UserDefaults
+    /// Read once at launch; only read until the store answers.
+    private let lastAnswer: Bool?
 
     /// How far back the activity lists may read — `nil` for unlimited.
     ///
@@ -168,7 +200,53 @@ final class SubscriptionManager {
     /// seeded run with this argument schedules notifications a free run would
     /// not. All simulator-only and intended, but do not be surprised by a
     /// notification arriving mid-flow.
-    private static let forcePremiumOverride = UserDefaults.standard.bool(forKey: "BBForcePremium")
+    ///
+    /// `-BBForcePremium false` is the free state: StoreKit's answer is not
+    /// read, so a test entitlement on the simulator stays shut out.
+    private static let forcePremiumOverride: Bool? = {
+        let raw = UserDefaults.standard.string(forKey: "BBForcePremium")
+        guard let raw else { return nil }
+        guard let value = ReleaseFlag.resolve(argument: raw, default: false) else {
+            fatalError("-BBForcePremium \(raw) is not true or false")
+        }
+        return value
+    }()
+
+    /// `-BBEntitlementLapseAfter <s>`: Premium from launch, free `s` seconds
+    /// later, announced through `refreshEntitlements()` as a transaction
+    /// update would be, so the plan's mode, its mirror, the reminders and the
+    /// widget follow as for a real lapse. Not with `-BBForcePremium`.
+    private static let lapseAfter: TimeInterval? = {
+        guard let raw = UserDefaults.standard.string(forKey: "BBEntitlementLapseAfter") else { return nil }
+        // At least a second, so the launch's own entitled answer comes first.
+        guard let seconds = TimeInterval(raw), seconds.isFinite, seconds >= 1 else {
+            fatalError("-BBEntitlementLapseAfter \(raw) is not a number of seconds, 1 or more")
+        }
+        guard forcePremiumOverride == nil else {
+            fatalError("-BBEntitlementLapseAfter and -BBForcePremium cannot be used together")
+        }
+        return seconds
+    }()
+
+    /// The lapse lever's moment has passed.
+    private var hasLapsed = false
+
+    /// What `isPremium` answers on the simulator: the lapse lever while it is
+    /// set (`lapsed` nil without it), else the forced state, else StoreKit's.
+    static func premium(entitled: Bool, force: Bool?, lapsed: Bool?) -> Bool {
+        if let lapsed { return !lapsed }
+        return force ?? entitled
+    }
+
+    private func startLapseLever() {
+        guard let seconds = Self.lapseAfter else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard let self, !Task.isCancelled else { return }
+            hasLapsed = true
+            await refreshEntitlements()
+        }
+    }
 
     /// Simulator-only test lever (`-BBFailProductsOnce true`): the FIRST
     /// `loadProducts` of the process fails like a real load failure, the retry
@@ -215,8 +293,15 @@ final class SubscriptionManager {
     /// Not private: the StoreKit tests build a manager per `SKTestSession` so
     /// each case starts from a clean entitlement state. Product code uses
     /// `shared` — the app injects exactly one instance into the environment.
-    init() {
+    /// - Parameter answers: where the last answer is kept; the tests pass
+    ///   their own, so a case never reads another's.
+    init(answers: UserDefaults = .standard) {
+        self.answers = answers
+        lastAnswer = answers.object(forKey: Self.lastAnswerKey) as? Bool
         transactionListener = listenForTransactions()
+        #if targetEnvironment(simulator)
+        startLapseLever()
+        #endif
     }
 
     /// Every manager owns a `Transaction.updates` loop, and the tests build one
@@ -360,6 +445,11 @@ final class SubscriptionManager {
         guard let active = await Self.scanEntitlement() else { return }
         isEntitled = active
         hasResolvedEntitlements = true
+        // Every answer, a lapse included, so the next launch draws as this one.
+        answers.set(isPremium, forKey: Self.lastAnswerKey)
+        // Every answer, a transaction's included, settles the plan's mode and
+        // its mirror; a lapse plans the reminders again by the table.
+        SleepPlanModeSync.apply(SleepPlanModeSource.shared.noteEntitlement(isPremium))
         await refreshIntroOfferEligibility()
     }
 

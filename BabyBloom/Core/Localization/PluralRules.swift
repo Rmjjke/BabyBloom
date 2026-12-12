@@ -135,6 +135,12 @@ enum PluralFamily: String, CaseIterable, Sendable {
     case offerHistoryEdgeBody = "offer.history_edge_body"
     /// «10 min ago», a row of the sleep timer's "Earlier…".
     case sleepLogAgo = "sleeplog.ago"
+    /// «2 of 3 full days counted», the fitted plan's strip before it has the
+    /// days it needs.
+    case dayPlanStripCounted = "dayplan.strip_counted"
+    /// The fewer-naps hint's two buttons: «Switch to 2 Naps», «Keep 3 Naps».
+    case planHintSetNaps = "planhint.set_naps"
+    case planHintKeepNaps = "planhint.keep_naps"
 
     /// What the template's one argument is: an Int (`%d`), or a decimal shown
     /// with this many fraction digits and passed as text (`%@`).

@@ -144,7 +144,7 @@ final class SleepDayTests: XCTestCase {
         // A nap saved with its end before its start does not make the day full.
         var pieces = usualDay(naps: 1)
         pieces.append(nap(at(2, 13), at(2, 12)))
-        XCTAssertEqual(isFull(pieces), false)
+        XCTAssertEqual(carryOverReads(pieces), false)
     }
 
     // MARK: Dates
@@ -189,7 +189,7 @@ final class SleepDayTests: XCTestCase {
         XCTAssertEqual(n.date, at(2, 0))
     }
 
-    // MARK: Full day
+    // MARK: A day the carry-over reads
 
     private func usualDay(naps: Int, nightAfter: Bool = true, morningRunning: Bool = false) -> [SleepPiece] {
         var pieces = [night(at(1, 19, 30), morningRunning ? nil : at(2, 7))]
@@ -201,17 +201,17 @@ final class SleepDayTests: XCTestCase {
         return pieces
     }
 
-    private func isFull(_ pieces: [SleepPiece], expectedNaps: Int = 3, now: Date? = nil) -> Bool? {
+    private func carryOverReads(_ pieces: [SleepPiece], expectedNaps: Int = 3, now: Date? = nil) -> Bool? {
         SleepDays.make(pieces, from: at(2, 0), through: at(2, 0), rule: fourMonths,
-                       expectedNaps: expectedNaps, now: now ?? at(3, 12), calendar: calendar).first?.isFull
+                       expectedNaps: expectedNaps, now: now ?? at(3, 12), calendar: calendar).first?.carryOverReads
     }
 
-    func testAFullDayHasAMorningWakeANightStartAndHalfTheExpectedNaps() {
-        XCTAssertEqual(isFull(usualDay(naps: 2)), true, "2 of 3 is at least half")
-        XCTAssertEqual(isFull(usualDay(naps: 1)), false, "1 of 3 is under half")
-        XCTAssertEqual(isFull(usualDay(naps: 1), expectedNaps: 2), true, "1 of 2 is half")
-        XCTAssertEqual(isFull(usualDay(naps: 3, nightAfter: false)), false, "no night start")
-        XCTAssertEqual(isFull(usualDay(naps: 3, morningRunning: true), now: at(2, 20)), false, "no morning wake")
+    func testADayTheCarryOverReadsHasAMorningWakeANightStartAndHalfTheExpectedNaps() {
+        XCTAssertEqual(carryOverReads(usualDay(naps: 2)), true, "2 of 3 is at least half")
+        XCTAssertEqual(carryOverReads(usualDay(naps: 1)), false, "1 of 3 is under half")
+        XCTAssertEqual(carryOverReads(usualDay(naps: 1), expectedNaps: 2), true, "1 of 2 is half")
+        XCTAssertEqual(carryOverReads(usualDay(naps: 3, nightAfter: false)), false, "no night start")
+        XCTAssertEqual(carryOverReads(usualDay(naps: 3, morningRunning: true), now: at(2, 20)), false, "no morning wake")
     }
 
     // MARK: Records

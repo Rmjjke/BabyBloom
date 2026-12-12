@@ -6,6 +6,8 @@ struct HiddenHintsView: View {
     /// The stored names, which can include a kind this version does not know.
     @Binding var hidden: Set<String>
     let hintsOn: Bool
+    /// The week's four kinds are Premium's, with the fitted plan.
+    let premium: Bool
 
     private enum Target: Hashable {
         case hint(SleepHint.Kind), empty
@@ -14,12 +16,18 @@ struct HiddenHintsView: View {
     @AccessibilityFocusState private var focus: Target?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    static func kinds(_ hidden: Set<String>) -> [SleepHint.Kind] {
-        SleepHint.Kind.allCases.filter { hidden.contains($0.rawValue) }
+    /// The kinds the list can show: the eight of the day, then the week's
+    /// four for Premium. Without it a hidden week kind stays stored, unlisted.
+    static func listed(premium: Bool) -> [SleepHint.Kind] {
+        SleepHint.Kind.allCases.filter { premium || !$0.isOfTheWeek }
+    }
+
+    static func kinds(_ hidden: Set<String>, premium: Bool) -> [SleepHint.Kind] {
+        listed(premium: premium).filter { hidden.contains($0.rawValue) }
     }
 
     var body: some View {
-        let kinds = Self.kinds(hidden)
+        let kinds = Self.kinds(hidden, premium: premium)
         List {
             BBScreenListHeading(title: "planhint.hidden_title".l)
             Section {
@@ -59,13 +67,13 @@ struct HiddenHintsView: View {
     }
 
     private func turnOn(_ kind: SleepHint.Kind) {
-        let before = Self.kinds(hidden)
+        let before = Self.kinds(hidden, premium: premium)
         let settings = SleepPlanDeviceSettings()
         settings.unhide(kind.rawValue)
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.25)) {
             hidden = settings.hiddenHints
         }
-        let after = Self.kinds(hidden)
+        let after = Self.kinds(hidden, premium: premium)
         let next = before.firstIndex(of: kind).flatMap { index in
             after.isEmpty ? nil : after[min(index, after.count - 1)]
         }
@@ -89,6 +97,10 @@ extension SleepHint.Kind {
         case .napCountChanged: return "planhint.name_naps_changed"
         case .sleepingLonger: return "planhint.name_long_sleep"
         case .bedtimeMoved: return "planhint.name_bedtime_moved"
+        case .fewerNaps: return "planhint.name_fewer_naps"
+        case .weekBedtime: return "planhint.name_week_bedtime"
+        case .weekWake: return "planhint.name_week_wake"
+        case .bedtimeAdvice: return "planhint.name_bedtime_advice"
         }
     }
 }

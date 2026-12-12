@@ -100,6 +100,60 @@ struct SleepPlanDeviceSettings {
         defaults.set(isOn, forKey: Self.balanceKey)
     }
 
+    // MARK: The fitted plan
+
+    /// The "fit" switch: a Premium parent's plan is fitted to the baby while
+    /// it is on, the table's while off. On until the parent turns it off; a
+    /// free parent never sees it, and the mode reads it only when entitled.
+    ///
+    /// On the simulator `-BBFitPlan on|off` stands in for the stored value
+    /// for one launch and never writes the switch; a tap on the switch is
+    /// stored but changes no mode while the lever holds. The mode the lever
+    /// gives is mirrored like any other, so a later launch without it starts
+    /// from that mode until the store answers. The widget never reads the
+    /// switch: it reads the plan's mode the app mirrors.
+    var fitsPlan: Bool {
+        let stored = defaults.object(forKey: Self.fitsPlanKey) as? Bool
+        #if targetEnvironment(simulator)
+        return Self.fitsPlan(stored: stored, launch: RuntimeTarget.isExtension ? nil : Self.fitPlanLever)
+        #else
+        return Self.fitsPlan(stored: stored, launch: nil)
+        #endif
+    }
+
+    /// The launch lever wins, then the stored switch; on by default.
+    static func fitsPlan(stored: Bool?, launch: Bool?) -> Bool {
+        launch ?? stored ?? true
+    }
+
+    #if targetEnvironment(simulator)
+    /// Read once: a lever is a launch argument, it does not change mid-run.
+    private static let fitPlanLever: Bool? = {
+        guard let raw = UserDefaults.standard.string(forKey: "BBFitPlan") else { return nil }
+        guard let value = ReleaseFlag.resolve(argument: raw, default: true) else {
+            fatalError("-BBFitPlan \(raw) is not on or off")
+        }
+        return value
+    }()
+    #endif
+
+    func setFitsPlan(_ isOn: Bool) {
+        defaults.set(isOn, forKey: Self.fitsPlanKey)
+    }
+
+    /// A lapse moved the plan back to the table's and Home has not shown its
+    /// one notice yet. Stored, because the lapse itself is seen once, by the
+    /// answer that reports it, and the notice can come after a process end.
+    var isLapseNoticeDue: Bool { defaults.bool(forKey: Self.lapseNoticeKey) }
+
+    func setLapseNoticeDue(_ due: Bool) {
+        if due {
+            defaults.set(true, forKey: Self.lapseNoticeKey)
+        } else {
+            defaults.removeObject(forKey: Self.lapseNoticeKey)
+        }
+    }
+
     // MARK: Hint dismissals
 
     /// "Until tomorrow": the hint stays away for the rest of `day` (the sleep
@@ -118,6 +172,14 @@ struct SleepPlanDeviceSettings {
 
     func unhide(_ hint: String) {
         defaults.set(Array(hiddenHints.subtracting([hint])).sorted(), forKey: Self.hiddenKey)
+    }
+
+    /// Back as if never dismissed: neither for the day nor for good.
+    func clearDismissal(_ hint: String) {
+        unhide(hint)
+        var map = dismissedUntil
+        map[hint] = nil
+        defaults.set(map, forKey: Self.dismissedUntilKey)
     }
 
     var hiddenHints: Set<String> {
@@ -166,6 +228,8 @@ struct SleepPlanDeviceSettings {
     private static let ownRemindersKey = keyPrefix + "ownReminders"
     private static let earlierKey = keyPrefix + "earlier.minutes"
     private static let balanceKey = keyPrefix + "balance.on"
+    private static let fitsPlanKey = keyPrefix + "fitsPlan"
+    private static let lapseNoticeKey = keyPrefix + "lapseNoticeDue"
     private static let dismissedUntilKey = keyPrefix + "hints.dismissedUntil"
     private static let hiddenKey = keyPrefix + "hints.hidden"
 

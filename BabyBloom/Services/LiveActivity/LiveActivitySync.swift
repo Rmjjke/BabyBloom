@@ -134,7 +134,7 @@ final class LiveActivitySync {
                                             activities: snapshots, started: started)
         let actions = LiveActivityPlanner.plan(running: running, stopped: stopped,
                                                activities: snapshots, alreadyStarted: started,
-                                               owed: owed, gate: gate, now: Date())
+                                               owed: owed, gate: gate, now: AppClock.now)
         let continued = SleepPlanDeviceSettings().continuedSleepID
         for action in actions {
             switch action {

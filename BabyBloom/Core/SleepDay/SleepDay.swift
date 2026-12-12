@@ -45,6 +45,18 @@ struct SleepJoinRule: Equatable, Sendable {
     var morningEdgeMinutes: Int { min(6 * 60, scheduleWakeMinutes) }
     /// After the edge a piece may still join if it starts by this time.
     var latestJoinMinutes: Int { min(max(7 * 60, scheduleWakeMinutes), 9 * 60 + 30) }
+    /// When set, each night is joined by the rule of its own date's corrected
+    /// age, so a past night reads as it did on its day, not by today's age.
+    var byDate: SleepBabyTerms?
+
+    init(minWakeWindow: TimeInterval, scheduleWakeMinutes: Int, byDate: SleepBabyTerms? = nil) {
+        self.minWakeWindow = minWakeWindow
+        self.scheduleWakeMinutes = scheduleWakeMinutes
+        self.byDate = byDate
+    }
+
+    /// The rule for the night filed on `date` (its midnight).
+    func on(_ date: Date) -> SleepJoinRule { byDate?.rule(on: date) ?? self }
 }
 
 /// One night: the night-typed pieces joined from its first start to its
@@ -73,10 +85,12 @@ struct SleepDay: Equatable, Sendable {
     var nights: [SleepNight]
     /// Nap-typed pieces, and night-typed morning pieces that did not join.
     var naps: [SleepPiece]
-    /// A finished night filed on the date, a night filed on the next one and
-    /// at least half the expected naps: only such a day may carry a shortfall
-    /// over to the next one.
-    var isFull: Bool
+    /// "A day the carry-over reads": a finished night filed on the date, a
+    /// night filed on the next one and at least half the expected naps; only
+    /// such a day may carry a shortfall over to the next one. Not the full day
+    /// everything else reads (`SleepFullDay`): its rule on time awake would
+    /// drop the day with the last nap skipped, the day the carry-over is for.
+    var carryOverReads: Bool
 
     /// The night the day's plan reads. A nap typed before the morning edge
     /// splits the night in two; the longer part is the night.
@@ -124,7 +138,7 @@ enum SleepDays {
                 naps.append(piece)
                 continue
             }
-            if let night = open, night.takes(piece, rule: rule, now: now) {
+            if let night = open, night.takes(piece) {
                 open?.add(piece, now: now)
                 continue
             }
@@ -149,6 +163,14 @@ enum SleepDays {
     static func make(_ pieces: [SleepPiece], from first: Date, through last: Date,
                      rule: SleepJoinRule, expectedNaps: Int, now: Date = AppClock.now,
                      calendar: Calendar) -> [SleepDay] {
+        make(pieces, from: first, through: last, rule: rule, expectedNaps: { _ in expectedNaps }, now: now,
+             calendar: calendar)
+    }
+
+    /// The same with the expected naps of each date (its midnight).
+    static func make(_ pieces: [SleepPiece], from first: Date, through last: Date,
+                     rule: SleepJoinRule, expectedNaps: (Date) -> Int, now: Date = AppClock.now,
+                     calendar: Calendar) -> [SleepDay] {
         let (nights, naps) = split(pieces, rule: rule, now: now, calendar: calendar)
         let nightsByDate = Dictionary(grouping: nights, by: \.date)
         let napsByDate = Dictionary(grouping: naps) { calendar.startOfDay(for: $0.start) }
@@ -157,14 +179,16 @@ enum SleepDays {
         var date = calendar.startOfDay(for: first)
         let lastDate = calendar.startOfDay(for: last)
         while date <= lastDate {
-            guard let next = calendar.date(byAdding: .day, value: 1, to: date) else { break }
+            // Back to midnight: where the clocks change at midnight that date
+            // begins at 01:00, and a plain step would keep 01:00 after it.
+            guard let next = calendar.date(byAdding: .day, value: 1, to: date).map(calendar.startOfDay) else { break }
             let dayNights = nightsByDate[date] ?? []
             let dayNaps = napsByDate[date] ?? []
             let morningWake = dayNights.contains { !$0.isRunning }
             let nightStart = !(nightsByDate[next] ?? []).isEmpty
             let loggedNaps = dayNaps.filter { $0.asleep(now: now) > 0 }.count
-            let full = morningWake && nightStart && loggedNaps * 2 >= expectedNaps
-            days.append(SleepDay(date: date, nights: dayNights, naps: dayNaps, isFull: full))
+            let reads = morningWake && nightStart && loggedNaps * 2 >= expectedNaps(date)
+            days.append(SleepDay(date: date, nights: dayNights, naps: dayNaps, carryOverReads: reads))
             date = next
         }
         return days
@@ -198,7 +222,7 @@ enum SleepDays {
     static func nightDate(start: Date, calendar: Calendar) -> Date {
         let day = calendar.startOfDay(for: start)
         guard calendar.component(.hour, from: start) >= nightDateCutHour else { return day }
-        return calendar.date(byAdding: .day, value: 1, to: day) ?? day
+        return calendar.date(byAdding: .day, value: 1, to: day).map(calendar.startOfDay) ?? day
     }
 
     /// A clock time on a date. Set by hour and minute rather than added to
@@ -211,6 +235,8 @@ enum SleepDays {
     private struct OpenNight {
         var pieces: [SleepPiece]
         var date: Date
+        /// The rule of the night's own date.
+        var rule: SleepJoinRule
         var edge: Date
         var latestJoin: Date
         var lastEnd: Date
@@ -218,12 +244,14 @@ enum SleepDays {
         init(first: SleepPiece, rule: SleepJoinRule, now: Date, calendar: Calendar) {
             pieces = [first]
             date = SleepDays.nightDate(start: first.start, calendar: calendar)
+            let rule = rule.on(date)
+            self.rule = rule
             edge = SleepDays.clockTime(rule.morningEdgeMinutes, on: date, calendar: calendar)
             latestJoin = SleepDays.clockTime(rule.latestJoinMinutes, on: date, calendar: calendar)
             lastEnd = first.resolvedEnd(now: now)
         }
 
-        func takes(_ piece: SleepPiece, rule: SleepJoinRule, now: Date) -> Bool {
+        func takes(_ piece: SleepPiece) -> Bool {
             if piece.start < edge { return true }
             return piece.start.timeIntervalSince(lastEnd) < rule.joinGap && piece.start <= latestJoin
         }

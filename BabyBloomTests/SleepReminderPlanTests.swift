@@ -58,8 +58,8 @@ final class SleepReminderPlanTests: XCTestCase {
         let today = SleepToday.read(pieces: pieces, earliest: pieces.min { $0.start < $1.start },
                                     rule: SleepJoinRule(schedule: schedule, correctedAgeMonths: month),
                                     expectedNaps: base.napCount, now: now, calendar: Self.calendar)
-        let plan = SleepDayPlan.make(row: row, schedule: schedule, facts: today.facts, now: today.nowMinutes)
-        return Plan.Input(today: today, plan: plan, tomorrow: base, row: row, schedule: schedule,
+        let plan = SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: today.facts, now: today.nowMinutes)
+        return Plan.Input(today: today, plan: plan, tomorrow: base, row: row, schedule: schedule, fit: nil,
                           settings: settings, own: own, now: now, calendar: Self.calendar)
     }
 
@@ -413,5 +413,54 @@ final class SleepReminderPlanTests: XCTestCase {
         XCTAssertEqual(NotificationManager.reservedIdentifiers.count, 10, "the manager's ids less the two sleep ones")
         XCTAssertFalse(NotificationManager.reservedIdentifiers.contains("bb.sleep.active"))
         XCTAssertFalse(NotificationManager.reservedIdentifiers.contains("bb.sleep.wake_window"))
+    }
+
+    // MARK: Time passing
+
+    /// 6 months on 07:00–20:15, the wake logged and no nap, after a full day
+    /// with 10 minutes of day sleep: nothing changes the plan until the
+    /// silence reads the day as abandoned, which lays out the plain day
+    /// ending at the carry-over's 19:45.
+    func testTheNextChangeIsTheMinuteTheDayReadsAsAbandoned() throws {
+        let row = try XCTUnwrap(SleepUsualTable.row(month: 6))
+        let schedule = SleepSchedule(wakeMinutes: 420, bedtimeMinutes: 1215, napCount: nil,
+                                     hintsOn: true, wakeIsSet: true, bedtimeIsSet: true)
+        let facts = SleepDayFacts(wakeMinutes: 420, yesterday: .init(daySleepMinutes: 10, isFull: true))
+        let started = Date()
+        let minute = try XCTUnwrap(Plan.nextChangeMinute(row: row, schedule: schedule, fit: nil, facts: facts, now: 600))
+        let elapsed = Date().timeIntervalSince(started)
+        let plan = { (now: Int) in SleepDayPlan.make(row: row, schedule: schedule, fit: nil, facts: facts, now: now) }
+        XCTAssertFalse(plan(minute - 1).abandoned)
+        XCTAssertTrue(plan(minute).abandoned)
+        XCTAssertEqual(plan(minute).bedtimeMinutes, 1185)
+        XCTAssertLessThan(elapsed, 1, "a scan of \(minute - 600) minutes took \(elapsed) s")
+        print("nextChangeMinute: \(minute - 600) minutes scanned in \(elapsed) s")
+    }
+
+    /// 6 months, all three naps done as planned, the evening's window under
+    /// the cap: nothing moves before bedtime, so no pass is waited for.
+    func testADayOnPlanHasNoChangeBeforeBedtime() {
+        let today = usualDays() + [nap(0, 570, 645), nap(0, 780, 870), nap(0, 1005, 1035)]
+        XCTAssertNil(Plan.nextChange(input(today, at: 1040)))
+    }
+
+    /// A waking inside the night waits for the morning edge: today's when
+    /// the night began yesterday, tomorrow's when it began this evening.
+    func testANightWakingWaitsForItsOwnMorningEdge() throws {
+        let early = input(Array(usualDays().dropLast() + [night(-1, 1215, 1670)]), at: 240)
+        XCTAssertTrue(early.today.isNightWaking)
+        XCTAssertEqual(Plan.nextChange(early), moment(0, early.today.edgeMinutes))
+
+        // Asleep at 20:15, awake since 21:40.
+        let evening = input(usualDays() + [night(0, 1215, 1300)], at: 1310)
+        XCTAssertTrue(evening.today.isNightWaking)
+        let change = try XCTUnwrap(Plan.nextChange(evening))
+        XCTAssertEqual(change, moment(1, evening.today.edgeMinutes))
+        XCTAssertGreaterThan(change, evening.now, "a moment already past repeats the pass every second")
+    }
+
+    /// A running nap's chain does not move with the clock.
+    func testWhileANapRunsNoChangeIsWaitedFor() {
+        XCTAssertNil(Plan.nextChange(input(usualDays() + [nap(0, 570, nil)], at: 600)))
     }
 }

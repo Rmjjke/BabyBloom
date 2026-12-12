@@ -7,6 +7,8 @@ struct SleepNoticesKept: Equatable, Sendable {
     var scheduleCheck = false
     /// The age the new-age message compares with.
     var newAgeReference: Int?
+    /// The end of Premium, seen on screen and shown until closed.
+    var lapse = false
 }
 
 /// The card's reading with what this phone keeps: the new-age reference,
@@ -29,6 +31,14 @@ extension SleepPlanDeviceSettings {
         stored[Self.dayKey(start, calendar: calendar)] = memory
         guard let data = try? JSONEncoder().encode(stored) else { return }
         defaults.set(data, forKey: Self.cardMemoryKey)
+    }
+
+    /// "Keep as Nap" for a sleep past midnight, kept for the day of the
+    /// answer: the card reads it so then.
+    func keepAsNap(_ id: UUID, day: Date, calendar: Calendar = .current) {
+        var memory = cardMemory(on: day, calendar: calendar)
+        memory.keptAsNap = id
+        setCardMemory(memory, day: day, calendar: calendar)
     }
 
     /// The close on "Add the sleeps you missed": until the next morning.
@@ -71,9 +81,15 @@ extension SleepPlanDeviceSettings {
     ///   - correctedMonth: the baby's corrected age in months today; the
     ///     row and the schedule are taken at it here, so they cannot differ.
     ///   - schedule: the baby's schedule at an age.
+    ///   - fit: the reading's fit; nil in the table's mode, and in the fitted
+    ///     one before a full day is counted.
+    ///   - mode: the plan's mode; only the table's tells the end of Premium.
     ///   - kept: the notices marked as seen that are still to be shown.
+    ///   - week: the week the hints of the history read; nil in the table's
+    ///     mode, which shows none of them.
     func readNow(today: SleepToday, babyID: UUID, correctedMonth: Int, schedule: (_ month: Int) -> SleepSchedule,
-                 kept: SleepNoticesKept = SleepNoticesKept(), calendar: Calendar = .current) -> SleepNow {
+                 fit: SleepFit?, mode: SleepPlanMode = .table, kept: SleepNoticesKept = SleepNoticesKept(),
+                 week: SleepWeek? = nil, calendar: Calendar = .current) -> SleepNow {
         let current = schedule(correctedMonth)
         // A time the parent set is a schedule they have looked at.
         let scheduleCheckDue = !current.wakeIsSet && !current.bedtimeIsSet
@@ -90,9 +106,15 @@ extension SleepPlanDeviceSettings {
         }
         let dismissed = Set(SleepHint.Kind.allCases.filter { isDismissed($0.rawValue, on: today.day, calendar: calendar) })
         let memory = cardMemory(on: today.day, calendar: calendar)
+        let weekInput = week.map {
+            SleepWeekInput(week: $0, memory: weekMemory(babyID: babyID, scheduleBedtimeMinutes: current.bedtimeMinutes,
+                                                        calendar: calendar),
+                           today: today.day, calendar: calendar)
+        }
         let now = SleepNow.read(today: today, row: SleepUsualTable.row(month: correctedMonth),
-                                schedule: current, scheduleCheckDue: scheduleCheckDue,
-                                newAge: newAge, dismissed: dismissed, memory: memory)
+                                schedule: current, fit: fit, scheduleCheckDue: scheduleCheckDue,
+                                newAge: newAge, lapseDue: mode == .table && (kept.lapse || isLapseNoticeDue),
+                                dismissed: dismissed, memory: memory, week: weekInput)
         if now.memory != memory { setCardMemory(now.memory, day: today.day, calendar: calendar) }
         return now
     }

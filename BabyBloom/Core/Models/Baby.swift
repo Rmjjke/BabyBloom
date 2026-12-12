@@ -135,7 +135,7 @@ final class Baby {
     static func correctedBirthDate(birthDate: Date,
                                    gestationalWeeks: Int?,
                                    now: Date = AppClock.now) -> Date {
-        let ageInDays = ageCalendar.dateComponents([.day], from: birthDate, to: now).day ?? 0
+        let ageInDays = days(from: birthDate, to: now)
         guard isPreterm(gestationalWeeks: gestationalWeeks),
               let weeks = gestationalWeeks,
               ageInDays <= correctionCutoffDays else {
@@ -147,12 +147,18 @@ final class Baby {
         return ageCalendar.date(byAdding: .day, value: offsetDays, to: birthDate) ?? birthDate
     }
 
+    /// Whole days and months between the two calendar days: the age steps at
+    /// midnight, not at the hour of birth. A baby born at 20:00 turned six
+    /// months at 20:00, and the plan, its reminders and the bedtime made that
+    /// morning stood on the five-month row until then.
     private static func days(from date: Date, to end: Date = AppClock.now) -> Int {
-        ageCalendar.dateComponents([.day], from: date, to: end).day ?? 0
+        ageCalendar.dateComponents([.day], from: ageCalendar.startOfDay(for: date),
+                                   to: ageCalendar.startOfDay(for: end)).day ?? 0
     }
 
     static func months(from date: Date, to end: Date = AppClock.now) -> Int {
-        ageCalendar.dateComponents([.month], from: date, to: end).month ?? 0
+        ageCalendar.dateComponents([.month], from: ageCalendar.startOfDay(for: date),
+                                   to: ageCalendar.startOfDay(for: end)).month ?? 0
     }
 
     /// The number and its word are joined by a no-break space, so a wrapped

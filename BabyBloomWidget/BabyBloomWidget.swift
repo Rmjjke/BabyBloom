@@ -161,7 +161,8 @@ struct BabyBloomProvider: TimelineProvider {
             nextFeedingTime: nextFeed,
             runningFeedStart: runningFeed?.startTime,
             runningFeedTitle: runningFeed.map(TimerTitle.of),
-            pinnedNow: AppClock.isPinned ? now : nil
+            pinnedNow: AppClock.isPinned ? now : nil,
+            pinTicks: AppClock.pinTicks
         )
     }
 }
@@ -176,7 +177,7 @@ extension BabyBloomProvider {
         let descriptor = FetchDescriptor<SleepEntry>(predicate: #Predicate { $0.startTime >= since })
         let pieces = ((try? ctx.fetch(descriptor)) ?? []).map(SleepPiece.init)
         return SleepDays.lastSleep(pieces, rule: baby.sleepJoinRule, now: now, calendar: .current)
-            .map { DurationText.minutes(Int($0) / 60) }
+            .map { DurationText.elapsed($0) }
     }
 }
 

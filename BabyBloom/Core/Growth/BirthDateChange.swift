@@ -68,7 +68,7 @@ enum BirthDateChange {
     /// 2026-09-05.
     static func latestSelectableBirthDate(entries: [GrowthEntry],
                                           oldBirthDate: Date,
-                                          now: Date = Date(),
+                                          now: Date = AppClock.now,
                                           calendar: Calendar = .current) -> Date {
         let earliestOther = entries
             .filter { !calendar.isDate($0.date, inSameDayAs: oldBirthDate) }
@@ -92,7 +92,7 @@ enum BirthDateChange {
     static func commit(selected: Date,
                        oldBirthDate: Date,
                        entries: [GrowthEntry],
-                       now: Date = Date(),
+                       now: Date = AppClock.now,
                        calendar: Calendar = .current) -> Date {
         min(selected, latestSelectableBirthDate(entries: entries,
                                                 oldBirthDate: oldBirthDate,
