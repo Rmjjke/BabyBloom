@@ -731,9 +731,109 @@ Both are device settings. They are rows in the Appearance section of Settings, u
 | Age | glyph `calendar`. Choices: **"Automatic"** (the default; days, then weeks, then months, as today), **"Months and Days"** ("3 months 12 days"; under a month, days only), and **"Months with a Decimal"** ("3.4 months"; under a month as Automatic) †. Each choice's second line is the current baby's age in that format, or a sample age before a baby exists. "Months with a Decimal" is listed only in a language whose plural rules have a form for a decimal |
 
 - **Time Entry applies to every hour-minute field** in the app: the sleep, feeding, dose, diaper, event and growth fields, the schedule's times, My schedule, the reminders. The date part of a date-and-time field does not change, and the birth date keeps its calendar.
-- **"Keypad"** is the system's typed time field (the inline hour-and-minute picker, which takes the number pad) if the system gives one on iOS 17 and on iOS 26. If it does not, the look of a typed field is a separate question, not part of this note.
+- **"Keypad"** puts the typed time field (`BBTypedTimeField`, § 3.3.1) in place of the time part of each of those fields. The system has none: on iOS 26.3 the inline hour-and-minute picker draws the compact chip, and a tap on it opens wheels.
 - **Age applies wherever the age is written as words**: Home's header, the baby row in Settings, the export and the doctor's PDF. The months in the age table's rows and the plan's notices keep their own words.
 - **An age with two numbers is two plural families** joined by a pattern per language ("3 months 12 days", «3 месяца 12 дней»), never a number glued to a word.
+
+#### 3.3.1 The typed time field (`BBTypedTimeField`)
+
+One field, the same in every place. The time is typed on the number pad and applied when the entry ends. It takes the value, the range and the step of the system field it replaces, so a time Keypad accepts is a time Wheels could reach, and the other way round.
+
+**Where it goes.** No row changes its layout between Wheels and Keypad: the field takes the time chip's box and place.
+
+| place | Wheels (as on main) | Keypad |
+|---|---|---|
+| date-and-time field (`BBLabeledDateTimePicker`): sleep start and end, diaper, event, dose | one system picker, the date and the time chips side by side; stacked (the date, sm 8 below it the time, each at the label's x) from AX1, or where the pair misses after the steps of `BBFirstFit` (the pair, the pair capped at xxLarge, stacked) | the system's date chip (`.date`, the same range) and the field side by side, with the system pair's own gap between the chips; stacked the same way and at the same sizes. The fit steps and `BBFitsByTextSize` measure and cap the field as they do the time chip |
+| wake time and bedtime (`BBScheduleTimes`) | the title leading, a spacer of sm 8 at least, the chip `fixedSize()` trailing; the stacked fallback | the field in the chip's place, `fixedSize()` |
+| My schedule's nap rows (`BBNapTimeField`) | the compact picker, a 5-minute step, the row's "Clear" or "Set" after it | the field in the chip's place, with the same step and range |
+| a reminder's time (the reminder editor) | "Time" leading, the chip `fixedSize()` trailing, 00:00 to 23:59 | the field in the chip's place |
+| feeding, growth | no time field (a feed saves the time it starts; growth takes a date only) | nothing; a time field added later takes the setting |
+
+**At rest** the field is the chip:
+
+| part | spec |
+|---|---|
+| box | hugs its text, as the chip does. The chip on iOS 26.3, "09:00" at Large: 70 × 36 pt (±1). Padding at Large 12 at the sides, 8 at the top and bottom, both scaled with `.body` |
+| shape | iOS 26: a capsule. iOS 17 and 18: the chip's rounded rectangle, its corner measured on an iOS 17 runtime |
+| fill | the chip's own, the system's tertiary fill (118, 118, 128 at 12 % in light and 24 % in dark; over BBSurface in light 239, 239, 240), so the field and the date chip beside it are one fill in every mode, Increase Contrast included (proposed: the one system colour in the app's views) |
+| text | the system font (SF Pro, the chip's; not rounded), 17 regular relative to `.body`, 20.0 pt line, letter-spacing 0, monospaced digits, BBTextPrimary, centred, one line, never cut or scaled down |
+| value | the locale's short time on the device's clock, as the chip writes it ("09:00", "9:00 AM", «09:00»); the AM or PM symbol where the locale's format puts it (after the digits in en, before them in ko, ja and zh) |
+| behind it | BBSurface in every place listed. The two lighter texts of an entry need it: BBTextSecondary and BBPrimary read 4.87 / 4.62 and 4.87 / 4.65 on the fill over BBSurface, and 4.47 over BBBackground in light |
+
+**Text sizes and 320 pt.** The text follows the app's sizes up to AX2: 17, 19, 21 and 23 from Large to xxxLarge, 28 at AX1, 33 at AX2, the padding with it. At AX2 "00:00" is about 136 wide and a 12-hour value ("12:00 PM") about 190. On a 320 pt phone a card's content is 256 (320 − 2 × 16 − 2 × 16): the date-and-time field is stacked from AX1 and the field stands alone on its line, whole. The schedule rows go to their stacked form at the sizes they do with the chip, since the field measures the same. The check: the field's frame matches the chip's within 1 pt at Large, xxxLarge, AX1 and AX2, in en and de, on both clocks, on a 320 pt and a 402 pt width.
+
+**States.**
+
+| state | the field | around it |
+|---|---|---|
+| at rest | the value in BBTextPrimary | — |
+| in focus (a tap anywhere on the box) | the value in BBPrimary, as the chip's text takes the tint while its wheels are open. The whole value is taken: the first digit replaces it | the number pad rises with a bar above it: AM \| PM leading (12-hour clock only), "Done" † trailing. The screen scrolls the row clear of the pad, as the system does. On iPad the numbers keyboard; a letter typed is not taken |
+| typing | the preview: what an end now would give, in the locale's format. The typed digits in BBTextPrimary; what is filled in (a leading zero, ":00", the AM or PM) in BBTextSecondary; the system caret in BBPrimary after the last typed digit. From focus to the end the box keeps the width of the widest value on its clock ("00:00", "12:00 PM"), so typing never moves it | as in focus |
+| wrong | the typed digits stay, BBTextPrimary, and a 2 pt stroke of BBAlert inside the box's edge | the reason line under the row (below); the pad stays |
+| done | the new value in BBTextPrimary, the rest look | the pad goes, unless focus moved to another field |
+
+The colours change at once, with no animation and no shake.
+
+**Reading the digits.** An end applies this reading; the preview shows it while typing.
+
+| typed | read as | examples |
+|---|---|---|
+| nothing | the value as it was (on a 12-hour clock, with the bar's half) | — |
+| 1 digit | that hour, minutes 00 | "9" → 09:00 |
+| 2 digits, 00 to 23 | that hour, minutes 00 | "21" → 21:00; "07" → 07:00 |
+| 2 digits, 24 to 99 | the first is the hour, the second the tens of minutes | "75" → 07:50; "96" → 9:60, not a time |
+| 3 digits | h:mm | "930" → 09:30; "123" → 01:23 |
+| 4 digits | hh:mm | "2145" → 21:45; "0905" → 09:05 |
+| a 5th digit | the key does nothing | — |
+
+- Delete takes the last typed digit away; on the taken value it empties the entry.
+- **Not a time:** an hour over 23 or minutes over 59 ("24", "2400", "1260", "96").
+- **A 12-hour clock** reads the same digits, and the bar's AM \| PM gives the half. An hour of 1 to 12 takes the control's half; 12 AM is midnight and 12 PM noon. An hour of 0 is 12 AM, and an hour of 13 to 23 is that hour after noon ("0" → 12:00 AM, "1430" → 2:30 PM): the control moves to match as the digits are read. The control starts on the value's half; changing it changes the preview and never ends the entry.
+
+**Range and step.**
+
+- The field takes the range of the field it replaces. In a date-and-time field the time's bounds are that range cut to the chosen date: a dose today, with its range up to now, reads 00:00 to now; on yesterday's date, 00:00 to 23:59.
+- **My schedule's 5-minute step:** at the end the minutes go to the nearest multiple of 5 (1 and 2 down, 3 and 4 up, 58 and 59 to the next hour; 23:58 and 23:59 to 23:55), then the range is checked. The field shows the rounded value; a rounding is not a wrong entry.
+- **A time the clock skips** on the chosen date (the hour a summer-time change jumps over) is a wrong entry. A time the clock shows twice takes the first. The schedule's and the reminders' times are wall-clock minutes, so they have neither.
+
+**How an entry ends** (numbered for the tests):
+
+1. An entry ends with "Done", Return on a hardware keyboard, Save on the screen, a tap outside the field, focus moving to another field (Tab included), or the pad swiped away. Escape on a hardware keyboard drops the entry: no change.
+2. An entry that reads as a time inside the range, after the step, is applied at once and the field shows it. Nothing is applied while typing: the plan, the screen's checks and Save read the value only after the end.
+3. An entry with nothing typed ends with no change (on a 12-hour clock, the bar's half applies) and no line.
+4. A wrong entry ended by "Done", Return or Save does not end: the pad stays, the digits stay and are taken (the next digit starts again), the field shows its wrong state, the reason line appears, one error haptic plays (`UINotificationFeedbackGenerator`, `.error`) and VoiceOver announces the reason. Save saves nothing.
+5. A wrong entry ended any other way puts the field back to the value it had; the reason line appears under the row and one error haptic plays.
+6. The reason line stays until the field takes focus again, its value changes another way (the date chip, "Clear") or the screen closes. It never times out.
+7. Cancel, or closing the screen, drops an entry as it drops any change not saved.
+8. The date chip keeps the range. A date change that puts the time outside it moves the time to the bound, as the system field does, and the field shows the moved value.
+
+**The reason line**, xs 4 under the line that holds the field (under the field's own line when the date-and-time field is stacked): `exclamationmark.circle.fill`, 13 semibold, BBAlert, centred on the first line; sm 8 after it the text, label type (13 regular rounded relative to `.footnote`, 15.3 pt line, letter-spacing 0), BBTextPrimary, leading, wrapping with no limit. The words: "Enter a time between %1$@ and %2$@." †, the two bounds in the field's clock (not a time: 00:00 and 23:59, or 12:00 AM and 11:59 PM; outside the range: the range's bounds on that date); a skipped time: "This time is skipped. Choose another time." (the existing words of the sleep checks). The row grows by the line only while it stands; at rest nothing is reserved for it.
+
+**Contrast**, light / dark, the fill laid over BBSurface:
+
+| part | pair | light | dark |
+|---|---|---|---|
+| value, typed digits | BBTextPrimary on the fill | 12.38 | 10.61 |
+| filled-in parts | BBTextSecondary on the fill | 4.87 | 4.62 |
+| the value in focus | BBPrimary on the fill | 4.87 | 4.65 |
+| wrong stroke (non-text, 3:1) | BBAlert on the fill / on BBSurface | 3.15 / 3.64 | 4.17 / 5.53 |
+| reason glyph (non-text) | BBAlert on BBSurface | 3.64 | 5.53 |
+| reason text | BBTextPrimary on BBSurface | 14.28 | 14.07 |
+
+**VoiceOver.**
+
+- **Label:** the label the time chip has on main, unchanged ("Time", "Start", "End", the nap row's name, the schedule row's title).
+- **Value:** at rest, the time as the locale reads it; during an entry, the preview read as a time.
+- **Hint:** "Type the time with numbers." (the Keypad choice's own line in Settings).
+- **Traits:** a text field; a double tap starts the entry. The date chip beside it keeps its own label and value.
+- **The reason line** is its own element after the field, announced once when it appears, not again on focus.
+- **The bar:** "Done" is a button; AM \| PM a segmented control in the locale's symbols.
+
+**Identifiers.** The field takes the id the time chip has in the stacked form (`sleep.start.clock`, `sleep.end.clock`, `dose.clock`, `sleepreminders.edit.time`, the schedule rows' and the nap rows' ids as they are); the date chip keeps the pair's (`sleep.start`, `dose.time`). The diaper and event fields have none on main: `diaper.time` and `diaper.clock`, `event.time` and `event.clock`. The bar: `time_entry.done`, `time_entry.am_pm`. The reason line: the field's id with `.reason`.
+
+**Words.** Reused: the hint (the Keypad choice's line), the skipped-time sentence, the locale's time format and AM and PM symbols (the system's). Possible words, not final: "Done" † (the bar's button; "Done" stands today only in the day plan's words, so the field needs a shared key) and "Enter a time between %1$@ and %2$@." †. No other word.
+
+**Not in it:** wheels, a popover, a stepper, a clock face, a value applied while typing, a colour for a wrong entry other than the stroke and the glyph.
 
 ### 3.4 The widget's sleep button
 
@@ -875,6 +975,7 @@ Day rhythm is the third part of the Rhythm screen (§ 2.4). It shows how close e
 | chronic note | while a run holds | — | — |
 | key line, calendar, key | yes | — | — |
 | "Not enough full days yet" | in place of the calendar, when no date of the range has a figure | — | — |
+| the more-days line | while the calendar stands and the next date still lacks reference days | — | — |
 | pattern cards | each that applies | — | — |
 | "About Day Rhythm" | yes | — | — |
 | locked card | — | the whole part | — |
@@ -886,9 +987,10 @@ While Premium is not yet known (§ 1.1), the part draws nothing under the picker
 
 1. **The chronic note** (§ 4.6), only while a run holds.
 2. **The key line**, md 16 below the note, or first: "How close each day came to your baby's usual day. Only days logged in full." (working). Label type, 13 regular rounded relative to `.footnote`, 15.3 pt line, letter-spacing 0, BBTextSecondary on BBBackground, leading, wrapping with no limit.
-3. **The calendar card** (§ 4.3), sm 8 below the key line. With no figure in its whole range, the "Not enough full days yet" card (§ 4.5) stands in its place.
-4. **The pattern cards** (§ 4.7), lg 24 below, under a `BBSectionHeader`, only when one applies.
-5. **"About Day Rhythm"**, lg 24 below: its own `bbCard()` with one whole-row button, as "How This Plan Works" on the plan screen (§ 12.7 of the 1.5 note). It opens the info sheet (§ 4.8).
+3. **The more-days line**, xs 4 below the key line: "Log 4 more full days to see Day Rhythm for new days." Label type, 13 regular rounded relative to `.footnote`, 15.3 pt line, letter-spacing 0, BBTextSecondary on BBBackground (5.12 / 6.82), leading, wrapping with no limit. The count is the one of § 4.5: (3 − r) + 1, where r is the next date's reference days, so it reads 4, 3 or 2. The line is absent when 3 − r is 0, and while the § 4.5 card stands. It is there in the grid and in the list form (§ 4.11).
+4. **The calendar card** (§ 4.3), sm 8 below the more-days line, or below the key line when the line is absent. With no figure in its whole range, the "Not enough full days yet" card (§ 4.5) stands in its place.
+5. **The pattern cards** (§ 4.7), lg 24 below, under a `BBSectionHeader`, only when one applies.
+6. **"About Day Rhythm"**, lg 24 below: its own `bbCard()` with one whole-row button, as "How This Plan Works" on the plan screen (§ 12.7 of the 1.5 note). It opens the info sheet (§ 4.8).
 
 The part sits in the Rhythm screen's column: md 16 at the sides on a phone, the readable column on iPad (§ 2.3, § 4.10). Every gap is a spacing token; nothing here sets a gap of its own.
 
@@ -915,7 +1017,7 @@ One month at a time, in one `bbCard()` (md 16 padding, full column width: conten
 
 **Range.** The calendar opens on the current month every time; the month shown is not stored. It goes back to the month of the first sleep record, at most the month that holds the 120th day before today (the reach of Days, § 2.5). It never goes past the current month.
 
-**Weekday row**, sm 8 below the month row: the locale's very short weekday symbols, starting on the locale's first weekday. 11 pt rounded, fixed size, BBTextSecondary, centred on each column, 13 tall. VoiceOver skips it: each date says its weekday.
+**Weekday row**, sm 8 below the month row: the locale's very short weekday symbols, starting on Monday in every language, not on the locale's first weekday. 11 pt rounded, fixed size, BBTextSecondary, centred on each column, 13 tall. VoiceOver skips it: each date says its weekday.
 
 **The grid**, xs 4 below the weekday row: seven equal columns, no spacing (36.6 each on a 320 pt phone, 44.4 on a 375 pt phone), as many week rows as the month needs (4 to 6). A date of the next or the previous month is an empty place. Each date is one **day cell**.
 
@@ -990,8 +1092,8 @@ A tap on a date with a figure opens the **day review** as a sheet. Rows in Days 
 When no date in the calendar's range has a figure, one `bbCard()` stands in the calendar's place; the key line stays above it.
 
 - **Title:** "Not enough full days yet" (the Trends card's text), action type, BBTextPrimary, a header.
-- **Text**, xs 4 below: "Day rhythm compares each day with your baby's usual days. 2 more days logged in full to go." (working; a plural family on the days still needed). Text type, BBTextSecondary, wrapping.
-- **No number, no calendar, no empty grid, no greyed figure.** The count is how many more days logged in full the next date needs for a figure (3 less its reference days).
+- **Text**, xs 4 below: "Day Rhythm compares each day with your baby's usual days. Log 3 more full days to see it." (a plural family on the count). Text type, BBTextSecondary, wrapping.
+- **No number, no calendar, no empty grid, no greyed figure.** The count is (3 − r) + 1, where r is the next date's reference days: it reads 4 to 1, never 0. The more-days line (§ 4.2) gives the same count.
 - **Pattern cards** still show when one applies (§ 4.7). "About Day Rhythm" stays.
 - **Once one date has a figure**, the calendar takes the card's place. A date with a figure may then stand beside earlier dates with none: those are plain cells (§ 4.3).
 
@@ -1001,7 +1103,7 @@ When the last 3 days logged in full in a row were each under, or each over, what
 
 | part | spec |
 |---|---|
-| look | the notice card (`BBNoticeCard`, design system § 7) as it is: `bbCard()`, a leading column sm 8 apart |
+| look | Day rhythm's own view with the faces of the notice card (`BBNoticeCard`, design system § 7): `bbCard()`, a leading column sm 8 apart, the notice's title and text styles, no control |
 | parts | a title and a text. Working words, night and shorter: title "Shorter nights lately", text "Night sleep has been shorter than is usual at this age on the last few days." † Six texts in all, each its own key pair: night, total and day sleep, each shorter and longer |
 | no | figure, count of days, cause, advice, doctor line, value rows, action, menu or close. The info sheet carries the line that the app does not replace the doctor's advice (§ 4.8) |
 | leaves | when the run ends. It is not stored and has no hidden state: it is there while the facts hold |
@@ -1078,7 +1180,7 @@ No new colour. Pairs, light / dark, from the colorsets with the alpha laid over 
 | month, key words, label, row names and values | BBTextPrimary on BBSurface | 14.28 | 14.07 |
 | figure line, basis, row lines 2 and 3 | BBTextSecondary on BBSurface | 5.62 | 6.12 |
 | month buttons, "About Day Rhythm" | BBPrimary on BBSurface | 5.62 | 6.16 |
-| key line | BBTextSecondary on BBBackground | 5.12 | 6.82 |
+| key line, more-days line | BBTextSecondary on BBBackground | 5.12 | 6.82 |
 
 - **The fills are steps, not signals.** Two light steps are close to the card (1.18 and 1.53), so a fill never carries a label alone: the mark does, at 3:1 or more on its own fill, and the words in the key, the list form and VoiceOver.
 - **Why `primary@0.30` and not darker:** at 0.35 the BBPrimary mark falls to 3.40 / 3.22 and at 0.40 to 3.14 / 2.91. 0.30 keeps the mark at 3.5:1 or more in both modes with room for rendering.
@@ -1089,7 +1191,7 @@ Budgets as in § 2.9: room ÷ (k × size), k 0.50 / 0.55 / 1.00 for Latin / Cyri
 
 | place (room) | one line at Large | per line at AX2 | over it |
 |---|---|---|---|
-| key line (288) | ≤ 44 / 40 / 22 | ≤ 24 / 22 / 12 | wraps; no limit |
+| key line, more-days line (288) | ≤ 44 / 40 / 22 | ≤ 24 / 22 / 12 | wraps; no limit |
 | month (256 − 88 = 168) | ≤ 22 / 20 / 11 | ≤ 12 / 11 / 6 | wraps; the buttons stay at the first line |
 | key words, below AX1 (256 − 28 = 228) | ≤ 35 / 32 / 17 | — (the list form) | wraps |
 | list form: date and state (256 − 28 − 8 − 13 − 8 = 199) | — | ≤ 15 / 13 / 7 | wraps |
@@ -1105,21 +1207,23 @@ Budgets as in § 2.9: room ÷ (k × size), k 0.50 / 0.55 / 1.00 for Latin / Cyri
 ### 4.14 VoiceOver and identifiers
 
 - **Month row:** the month is a header. The buttons read "Previous Month" and "Next Month" †, dimmed when disabled.
-- **A cell, or a list row:** one element. The label is the full date with its weekday. The value is the state: the label's words and then "Day rhythm 74"; or "not logged in full"; or "not enough days to compare yet"; or "today, so far". A date with a figure is a button with the hint "Opens the day review" †. A date after today is hidden. The mark and the swatch are hidden: the words say them.
+- **A cell, or a list row:** one element. The label is the full date with its weekday. The value is the state: the label's words and then "Day rhythm 74"; or "not logged in full"; or "not enough days to compare yet"; or the app's "Today" for today. A date with a figure is a button with the hint "Opens the day review" †. A date after today is hidden. The mark and the swatch are hidden: the words say them.
 - **Key:** hidden in the grid form; each cell says its label.
+- **More-days line:** one element, read after the key line, as plain text.
 - **Day review:** the label card is one element, read label first, then "Day rhythm 74", then the basis. Each of the three rows is one element: the name, the value, where it stands and the range.
 - **Chronic note:** one element, title then text, as a notice. It posts no announcement when the part opens.
 - **Pattern cards:** one element each, title then body. The section header is a header.
 - **Not enough** and **locked** cards: as in Trends (§ 2.10).
 - **Order** is the order on screen.
-- **Identifiers:** `rhythm.day_rhythm`; `rhythm.day_rhythm.chronic`, `rhythm.day_rhythm.key_line`, `rhythm.day_rhythm.month`, `rhythm.day_rhythm.month.previous`, `rhythm.day_rhythm.month.next`, `rhythm.day_rhythm.day.<yyyy-MM-dd>` (cell or list row), `rhythm.day_rhythm.key`, `rhythm.day_rhythm.not_enough`, `rhythm.day_rhythm.patterns`, `rhythm.day_rhythm.pattern.<kind>` (`naps`, `day_sleep`, `bedtime`), `rhythm.day_rhythm.about`, `rhythm.day_rhythm.locked`; `rhythm.review`, `rhythm.review.label`, `rhythm.review.figure`, `rhythm.review.<metric>` (`night`, `day`, `total`), `rhythm.review.about`; `rhythm.about`.
+- **Identifiers:** `rhythm.day_rhythm`; `rhythm.day_rhythm.chronic`, `rhythm.day_rhythm.key_line`, `rhythm.day_rhythm.more_days`, `rhythm.day_rhythm.month`, `rhythm.day_rhythm.month.previous`, `rhythm.day_rhythm.month.next`, `rhythm.day_rhythm.day.<yyyy-MM-dd>` (cell or list row), `rhythm.day_rhythm.key`, `rhythm.day_rhythm.not_enough`, `rhythm.day_rhythm.patterns`, `rhythm.day_rhythm.pattern.<kind>` (`naps`, `day_sleep`, `bedtime`), `rhythm.day_rhythm.about`, `rhythm.day_rhythm.locked`; `rhythm.review`, `rhythm.review.label`, `rhythm.review.figure`, `rhythm.review.<metric>` (`night`, `day`, `total`), `rhythm.review.about`; `rhythm.about`.
 
 ### 4.15 Texts
 
 - **No working text yet (†):** the three labels' final words; the six chronic notes beyond the first; the twelve pattern texts (a title and a body for each direction of the three kinds); the list form's states; the month buttons' VoiceOver labels and the cell's hint.
 - **Possible words, not final:** the key line, "Day rhythm" before the figure, the basis line, the row names, the three "usual for your baby" positions, "Usual for your baby: …", "About Day Rhythm" and its sheet, the locked card's title and teaser.
 - **Reused as they are:** "Not enough full days yet" (§ 2.6), "Last 7 days" (§ 1.8), "Today", the app's date and duration formats, `premium.locked_hint`, `premium.opens_a11y_hint`, the doctor line of "How This Plan Works".
-- **A count is a plural family:** "Compared with 7 days logged in full before it", "2 more to go", and every duration.
+- **As landed:** the "Not enough full days yet" card's text, "Day Rhythm compares each day with your baby's usual days. Log %d more full days to see it." (`rhythm.day_rhythm.not_enough_body`), and the more-days line, "Log %d more full days to see Day Rhythm for new days." (`rhythm.day_rhythm.more_days`). Both carry the one count (3 − r) + 1 (§ 4.5).
+- **A count is a plural family:** "Compared with 7 days logged in full before it", the two sentences above, and every duration.
 - **Never** "score", "/100", "points", "rating", "grade", a rank or a word that praises or blames the day, the baby or the parent, in any language. The labels describe the day.
 
 ### 4.16 Components
@@ -1129,7 +1233,7 @@ Budgets as in § 2.9: room ÷ (k × size), k 0.50 / 0.55 / 1.00 for Latin / Cyri
 | `BBRhythmDayCell` | new (§ 4.3) | a rounded box, the date's number, the label's mark; its swatch form for the key, the list and the day review |
 | Day rhythm calendar | new (§ 4.3, § 4.11) | `bbCard()`, the month row, a `LazyVGrid` of seven columns; the list form from AX1 |
 | day review | new (§ 4.4) | a sheet: `BBSteppedText`, `bbCard()`, the duration formatter |
-| `BBNoticeCard` | new place: Day rhythm's chronic note, with no corner control (§ 4.6) | as built |
+| chronic note | new (§ 4.6): Day rhythm's own view with the notice card's faces (`BBNoticeCard`), no control | `bbCard()`, the notice's title and text styles |
 | `BBLockedCard` | new place: Day rhythm (§ 4.9) | as built |
 | "About Day Rhythm" sheet | new (§ 4.8) | the shape of "How This Plan Works" |
 
