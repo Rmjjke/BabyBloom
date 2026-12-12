@@ -11,6 +11,8 @@ struct BBScheduleTimes: View {
     var identifierPrefix = "schedule"
     let onChange: (SleepScheduleEdit.Time, Int) -> Void
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @TimeEntryChoice private var entry
+    @State private var reasons: [SleepScheduleEdit.Time: String] = [:]
 
     var body: some View {
         row(.wake, label: "schedule.wake".l, identifier: identifierPrefix + ".wake")
@@ -29,6 +31,15 @@ struct BBScheduleTimes: View {
     }
 
     private func row(_ time: SleepScheduleEdit.Time, label: String, identifier: String) -> some View {
+        VStack(alignment: .leading, spacing: BBTheme.Spacing.xs) {
+            line(time, label: label, identifier: identifier)
+            if let reason = reasons[time] {
+                BBTypedTimeReason(text: reason, identifier: identifier)
+            }
+        }
+    }
+
+    private func line(_ time: SleepScheduleEdit.Time, label: String, identifier: String) -> some View {
         let picker = picker(time, label: label, identifier: identifier)
         return Group {
             if dynamicTypeSize.isAccessibilitySize {
@@ -64,7 +75,22 @@ struct BBScheduleTimes: View {
             .accessibilityHidden(true)
     }
 
+    @ViewBuilder
     private func picker(_ time: SleepScheduleEdit.Time, label: String, identifier: String) -> some View {
+        if entry == .keypad {
+            // The range is read at the entry's end from the schedule this
+            // body was drawn with; any change of it draws the body again.
+            let schedule = schedule
+            BBTypedTimeField(target: .minutes(value: schedule[time], range: { schedule.choices(for: time) }) {
+                onChange(time, $0)
+            }, identifier: identifier, label: label) { reasons[time] = $0 }
+            .accessibilityFocused(focus, equals: time)
+        } else {
+            wheels(time, label: label, identifier: identifier)
+        }
+    }
+
+    private func wheels(_ time: SleepScheduleEdit.Time, label: String, identifier: String) -> some View {
         let choices = schedule.choices(for: time)
         return DatePicker(label,
                           selection: Binding(get: { Self.date(schedule[time]) },
