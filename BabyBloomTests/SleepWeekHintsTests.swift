@@ -292,6 +292,33 @@ final class SleepWeekHintsSeedTests: XCTestCase {
         }
     }
 
+    // MARK: The actions
+
+    /// Each action stores the schedule it names, from Home, and the hint it
+    /// answered has nothing left to say.
+    func testTheActionsStoreTheirSchedule() throws {
+        let naps = try store(.napTransition, manualNaps: 3)
+        let (napsMoment, napsHint) = try firstMoment(naps, showing: .fewerNaps)
+        guard case .fewerNaps(let offer) = napsHint else { return XCTFail("\(napsHint)") }
+        let napsModel = model(naps)
+        napsModel.refresh(now: napsMoment)
+        napsModel.setNaps(offer.to, now: napsMoment)
+        XCTAssertEqual(naps.baby.sleepNapCountManual, offer.to)
+        if case .hint(let shown)? = try notice(naps, at: napsMoment) { XCTAssertNotEqual(shown.kind, .fewerNaps) }
+
+        let wake = try store(.wakeShift)
+        let (wakeMoment, wakeHint) = try firstMoment(wake, showing: .weekWake)
+        guard case .weekWake(.shift(_, let wakeMinutes, let bedtimeMinutes)) = wakeHint else {
+            return XCTFail("\(wakeHint)")
+        }
+        let wakeModel = model(wake)
+        wakeModel.refresh(now: wakeMoment)
+        wakeModel.moveBoth(wake: wakeMinutes, bedtime: bedtimeMinutes, now: wakeMoment)
+        XCTAssertEqual(wake.baby.sleepWakeMinutes, wakeMinutes)
+        XCTAssertEqual(wake.baby.sleepBedtimeMinutes, bedtimeMinutes)
+        if case .hint(let shown)? = try notice(wake, at: wakeMoment) { XCTAssertNotEqual(shown.kind, .weekWake) }
+    }
+
     func testHideForTodayOnTheBedtimeShiftIsAlsoItsNo() throws {
         let store = try store(.bedtimeShift)
         let (moment, hint) = try firstMoment(store, showing: .weekBedtime)

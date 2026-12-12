@@ -210,11 +210,27 @@ final class HomeSleepModel {
     /// default: the parent chose it by name. Home holds no unsaved times, so
     /// one that has stopped fitting brings the notice back with a new time.
     func moveBedtime(to minutes: Int, now: Date = AppClock.now) {
+        save(now: now) { $0.bedtimeMinutes = minutes }
+    }
+
+    func setNaps(_ count: Int, now: Date = AppClock.now) {
+        save(now: now) { $0.napCount = count }
+    }
+
+    func moveBoth(wake: Int, bedtime: Int, now: Date = AppClock.now) {
+        save(now: now) {
+            $0.wakeMinutes = wake
+            $0.bedtimeMinutes = bedtime
+        }
+    }
+
+    /// Only to the baby the notice was read for: another may be first by now.
+    private func save(now: Date, _ change: (inout SleepScheduleEdit.Saved) -> Void) {
         let context = context()
         if let baby = SleepPlanReading(in: context, settings: settings, now: now)?.baby,
            baby.id == reading?.babyID {
             var saved = SleepScheduleEdit.Saved(baby)
-            saved.bedtimeMinutes = minutes
+            change(&saved)
             SleepScheduleStore.save(saved, to: baby, from: .home, in: context)
         }
         refresh(now: now)
