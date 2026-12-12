@@ -1167,6 +1167,6 @@
   "widget.description_sleep": "Hvor længe babyen har været vågen eller sovet, og en knap til at registrere start og slut på en søvn",
   "widget.description_medium_sleep": "Madninger og søvn med et blik og knapper til at starte en madning og registrere en søvn",
   "widget.refusal.running": "En søvn er allerede startet.",
-  "widget.refusal.overlap": "Ikke stoppet: overlapper anden søvn.",
+  "widget.refusal.overlap": "Ikke stoppet: overlapper søvn.",
   "widget.refusal.ended": "Denne søvn er allerede slut."
 }

@@ -1167,6 +1167,6 @@
   "widget.description_sleep": "Hvor lenge babyen har vært våken eller sovet, og en knapp for å loggføre start og slutt på en søvn",
   "widget.description_medium_sleep": "Mating og søvn med ett blikk, og knapper for å starte en mating og loggføre en søvn",
   "widget.refusal.running": "En søvn har allerede startet.",
-  "widget.refusal.overlap": "Ikke stoppet: overlapper annen søvn.",
+  "widget.refusal.overlap": "Ikke stoppet: overlapper søvn.",
   "widget.refusal.ended": "Denne søvnen er allerede avsluttet."
 }

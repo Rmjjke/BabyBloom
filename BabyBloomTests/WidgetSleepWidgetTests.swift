@@ -16,13 +16,14 @@ final class WidgetSleepWidgetTests: XCTestCase {
         FitLanguage.restore()
     }
 
-    /// The line's room on the 375 pt phone the widget is drawn for, at the
-    /// 16 pt margin: the small's 116 pt content, and the medium's right
-    /// column inside its 2 pt padding and beside the 20 pt gap. The 10.2"
-    /// iPad's small widget (109 pt) is narrower still and is not held to it.
+    /// The line's room at the 16 pt margin: on the 375 pt phone, the small's
+    /// 116 pt content and the medium's right column inside its 2 pt padding
+    /// and beside the 20 pt gap; and the 10.2" iPad's small, the narrowest
+    /// widget the line is drawn in.
     private static let slots: [(family: String, width: CGFloat)] = [
         ("small", 148 - 32),
         ("medium", (321 - 32 - 4 - 20) / 2),
+        ("10.2-inch iPad small", 141 - 32),
     ]
 
     /// Each refusal line fits its two lines at its smallest scale. Measured

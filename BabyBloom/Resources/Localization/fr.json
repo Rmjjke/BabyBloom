@@ -1192,6 +1192,6 @@
   "widget.description_sleep": "Le temps d’éveil ou de sommeil de bébé, et un bouton pour enregistrer le début et la fin d’un sommeil",
   "widget.description_medium_sleep": "Repas et sommeil en un coup d’œil, avec des boutons pour démarrer un repas et enregistrer un sommeil",
   "widget.refusal.running": "Un sommeil a déjà commencé.",
-  "widget.refusal.overlap": "Non arrêté : chevauche un autre sommeil.",
+  "widget.refusal.overlap": "Non arrêté : chevauchement.",
   "widget.refusal.ended": "Ce sommeil est déjà terminé."
 }
