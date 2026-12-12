@@ -1178,6 +1178,8 @@
   "settings.time_entry.wheels_line": "Faites défiler pour choisir l’heure et les minutes.",
   "settings.time_entry.keypad": "Clavier numérique",
   "settings.time_entry.keypad_line": "Saisissez l’heure avec des chiffres.",
+  "time_entry.done": "OK",
+  "time_entry.range_fmt": "Saisissez une heure entre %1$@ et %2$@.",
   "settings.age_format": "Format de l’âge",
   "settings.age_format.auto": "Automatique",
   "settings.age_format.months_days": "Mois et jours",

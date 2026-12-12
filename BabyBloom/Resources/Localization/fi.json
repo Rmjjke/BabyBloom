@@ -1154,6 +1154,8 @@
   "settings.time_entry.wheels_line": "Vieritä tunti ja minuutti.",
   "settings.time_entry.keypad": "Näppäimistö",
   "settings.time_entry.keypad_line": "Kirjoita aika numeroilla.",
+  "time_entry.done": "Valmis",
+  "time_entry.range_fmt": "Kirjoita aika väliltä %1$@–⁠%2$@.",
   "settings.age_format": "Iän muoto",
   "settings.age_format.auto": "Automaattinen",
   "settings.age_format.months_days": "Kuukaudet ja päivät",

@@ -1154,6 +1154,8 @@
   "settings.time_entry.wheels_line": "Rul til time og minut.",
   "settings.time_entry.keypad": "Taltastatur",
   "settings.time_entry.keypad_line": "Skriv tiden med tal.",
+  "time_entry.done": "OK",
+  "time_entry.range_fmt": "Skriv et tidspunkt mellem %1$@ og %2$@.",
   "settings.age_format": "Aldersformat",
   "settings.age_format.auto": "Automatisk",
   "settings.age_format.months_days": "Måneder og dage",

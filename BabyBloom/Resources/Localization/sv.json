@@ -1154,6 +1154,8 @@
   "settings.time_entry.wheels_line": "Rulla till timme och minut.",
   "settings.time_entry.keypad": "Knappsats",
   "settings.time_entry.keypad_line": "Skriv tiden med siffror.",
+  "time_entry.done": "Klar",
+  "time_entry.range_fmt": "Skriv en tid mellan %1$@ och %2$@.",
   "settings.age_format": "Åldersformat",
   "settings.age_format.auto": "Automatiskt",
   "settings.age_format.months_days": "Månader och dagar",

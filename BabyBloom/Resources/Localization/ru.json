@@ -1205,6 +1205,8 @@
   "settings.time_entry.wheels_line": "Листайте часы и минуты до нужного времени.",
   "settings.time_entry.keypad": "Клавиатура",
   "settings.time_entry.keypad_line": "Наберите время цифрами.",
+  "time_entry.done": "Готово",
+  "time_entry.range_fmt": "Введите время от %1$@ до %2$@.",
   "settings.age_format": "Формат возраста",
   "settings.age_format.auto": "Автоматически",
   "settings.age_format.months_days": "Месяцы и дни",

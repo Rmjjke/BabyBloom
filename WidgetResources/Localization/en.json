@@ -1153,6 +1153,8 @@
   "settings.time_entry.wheels_line": "Scroll to the hour and minute.",
   "settings.time_entry.keypad": "Keypad",
   "settings.time_entry.keypad_line": "Type the time with numbers.",
+  "time_entry.done": "Done",
+  "time_entry.range_fmt": "Enter a time between %1$@ and %2$@.",
   "settings.age_format": "Age Format",
   "settings.age_format.auto": "Automatic",
   "settings.age_format.months_days": "Months and Days",
