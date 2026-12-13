@@ -101,7 +101,7 @@ It shows **only** with Premium, the fit on and no time fixed in My schedule, whi
 
 ### 1.4 The mark
 
-A caption, "Fitted to your baby" (working), with a glyph. It shows **only when the strip is gone** (3 full days or more) **and** the fitted plan differs from the table's plan. When the two are the same, nothing shows: the plan is the usual one and needs no mark.
+A caption, "This plan is fitted to your baby." (as built, en; `dayplan.mark`), with a glyph. It shows **only when the strip is gone** (3 full days or more) **and** the fitted plan differs from the table's plan. When the two are the same, nothing shows: the plan is the usual one and needs no mark.
 
 | part | spec |
 |---|---|
@@ -137,8 +137,8 @@ A free parent sees one `BBLockedCard` in the place of Tomorrow, at any hour. It 
 | part | spec |
 |---|---|
 | component | `BBLockedCard` as it is (design system § 7): the title, then the lock row with `lock.fill` in BBPrimary and up to three lines. The shell is md 16 padding, BBSurface, radius lg and the `card` shadow. The whole card is one button to the paywall |
-| title (working) | "Tomorrow and a fitted plan" |
-| teaser (working) | "See tomorrow's plan. After 3 days of logged sleep, the plan can fit your baby." It promises **no change on the day of purchase** |
+| title (as built, en) | "Tomorrow and a fitted plan" (`dayplan.locked_title`) |
+| teaser (as built, en) | "See tomorrow's plan. After 3 full days of logged sleep, the plan can fit your baby." (`dayplan.locked_teaser`). It promises **no change on the day of purchase**, so it stays the same however many days are logged, after a lapse too |
 | hint | `premium.locked_hint`, as everywhere |
 | reason line | none |
 | tap | opens the paywall as a sheet. Closing the sheet returns to the plan screen at the same scroll position |
@@ -193,7 +193,7 @@ When Premium ends, the plan goes back to the table's plan at its next rebuild, a
 | part | spec |
 |---|---|
 | place in the order | after the new-age notice and before "Some sleeps may be missing": the fit, "Check your schedule", the new age, **the lapse**, missing sleeps, the hints |
-| parts (working) | title "The plan follows the usual times again" · text "Without Premium, the plan uses the usual times for this age, not the baby's last days. All records are kept." |
+| parts (as built, en) | title "Back to the plan for this age" (`notice.lapse_title`) · text "Without Premium, the plan uses the times usual at this age, not your baby's last days. All records are kept." (`notice.lapse_body`) |
 | action | **none**. It does not open the paywall, because Home sells nothing beyond the offer card's rule |
 | close | its own ×, the `BBNoticeCard` close, with a VoiceOver label that names it † |
 | leaves by | the close, or it is marked seen once it has been on screen, as the new-age notice is. It is not shown again for the same lapse |
@@ -224,9 +224,9 @@ A section of its own, **directly under "Naps"** and before "Preview", because it
 
 | part | spec |
 |---|---|
-| row | `SettingsSwitchRow` as built: title "Fit to Your Baby" (working), the glyph `sparkles` (as the mark), and its line: "Nap lengths and the time between sleeps follow the last 7 full days. Wake time and bedtime stay as you set them." Beside the switch while every word fits, else under it, as the row already does |
+| row | `SettingsSwitchRow` as built: title "Fit to Your Baby" (as built, en; `schedule.fitted_switch`), the glyph `sparkles` (as the mark), and its line: "Naps and the time between sleeps follow the last 7 full days. Wake time and bedtime stay as you set them." (`schedule.fitted_hint`). Beside the switch while it fits, else under it, and under at every accessibility size, as the row already does; the glyph and the title take the settings label's own shapes, so at AX2 on 320 pt in fi the glyph stands on its own line above the title |
 | default | **on**; a device setting: it belongs to this phone, not to the baby's record, so a second parent's phone keeps its own (in code at 685888b: kept in the App Group defaults; a stored value, else on) |
-| footer | only while a time is fixed in My schedule: "Paused while times are fixed in My schedule." † (text, BBTextSecondary). The switch keeps its value and stays operable; it takes effect when the times are freed |
+| footer | only while a time is fixed in My schedule: "Paused while your schedule has fixed times." (as built, en; `schedule.fitted_paused`) (text, BBTextSecondary). The switch keeps its value and stays operable; it takes effect when the times are freed |
 | off | the plan is the table's plan. The plan, Home, Tomorrow and the reminders follow at once. The strip and the mark leave the plan screen |
 | free parent | **no section at all**: no switch, no lock and no line. The screen is the 1.5 screen |
 | not yet known | no section, until the answer comes |
@@ -297,7 +297,7 @@ The texts of 1.6 are not written yet, so this section gives **budgets** and the 
 - **Possible words, not final:** the strip's three steps, "Fitted to your baby", "Tomorrow", the locked card's title and teaser, "Fit to Your Baby" with its line, every hint 9–12 text, action and "no", and the lapse notice. Each direction of a hint is a whole text of its own.
 - **Reused as they are:** "Sleep Schedule" (the Settings row's words), "How This Plan Works", "Wake time", "Night Sleep", "Time awake", "In your schedule", `premium.locked_hint`, `premium.opens_a11y_hint`.
 - **A count is a plural family:** "Set 2 Naps", "Keep 3 Naps" and "1 of 3 full days counted" each take one.
-- **The word "fitted"** stands only where the mark may show, and in the switch and the locked card, which describe the feature. No strip step uses it.
+- **The word "fitted"** stands only where the mark may show, and in the switch, the locked card and "How the Plan Works", which describe the feature. No strip step uses it. The How sheet follows the plan's mode, not the mark: with Premium and the fit on it has the step "Fitted to your baby" and the fitted "Earlier records" text from day 0, and its body says the fit grows with the days.
 
 ### 1.16 Components
 
@@ -940,7 +940,7 @@ Content width 256 inside the cards. The widget takes no Dynamic Type.
 
 - **No working text yet (†):** each zone's line; the sleep and past lines; "Awake for"; "Log the first sleep"; the three refusal lines; the "Sleep" widget's gallery name and description; the second lines of the two settings' choices; My schedule's footer and its line under the fit check.
 - **Possible words, not final:** "Baby's Energy", the three zone names, "Until", "Your Nap Times", "Nap 1 Starts" / "Nap 1 Ends", "Set", "Clear", "Clear All Times", "No plan fits these times at this age.", "Clear Nap 1 Ends", "Time Entry", "Wheels", "Keypad", "Age", "Automatic", "Months and Days", "Months with a Decimal", "Energy zones".
-- **Reused as they are:** "Fell Asleep", "Woke Up", "Sleeping" (the widget's word), "Not saved until it fits.", "Paused while times are fixed in My schedule." (§ 1.10), "Log the first feeding", the medium widget's gallery description (to be reread: it names only the feeding button).
+- **Reused as they are:** "Fell Asleep", "Woke Up", "Sleeping" (the widget's word), "Not saved until it fits.", the paused line of § 1.10 (built as its own text, "Paused while your schedule has fixed times."), "Log the first feeding", the medium widget's gallery description (to be reread: it names only the feeding button).
 - **A count is a plural family:** every duration, and each part of "3 months 12 days".
 - **Never** "feed", "score" or a bare "trend".
 
