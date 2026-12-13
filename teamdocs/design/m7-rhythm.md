@@ -79,11 +79,11 @@ The shell is the 1.5 shell: parts lg 24 apart, horizontal padding md 16, top md 
 
 It shows **only** with Premium, the fit on and no time fixed in My schedule, while fewer than 3 full days are counted. It is also absent at night-only (state 14 of the card): with no naps there is nothing to fit.
 
-| step | full days counted | segments | text (working) |
+| step | full days counted | segments | text (as built, en) |
 |---|---|---|---|
-| 0 | none | ▭ ▭ ▭ | "Log the sleeps" |
-| 1 | 1 | ▬ ▭ ▭ | "1 of 3 days counted" |
-| 2 | 2 | ▬ ▬ ▭ | "2 of 3 days counted" · second text "The plan is still approximate" |
+| 0 | none | ▭ ▭ ▭ | "Log every sleep of one day, from the morning wake to bedtime." (`dayplan.strip_start`) |
+| 1 | 1 | ▬ ▭ ▭ | "1 of 3 full days counted" (plural family `dayplan.strip_counted`) |
+| 2 | 2 | ▬ ▬ ▭ | "2 of 3 full days counted" · second text "The plan is still approximate." (`dayplan.strip_approx`) |
 | — | 3 or more | the strip is gone | the mark may show (§ 1.4) |
 
 | part | spec |
@@ -101,7 +101,7 @@ It shows **only** with Premium, the fit on and no time fixed in My schedule, whi
 
 ### 1.4 The mark
 
-A caption, "Fitted to your baby" (working), with a glyph. It shows **only when the strip is gone** (3 full days or more) **and** the fitted plan differs from the table's plan. When the two are the same, nothing shows: the plan is the usual one and needs no mark.
+A caption, "This plan is fitted to your baby." (as built, en; `dayplan.mark`), with a glyph. It shows **only when the strip is gone** (3 full days or more) **and** the fitted plan differs from the table's plan. When the two are the same, nothing shows: the plan is the usual one and needs no mark.
 
 | part | spec |
 |---|---|
@@ -137,8 +137,8 @@ A free parent sees one `BBLockedCard` in the place of Tomorrow, at any hour. It 
 | part | spec |
 |---|---|
 | component | `BBLockedCard` as it is (design system § 7): the title, then the lock row with `lock.fill` in BBPrimary and up to three lines. The shell is md 16 padding, BBSurface, radius lg and the `card` shadow. The whole card is one button to the paywall |
-| title (working) | "Tomorrow and a fitted plan" |
-| teaser (working) | "See tomorrow's plan. After 3 days of logged sleep, the plan can fit your baby." It promises **no change on the day of purchase** |
+| title (as built, en) | "Tomorrow and a fitted plan" (`dayplan.locked_title`) |
+| teaser (as built, en) | "See tomorrow's plan. After 3 full days of logged sleep, the plan can fit your baby." (`dayplan.locked_teaser`). It promises **no change on the day of purchase**, so it stays the same however many days are logged, after a lapse too |
 | hint | `premium.locked_hint`, as everywhere |
 | reason line | none |
 | tap | opens the paywall as a sheet. Closing the sheet returns to the plan screen at the same scroll position |
@@ -193,7 +193,7 @@ When Premium ends, the plan goes back to the table's plan at its next rebuild, a
 | part | spec |
 |---|---|
 | place in the order | after the new-age notice and before "Some sleeps may be missing": the fit, "Check your schedule", the new age, **the lapse**, missing sleeps, the hints |
-| parts (working) | title "The plan follows the usual times again" · text "Without Premium, the plan uses the usual times for this age, not the baby's last days. All records are kept." |
+| parts (as built, en) | title "Back to the plan for this age" (`notice.lapse_title`) · text "Without Premium, the plan uses the times usual at this age, not your baby's last days. All records are kept." (`notice.lapse_body`) |
 | action | **none**. It does not open the paywall, because Home sells nothing beyond the offer card's rule |
 | close | its own ×, the `BBNoticeCard` close, with a VoiceOver label that names it † |
 | leaves by | the close, or it is marked seen once it has been on screen, as the new-age notice is. It is not shown again for the same lapse |
@@ -224,9 +224,9 @@ A section of its own, **directly under "Naps"** and before "Preview", because it
 
 | part | spec |
 |---|---|
-| row | `SettingsSwitchRow` as built: title "Fit to Your Baby" (working), the glyph `sparkles` (as the mark), and its line: "Nap lengths and the time between sleeps follow the last 7 full days. Wake time and bedtime stay as you set them." Beside the switch while every word fits, else under it, as the row already does |
-| default | **on** |
-| footer | only while a time is fixed in My schedule: "Paused while times are fixed in My schedule." † (text, BBTextSecondary). The switch keeps its value and stays operable; it takes effect when the times are freed |
+| row | `SettingsSwitchRow` as built: title "Fit to Your Baby" (as built, en; `schedule.fitted_switch`), the glyph `sparkles` (as the mark), and its line: "Naps and the time between sleeps follow the last 7 full days. Wake time and bedtime stay as you set them." (`schedule.fitted_hint`). Beside the switch while it fits, else under it, and under at every accessibility size, as the row already does; the glyph and the title take the settings label's own shapes, so at AX2 on 320 pt in fi the glyph stands on its own line above the title |
+| default | **on**; a device setting: it belongs to this phone, not to the baby's record, so a second parent's phone keeps its own (in code at 685888b: kept in the App Group defaults; a stored value, else on) |
+| footer | only while a time is fixed in My schedule: "Paused while your schedule has fixed times." (as built, en; `schedule.fitted_paused`) (text, BBTextSecondary). The switch keeps its value and stays operable; it takes effect when the times are freed |
 | off | the plan is the table's plan. The plan, Home, Tomorrow and the reminders follow at once. The strip and the mark leave the plan screen |
 | free parent | **no section at all**: no switch, no lock and no line. The screen is the 1.5 screen |
 | not yet known | no section, until the answer comes |
@@ -296,8 +296,8 @@ The texts of 1.6 are not written yet, so this section gives **budgets** and the 
 - **No working text yet:** Tomorrow's note, the paused line, the lapse notice's close label, and the four names of hints 9–12 in Hidden hints.
 - **Possible words, not final:** the strip's three steps, "Fitted to your baby", "Tomorrow", the locked card's title and teaser, "Fit to Your Baby" with its line, every hint 9–12 text, action and "no", and the lapse notice. Each direction of a hint is a whole text of its own.
 - **Reused as they are:** "Sleep Schedule" (the Settings row's words), "How This Plan Works", "Wake time", "Night Sleep", "Time awake", "In your schedule", `premium.locked_hint`, `premium.opens_a11y_hint`.
-- **A count is a plural family:** "Set 2 Naps", "Keep 3 Naps" and "1 of 3 days counted" each take one.
-- **The word "fitted"** stands only where the mark may show, and in the switch and the locked card, which describe the feature. No strip step uses it.
+- **A count is a plural family:** "Set 2 Naps", "Keep 3 Naps" and "1 of 3 full days counted" each take one.
+- **The word "fitted"** stands only where the mark may show, and in the switch, the locked card and "How the Plan Works", which describe the feature. No strip step uses it. The How sheet follows the plan's mode, not the mark: with Premium and the fit on it has the step "Fitted to your baby" and the fitted "Earlier records" text from day 0, and its body says the fit grows with the days.
 
 ### 1.16 Components
 
@@ -620,7 +620,7 @@ The current time awake, shown as zones on a time bar with a moving "now". Only t
 
 | part | spec |
 |---|---|
-| zone name | title type (`BBSteppedText`, title3 ≈ 20 semibold rounded, line 23.5 at Large), BBTextPrimary, wraps. Working names: "Calm start", "Best time to play", "Time to wind down" |
+| zone name | title type (`BBSteppedText`, title3 ≈ 20 semibold rounded, line 23.5 at Large), BBTextPrimary, wraps. Names as built (en): "Calm start", "Time to play", "Time to wind down" (`energy.zone.calm`, `.play`, `.wind_down`) |
 | until | xs 4 below: "Until ≈ 3:55 PM", the zone's planned end, text type (15 regular rounded relative to `.body`, line 17.7), BBTextSecondary. In the last zone this is the next sleep's planned time |
 | zone line | sm 8 below: one line of advice per zone †, text type, BBTextSecondary, wraps |
 | bar | sm 8 below: the bar row, 20 pt tall, full content width (256 on a 320 pt phone, 376 on 440) |
@@ -743,7 +743,7 @@ One field, the same in every place. The time is typed on the number pad and appl
 
 | place | Wheels (as on main) | Keypad |
 |---|---|---|
-| date-and-time field (`BBLabeledDateTimePicker`): sleep start and end, diaper, event, dose | one system picker, the date and the time chips side by side; stacked (the date, sm 8 below it the time, each at the label's x) from AX1, or where the pair misses after the steps of `BBFirstFit` (the pair, the pair capped at xxLarge, stacked) | the system's date chip (`.date`, the same range) and the field side by side, with the system pair's own gap between the chips; stacked the same way and at the same sizes. The fit steps and `BBFitsByTextSize` measure and cap the field as they do the time chip |
+| date-and-time field (`BBLabeledDateTimePicker`): sleep start and end, diaper, event, dose | one system picker, the date and the time chips side by side; stacked (the date, sm 8 below it the time, each at the label's x) from AX1, or where the pair misses after the steps of `BBFirstFit` (the pair, the pair capped at xxLarge, stacked) | the system's date chip (`.date`, the same range) and the field side by side, 4 pt apart, the system pair's own gap as measured; stacked the same way and at the same sizes. The fit steps and `BBFitsByTextSize` measure and cap the field as they do the time chip |
 | wake time and bedtime (`BBScheduleTimes`) | the title leading, a spacer of sm 8 at least, the chip `fixedSize()` trailing; the stacked fallback | the field in the chip's place, `fixedSize()` |
 | My schedule's nap rows (`BBNapTimeField`) | the compact picker, a 5-minute step, the row's "Clear" or "Set" after it | the field in the chip's place, with the same step and range |
 | a reminder's time (the reminder editor) | "Time" leading, the chip `fixedSize()` trailing, 00:00 to 23:59 | the field in the chip's place |
@@ -753,14 +753,14 @@ One field, the same in every place. The time is typed on the number pad and appl
 
 | part | spec |
 |---|---|
-| box | hugs its text, as the chip does. The chip on iOS 26.3, "09:00" at Large: 70 × 36 pt (±1). Padding at Large 12 at the sides, 8 at the top and bottom, both scaled with `.body` |
+| box | the width of the widest value on its clock ("00:00" on a 24-hour clock, "12:00 PM" on a 12-hour one, in the locale's format), at rest as in focus and while typing, so the box never changes width with its value; it does not hug its text. The text is centred in it. The chip on iOS 26.3, "09:00" at Large: 70 × 36 pt (±1), which a 24-hour value with monospaced digits fills exactly. Insets 12 at the sides and 7 at the top and bottom, fixed at every text size, as measured on the chip (not scaled): the box is the text's widest value plus 24 wide and its line plus 14 high |
 | shape | iOS 26: a capsule. iOS 17 and 18: the chip's rounded rectangle, its corner measured on an iOS 17 runtime |
 | fill | the chip's own, the system's tertiary fill (118, 118, 128 at 12 % in light and 24 % in dark; over BBSurface in light 239, 239, 240), so the field and the date chip beside it are one fill in every mode, Increase Contrast included (proposed: the one system colour in the app's views) |
 | text | the system font (SF Pro, the chip's; not rounded), 17 regular relative to `.body`, 20.0 pt line, letter-spacing 0, monospaced digits, BBTextPrimary, centred, one line, never cut or scaled down |
 | value | the locale's short time on the device's clock, as the chip writes it ("09:00", "9:00 AM", «09:00»); the AM or PM symbol where the locale's format puts it (after the digits in en, before them in ko, ja and zh) |
 | behind it | BBSurface in every place listed. The two lighter texts of an entry need it: BBTextSecondary and BBPrimary read 4.87 / 4.62 and 4.87 / 4.65 on the fill over BBSurface, and 4.47 over BBBackground in light |
 
-**Text sizes and 320 pt.** The text follows the app's sizes up to AX2: 17, 19, 21 and 23 from Large to xxxLarge, 28 at AX1, 33 at AX2, the padding with it. At AX2 "00:00" is about 136 wide and a 12-hour value ("12:00 PM") about 190. On a 320 pt phone a card's content is 256 (320 − 2 × 16 − 2 × 16): the date-and-time field is stacked from AX1 and the field stands alone on its line, whole. The schedule rows go to their stacked form at the sizes they do with the chip, since the field measures the same. The check: the field's frame matches the chip's within 1 pt at Large, xxxLarge, AX1 and AX2, in en and de, on both clocks, on a 320 pt and a 402 pt width.
+**Text sizes and 320 pt.** The text follows the app's sizes up to AX2: 17, 19, 21 and 23 from Large to xxxLarge, 28 at AX1, 33 at AX2; the insets stay 12 and 7. At AX2 "00:00" is about 113 wide and a 12-hour value ("12:00 PM") about 168. On a 320 pt phone a card's content is 256 (320 − 2 × 16 − 2 × 16): the date-and-time field is stacked from AX1 and the field stands alone on its line, whole. The schedule rows go to their stacked form at the sizes they do with the chip, since the field measures the same. The check: the field's frame matches the chip's within 1 pt when the chip shows the clock's widest value ("00:00", "12:00 PM"), at Large, xxxLarge, AX1 and AX2, in en and de, on both clocks, on a 320 pt and a 402 pt width; the field's width is the same for every value on one clock.
 
 **States.**
 
@@ -798,16 +798,16 @@ The colours change at once, with no animation and no shake.
 
 **How an entry ends** (numbered for the tests):
 
-1. An entry ends with "Done", Return on a hardware keyboard, Save on the screen, a tap outside the field, focus moving to another field (Tab included), or the pad swiped away. Escape on a hardware keyboard drops the entry: no change.
+1. An entry ends with "Done", Return on a hardware keyboard, Save on the screen, a touch-down anywhere outside the field (the start of a scroll included, read at the touch, not at its lift; a touch on Save is Save, so a wrong entry there stays open by rule 4 and is not put back by rule 5), focus moving to another field, Tab on a hardware keyboard (it ends the entry and does not move focus), or the pad swiped away. Escape on a hardware keyboard drops the entry: no change.
 2. An entry that reads as a time inside the range, after the step, is applied at once and the field shows it. Nothing is applied while typing: the plan, the screen's checks and Save read the value only after the end.
-3. An entry with nothing typed ends with no change (on a 12-hour clock, the bar's half applies) and no line.
+3. An entry with nothing typed ends with no change and no line. On a 12-hour clock, a half changed on the bar with no digit typed is an entry: the value with the other half, which goes through the range check (and the step) as any entry does, so it applies by rule 2 or is wrong by rules 4 and 5.
 4. A wrong entry ended by "Done", Return or Save does not end: the pad stays, the digits stay and are taken (the next digit starts again), the field shows its wrong state, the reason line appears, one error haptic plays (`UINotificationFeedbackGenerator`, `.error`) and VoiceOver announces the reason. Save saves nothing.
 5. A wrong entry ended any other way puts the field back to the value it had; the reason line appears under the row and one error haptic plays.
 6. The reason line stays until the field takes focus again, its value changes another way (the date chip, "Clear") or the screen closes. It never times out.
 7. Cancel, or closing the screen, drops an entry as it drops any change not saved.
 8. The date chip keeps the range. A date change that puts the time outside it moves the time to the bound, as the system field does, and the field shows the moved value.
 
-**The reason line**, xs 4 under the line that holds the field (under the field's own line when the date-and-time field is stacked): `exclamationmark.circle.fill`, 13 semibold, BBAlert, centred on the first line; sm 8 after it the text, label type (13 regular rounded relative to `.footnote`, 15.3 pt line, letter-spacing 0), BBTextPrimary, leading, wrapping with no limit. The words: "Enter a time between %1$@ and %2$@." †, the two bounds in the field's clock (not a time: 00:00 and 23:59, or 12:00 AM and 11:59 PM; outside the range: the range's bounds on that date); a skipped time: "This time is skipped. Choose another time." (the existing words of the sleep checks). The row grows by the line only while it stands; at rest nothing is reserved for it.
+**The reason line**, xs 4 under the line that holds the field (under the field's own line when the date-and-time field is stacked): `exclamationmark.circle.fill`, 13 semibold, BBAlert, centred on the first line; sm 8 after it the text, label type (13 regular rounded relative to `.footnote`, 15.3 pt line, letter-spacing 0), BBTextPrimary, leading, wrapping with no limit. The words: "Enter a time between %1$@ and %2$@." †, the two bounds in the field's clock, for a time outside the range and for an entry that is not a time alike: the field's own bounds on the chosen date (its range cut to that date, so a dose today reads "between 00:00 and" the time now; 00:00 and 23:59, or 12:00 AM and 11:59 PM, only where the field has no tighter bound that day); a skipped time: "This time is skipped. Choose another time." (the existing words of the sleep checks). The row grows by the line only while it stands; at rest nothing is reserved for it.
 
 **Contrast**, light / dark, the fill laid over BBSurface:
 
@@ -940,7 +940,7 @@ Content width 256 inside the cards. The widget takes no Dynamic Type.
 
 - **No working text yet (†):** each zone's line; the sleep and past lines; "Awake for"; "Log the first sleep"; the three refusal lines; the "Sleep" widget's gallery name and description; the second lines of the two settings' choices; My schedule's footer and its line under the fit check.
 - **Possible words, not final:** "Baby's Energy", the three zone names, "Until", "Your Nap Times", "Nap 1 Starts" / "Nap 1 Ends", "Set", "Clear", "Clear All Times", "No plan fits these times at this age.", "Clear Nap 1 Ends", "Time Entry", "Wheels", "Keypad", "Age", "Automatic", "Months and Days", "Months with a Decimal", "Energy zones".
-- **Reused as they are:** "Fell Asleep", "Woke Up", "Sleeping" (the widget's word), "Not saved until it fits.", "Paused while times are fixed in My schedule." (§ 1.10), "Log the first feeding", the medium widget's gallery description (to be reread: it names only the feeding button).
+- **Reused as they are:** "Fell Asleep", "Woke Up", "Sleeping" (the widget's word), "Not saved until it fits.", the paused line of § 1.10 (built as its own text, "Paused while your schedule has fixed times."), "Log the first feeding", the medium widget's gallery description (to be reread: it names only the feeding button).
 - **A count is a plural family:** every duration, and each part of "3 months 12 days".
 - **Never** "feed", "score" or a bare "trend".
 
