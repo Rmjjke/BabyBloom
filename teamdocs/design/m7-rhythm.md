@@ -1014,7 +1014,7 @@ One month at a time, in one `bbCard()` (md 16 padding, full column width: conten
 └───────────────────────────────────────────┘
 ```
 
-**Month row.** The month and the year from the app's date formatter, action type (15 semibold rounded relative to `.body`, 17.7 pt line, letter-spacing 0), BBTextPrimary, leading, wrapping; a VoiceOver header. Trailing, two buttons 44 × 44 with no gap between them: `chevron.backward` and `chevron.forward`, 17 semibold, BBPrimary. A button with nowhere to go is disabled and drawn in BBTextSecondary. The row is at least 44 tall, the month centred on the buttons' line.
+**Month row.** The month and the year from the app's date formatter, starting with a capital in every language that has one («Декабрь 2026 г.»), the same form as the month titles in Days (`LocaleDates.monthTitle`), action type (15 semibold rounded relative to `.body`, 17.7 pt line, letter-spacing 0), BBTextPrimary, leading, wrapping; a VoiceOver header. Trailing, two buttons 44 × 44 with no gap between them: `chevron.backward` and `chevron.forward`, 17 semibold, BBPrimary. A button with nowhere to go is disabled and drawn in BBTextSecondary. The row is at least 44 tall, the month centred on the buttons' line.
 
 **Range.** The calendar opens on the current month every time; the month shown is not stored. It goes back to the month of the first sleep record, at most the month that holds the 120th day before today (the reach of Days, § 2.5). It never goes past the current month.
 
@@ -1054,7 +1054,7 @@ A tap on a date with a figure opens the **day review** as a sheet. Rows in Days 
 
 | part | spec |
 |---|---|
-| sheet | `NavigationStack`, `.large` only on a phone, the system's form sheet on iPad, BBBackground. The title is the date ("Tuesday, December 9", the app's date formatter), inline. `BBBarButton(.close)` in the cancellation place |
+| sheet | `NavigationStack`, `.large` only on a phone, the system's form sheet on iPad, BBBackground. The title is the date ("Tuesday, December 9", the app's date formatter) and follows the sheet title rule (design system § 7, `BBSheetHeading`): `bbSheetTitle(_:placement: .barUpToLarge)`. Up to Large it stands in the bar on one line. Above Large the bar shows no title, and `BBSheetHeading` is the content's first line, md 16 above the label card: title3 (32.8 pt at AX2), BBTextPrimary, leading, wrapping, a header. The day number stays with its month (design system § 3). `BBBarButton(.close)` in the cancellation place |
 | body | `ScrollView` → `VStack(alignment: .leading, spacing: md 16)`, horizontal padding md 16, top md 16, bottom xl 32; on iPad the sheet's own width |
 | 1. label card | `bbCard()`. The label leads; the figure follows smaller (below) |
 | 2. the day's three rows | one `bbCard()`, a `Divider()` between rows (below) |
