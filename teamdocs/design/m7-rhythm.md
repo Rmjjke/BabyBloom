@@ -238,6 +238,7 @@ A section of its own, **directly under "Naps"** and before "Preview", because it
 ### 1.11 Motion
 
 - **Parts coming or going** use `easeInOut(0.25)` as a crossfade, and Reduce Motion removes the animation. This covers the strip's step and its change to the mark on day 3, Tomorrow at 12:00 and at midnight, the locked card after a purchase, and the parts that arrive once Premium is known.
+- **The content under a part that leaves or comes while on screen** (the mark, a strip step) closes or opens the gap with the same `easeInOut(0.25)` as the part's crossfade, so nothing under it moves in one frame; with Reduce Motion, no animation.
 - **The scroll position never jumps by itself.** A part that comes in above what is on screen keeps the visible content in place. Opening the screen starts at the top, as before.
 - **The segments do not animate** a day counted: the step changes with the crossfade of the whole strip.
 - A step change, Tomorrow's arrival and a purchase are **not announced** to VoiceOver.
@@ -358,7 +359,7 @@ The picker has the same three choices in two forms. The form is chosen by **meas
 
 **Segments.** A track: `HStack(spacing: 2)` of three equal segments, padding 4, `primary@0.08` fill, radius 14, full column width. The chosen segment is a radius 10 rounded rectangle in BBPrimary with its word in BBOnPrimary. The other words are BBTextSecondary on the track. Each segment is at least 36 tall, so the track is at least 44. The word is 13 semibold rounded (the chosen one) or 13 medium rounded (the others), relative to `.footnote`. Unlike the history filter, this picker scales with the text size. The line is 15.3 pt at Large, letter-spacing 0, on one line, centred, with 4 pt of padding at each side. A tap anywhere in a segment chooses it.
 
-**The rule.** The segments show when the widest of the three words, set on one line in semibold at the text size in use, is no wider than one segment less 8: ((column − 12) ÷ 3) − 8. That is **84 pt** on a 320 pt phone and 205.3 pt in the 640 pt column of the iPad. Otherwise the picker is a menu.
+**The rule.** The segments show when the widest of the three words, set on one line in semibold at the text size in use, is no wider than one segment less 8: ((column − 12) ÷ 3) − 8. That is **84 pt** on a 320 pt phone and 201.3 pt in the 640 pt column of the iPad. Otherwise the picker is a menu.
 
 **Menu.** A `Menu`, full column width, on the same track (`primary@0.08`, radius 14), min height 44, padding md 16 at the sides and sm 8 at top and bottom. On the leading side is the current part's word, in action type in BBPrimary, wrapping. On the trailing side is `chevron.up.chevron.down`, 13 semibold in BBPrimary, sm 8 from the word and centred on its first line. A tap opens the system menu with the three parts, the current one with a checkmark (an inline `Picker` inside the `Menu`).
 
@@ -411,7 +412,7 @@ With one-word names ("Days · Trends · Rhythm" and their like), the widest word
 - **Line 2:** the strip (`BBDayStrip`, below), sm 8 under line 1, the full row width.
 - **Row padding:** sm 8 at top and bottom. Every row of the list has the same height at one text size: at Large 8 + 17.7 + 8 + 20 + 8 = 61.7, and at AX2 8 + 31.8 + 4 + 31.8 + 8 + 20 + 8 = 111.6. No row wraps, so the list can lay rows out by a fixed height.
 
-**The row, wide form** (a column of 400 pt or more, below AX1: iPad, phone landscape): one line. The date is in a leading column 120 wide, the strip fills the middle sm 8 from each side, and the figure is in a trailing column 104 wide, trailing-aligned. The row is at least **44 tall**, its content centred: at Large 8 + max(17.7, 20) + 8 = 36 grows to 44, and every row has the same height at one text size. The hour scale aligns to the strip in this form too.
+**The row, wide form** (a column of 400 pt or more, below AX1: iPad, phone landscape): one line. The date is in a leading column 120 wide, the strip fills the middle sm 8 from each side, and the figure is in a trailing column 104 wide, trailing-aligned. The two columns are the least widths: each grows to the language's longest date or figure (every weekday and month on a two-digit day, a figure of two-digit hours and minutes, measured at the text size in use), so neither is ever cut, and every row and the hour scale share the grown widths (in de "15 Std. 57 Min." needs more than 104). The strip keeps at least 200; where wider columns would leave it less, the rows take the phone form. The row is at least **44 tall**, its content centred: at Large 8 + max(17.7, 20) + 8 = 36 grows to 44, and every row has the same height at one text size. The hour scale aligns to the strip in this form too.
 
 **The strip (`BBDayStrip`):** one drawing per row (a `Canvas`), 20 tall, fixed in every text size.
 - **The track** is the date's clock, 00:00 to 24:00 from leading to trailing: a rounded rectangle, radius 4, `primary@0.08`. Ticks at 06, 12 and 18 are 1 pt lines the track's height, in BBTextSecondary at 0.25. They are decoration; the hour scale carries the hours.
@@ -494,8 +495,8 @@ After a purchase or a restore, the card fades out and the period picker, the cap
 ### 2.7 iPad and landscape
 
 - **Both orientations** show the same readable column, at most 672 pt wide and centred, with content 640 inside md 16 padding. The space beside it is BBBackground. Landscape on a 13-inch iPad looks like portrait with more margin.
-- **Picker:** the segments have 205.3 pt for a word. With the working words they hold to AX2 in every language measured except es, fr, pt-BR and pt-PT (226.6–260.6 at 24 pt), which take the menu at AX2. The menu takes over wherever a word misses.
-- **Days:** the wide row form (§ 2.5). The card's content is 608, so the strip is 608 − 120 − 104 − 2 × 8 = 368 wide. From AX1 the rows take the phone form.
+- **Picker:** the segments have 201.3 pt for a word ((640 − 12) ÷ 3 − 8). With the working words they hold to AX2 in every language measured except es, fr, pt-BR and pt-PT (226.6–260.6 at 24 pt), which take the menu at AX2. The menu takes over wherever a word misses.
+- **Days:** the wide row form (§ 2.5). The card's content is 608, so the strip is 608 − 120 − 104 − 2 × 8 = 368 wide at the least columns, less where a language's columns grow (§ 2.5). From AX1 the rows take the phone form.
 - **Trends:** one column of cards, as on the phone. The charts are 200 tall. The cards are not set side by side, so the reading order stays the same on every device.
 - **Phone landscape** takes the readable column too, with the wide row form below AX1.
 
@@ -730,7 +731,7 @@ Both are device settings. They are rows in the Appearance section of Settings, u
 | Time Entry | glyph `clock`. Choices: **"Wheels"** (the default; today's field, which opens wheels) and **"Keypad"** (the time is typed on the number pad) †. Each choice has a second line in BBTextSecondary that says what it does † |
 | Age | glyph `calendar`. Choices: **"Automatic"** (the default; days, then weeks, then months, as today), **"Months and Days"** ("3 months 12 days"; under a month, days only), and **"Months with a Decimal"** ("3.4 months"; under a month as Automatic) †. Each choice's second line is the current baby's age in that format, or a sample age before a baby exists. "Months with a Decimal" is listed only in a language whose plural rules have a form for a decimal |
 
-- **Time Entry applies to every hour-minute field** in the app: the sleep, feeding, dose, diaper, event and growth fields, the schedule's times, My schedule, the reminders. The date part of a date-and-time field does not change, and the birth date keeps its calendar.
+- **Time Entry applies to every hour-minute field** in the app: the sleep, dose, diaper and event fields, the schedule's times, My schedule, the reminders. The date part of a date-and-time field does not change, and the birth date keeps its calendar.
 - **"Keypad"** puts the typed time field (`BBTypedTimeField`, § 3.3.1) in place of the time part of each of those fields. The system has none: on iOS 26.3 the inline hour-and-minute picker draws the compact chip, and a tap on it opens wheels.
 - **Age applies wherever the age is written as words**: Home's header, the baby row in Settings, the export and the doctor's PDF. The months in the age table's rows and the plan's notices keep their own words.
 - **An age with two numbers is two plural families** joined by a pattern per language ("3 months 12 days", «3 месяца 12 дней»), never a number glued to a word.
@@ -1013,7 +1014,7 @@ One month at a time, in one `bbCard()` (md 16 padding, full column width: conten
 └───────────────────────────────────────────┘
 ```
 
-**Month row.** The month and the year from the app's date formatter, action type (15 semibold rounded relative to `.body`, 17.7 pt line, letter-spacing 0), BBTextPrimary, leading, wrapping; a VoiceOver header. Trailing, two buttons 44 × 44 with no gap between them: `chevron.backward` and `chevron.forward`, 17 semibold, BBPrimary. A button with nowhere to go is disabled and drawn in BBTextSecondary. The row is at least 44 tall, the month centred on the buttons' line.
+**Month row.** The month and the year from the app's date formatter, starting with a capital in every language that has one («Декабрь 2026 г.»), the same form as the month titles in Days (`LocaleDates.monthTitle`), action type (15 semibold rounded relative to `.body`, 17.7 pt line, letter-spacing 0), BBTextPrimary, leading, wrapping; a VoiceOver header. Trailing, two buttons 44 × 44 with no gap between them: `chevron.backward` and `chevron.forward`, 17 semibold, BBPrimary. A button with nowhere to go is disabled and drawn in BBTextSecondary. The row is at least 44 tall, the month centred on the buttons' line.
 
 **Range.** The calendar opens on the current month every time; the month shown is not stored. It goes back to the month of the first sleep record, at most the month that holds the 120th day before today (the reach of Days, § 2.5). It never goes past the current month.
 
@@ -1053,7 +1054,7 @@ A tap on a date with a figure opens the **day review** as a sheet. Rows in Days 
 
 | part | spec |
 |---|---|
-| sheet | `NavigationStack`, `.large` only on a phone, the system's form sheet on iPad, BBBackground. The title is the date ("Tuesday, December 9", the app's date formatter), inline. `BBBarButton(.close)` in the cancellation place |
+| sheet | `NavigationStack`, `.large` only on a phone, the system's form sheet on iPad, BBBackground. The title is the date ("Tuesday, December 9", the app's date formatter) and follows the sheet title rule (design system § 7, `BBSheetHeading`): `bbSheetTitle(_:placement: .barUpToLarge)`. Up to Large it stands in the bar on one line. Above Large the bar shows no title, and `BBSheetHeading` is the content's first line, md 16 above the label card: title3 (32.8 pt at AX2), BBTextPrimary, leading, wrapping, a header. The day number stays with its month (design system § 3). `BBBarButton(.close)` in the cancellation place |
 | body | `ScrollView` → `VStack(alignment: .leading, spacing: md 16)`, horizontal padding md 16, top md 16, bottom xl 32; on iPad the sheet's own width |
 | 1. label card | `bbCard()`. The label leads; the figure follows smaller (below) |
 | 2. the day's three rows | one `bbCard()`, a `Divider()` between rows (below) |
